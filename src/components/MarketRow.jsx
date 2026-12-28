@@ -163,7 +163,8 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
       style={{ ...fixedStyle, background: '#1a1f2e', width: 220 }}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="text-xs text-gray-400 mb-2 font-semibold">Add to Portfolio</div>
+      <div className="text-xs text-gray-400 font-semibold">Add to Portfolio</div>
+      <div className="text-xs text-gray-200 mb-2 truncate" title={market.question}>{market.question}</div>
       <form onSubmit={handleSubmit} className="space-y-2">
         <div className="flex gap-1">
           <button
@@ -256,7 +257,9 @@ function PortfolioDot({ marketId, hasPortfolio, isMarketHeld, getHeldPosition })
 // ── MarketRow with React.memo ──
 const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWidth, highlighted, cachedSpread, onBookData, cachedFlow, onFlowData, onLivePriceUpdate, filters, gridColumns, priceFlash }) {
   const { hasPortfolio, isMarketHeld, getHeldPosition, addManualPosition } = usePortfolioContext();
-  const [showAddPopover, setShowAddPopover] = useState(false);
+  // The market the add form was opened for. Rows are keyed by position, so a
+  // re-sort can put another market in this row while the form is open.
+  const [addFor, setAddFor] = useState(null);
   const addBtnRef = useRef(null);
 
   // Price flash animation via direct DOM class toggling (see usePriceFlash)
@@ -305,17 +308,18 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
           <div className="shrink-0">
             <button
               ref={addBtnRef}
-              onClick={(e) => { e.stopPropagation(); setShowAddPopover(!showAddPopover); }}
+              onClick={(e) => { e.stopPropagation(); setAddFor(addFor?.id === market.id ? null : market); }}
               className="w-5 h-5 flex items-center justify-center rounded text-gray-600 hover:text-emerald-400 hover:bg-gray-700/50 transition-colors text-xs"
               title="Add to portfolio"
             >
               +
             </button>
-            {showAddPopover && (
+            {addFor && (
               <AddToPortfolioPopover
-                market={market}
+                key={addFor.id}
+                market={addFor.id === market.id ? market : addFor}
                 onAdd={handleAddToPortfolio}
-                onClose={() => setShowAddPopover(false)}
+                onClose={() => setAddFor(null)}
                 anchorRef={addBtnRef}
               />
             )}

@@ -368,11 +368,11 @@ Tests: `12-filters.test.js`
 
 Tests: `13-ui.test.js`
 
-The table's rows are keyed by position, not by market (`react-window`), so a row component can be handed a different market when the table is re-sorted. UI-01, UI-02 and UI-05 follow from that.
+The table's rows are keyed by position, not by market (`react-window`), so a row component can be handed a different market when the table is re-sorted. UI-02 and UI-05 follow from that, as did UI-01 before it was fixed.
 
 | ID | Invariant relied on | Where | Label | Result |
 |---|---|---|---|---|
-| UI-01 | The "Add to Portfolio" form stays with the market it was opened for | `MarketRow.jsx:131-152,259,314-321`, `ResultsTable.jsx:429-435` | BROKEN | If a price update re-sorts the table while the form is open, "Add" records the position for the market now in that row, at the first market's price: Bob at 80c, when Bob trades at 20c |
+| UI-01 | The "Add to Portfolio" form stays with the market it was opened for | `MarketRow.jsx:131-152,259,314-321`, `ResultsTable.jsx:429-435` | TESTED BUT NOT PROVED | Fixed. The form keeps the market whose "+" was clicked and shows its name. Alice at 80c is saved as Alice, even if Bob now has that row |
 | UI-02 | An open market stays in its row | `ResultsTable.jsx:62-76`, `MarketRow.jsx:374-380` | BROKEN | When its row moves, the panel is closed and rebuilt. The chosen side, chart range and sizer entries are lost |
 | UI-03 | A second pasted link opens a fresh panel | `ResultsTable.jsx:341-348` | TESTED BUT NOT PROVED | The table closes the first panel before opening the second, so its estimate is not carried over |
 | UI-04 | A new filters object means the filters changed | `ResultsTable.jsx:183-187`, `DualRangeSlider.jsx:164-173` | BROKEN | Clicking into a filter box and out again closes the open market |
@@ -465,7 +465,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
 | KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | Yes | Size a bet against a thin best offer | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"` |
-| UI-01 | The "Add to Portfolio" form stays with the market it was opened for | Yes | The table re-sorts while the "Add" form is open | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-01"` |
 | X-08 | `totalValue` is what you hold | Yes | One failed portfolio refresh; the error is shown | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-08"` |
 | POR-11 | A failed refresh does not change what you hold | Yes | Same; this is the cause of X-08 | Possibly: clearing may be deliberate | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-11"` |
 | X-16 | A live price is what a holding is worth | Yes | Hold a market with a very wide book | No: the comment at `MarketDetailPanel.jsx:150-152` warns against it | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-16"` |
@@ -690,9 +689,9 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 57 |
-| BROKEN | 192 |
+| TESTED BUT NOT PROVED | 58 |
+| BROKEN | 191 |
 | COULD NOT TEST | 3 |
 | **Total** | **268** |
 
-Of the 192 BROKEN: 132 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 191 BROKEN: 131 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

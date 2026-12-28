@@ -54,7 +54,7 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30
 const rowOf = (title) => screen.getByText(title, { selector: 'a' }).closest('.market-row');
 
 describe('module 13: rows and panels belong to one market', () => {
-  broken('UI-01', 'the position added is for the market whose "+" was clicked, at the price that was shown', async () => {
+  tested('UI-01', 'the position added is for the market whose "+" was clicked, at the price that was shown', async () => {
     const add = vi.fn(); const [a, b] = [make('Alice', 0.8), make('Bob', 0.2)];
     const t = table({ markets: [a, b] }, add);
     await settle();
