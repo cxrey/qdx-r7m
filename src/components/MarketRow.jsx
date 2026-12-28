@@ -1,4 +1,5 @@
-import { useState, useCallback, useRef, memo, lazy, Suspense } from 'react';
+import { useState, useCallback, useRef, useReducer, useEffect, memo, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { usePortfolioContext } from '../contexts/PortfolioContext';
 import { usePriceFlash } from '../hooks/usePriceFlash';
 import { useExecutionStyle } from '../contexts/ExecutionContext';
@@ -129,6 +130,8 @@ function FLBSideCell({ flb }) {
 }
 
 // ── Add to Portfolio Popover ──
+// Rendered in <body>: the table places its rows with a CSS transform, which
+// would make `position: fixed` relative to the row and put later rows on top.
 function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
   const [side, setSide] = useState('YES');
   const [shares, setShares] = useState('10');
@@ -152,13 +155,28 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
     onClose();
   };
 
+  // Stay next to the "+" while the table scrolls or the window changes size
+  const [, reposition] = useReducer((n) => n + 1, 0);
+  useEffect(() => {
+    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', reposition);
+    return () => {
+      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('resize', reposition);
+    };
+  }, []);
+
   const rect = anchorRef?.current?.getBoundingClientRect();
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
+  // In the lower half of the window the form opens upwards, so it always fits
+  const vertical = rect && rect.bottom > window.innerHeight / 2
+    ? { bottom: window.innerHeight - rect.top + 4 }
+    : { top: rect?.bottom + 4 };
   const fixedStyle = rect
-    ? { position: 'fixed', top: rect.bottom + 4, left: Math.min(Math.max(8, rect.right - 220), vw - 228), zIndex: 9999 }
+    ? { position: 'fixed', ...vertical, left: Math.min(Math.max(8, rect.right - 220), vw - 228), zIndex: 9999 }
     : { position: 'fixed', top: 100, right: 20, zIndex: 9999 };
 
-  return (
+  return createPortal(
     <div
       className="rounded-lg border border-gray-700 p-3 shadow-xl"
       style={{ ...fixedStyle, background: '#1a1f2e', width: 220 }}
@@ -234,7 +252,8 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

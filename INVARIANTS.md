@@ -382,7 +382,7 @@ The table's rows are keyed by position, not by market (`react-window`), so a row
 
 | ID | Invariant relied on | Where | Label | Result |
 |---|---|---|---|---|
-| UI-01 | The "Add to Portfolio" form stays with the market it was opened for | `MarketRow.jsx:131-152,259,314-321`, `ResultsTable.jsx:429-435` | TESTED BUT NOT PROVED | Fixed. The form keeps the market whose "+" was clicked and shows its name. Alice at 80c is saved as Alice, even if Bob now has that row |
+| UI-01 | The "Add to Portfolio" form stays with the market it was opened for | `MarketRow.jsx:131-191,282,337-345`, `ResultsTable.jsx:429-435` | TESTED BUT NOT PROVED | Fixed. The form keeps the market whose "+" was clicked and shows its name. Alice at 80c is saved as Alice, even if Bob now has that row. The form also opened up to 1,012 px away from its "+", underneath other rows, so that none of its controls could be clicked. It now opens next to the "+", on top of the table: `addToPortfolioForm.test.js` |
 | UI-02 | An open market stays in its row | `ResultsTable.jsx:62-76`, `MarketRow.jsx:374-380` | BROKEN | When its row moves, the panel is closed and rebuilt. The chosen side, chart range and sizer entries are lost |
 | UI-03 | A second pasted link opens a fresh panel | `ResultsTable.jsx:341-348` | TESTED BUT NOT PROVED | The table closes the first panel before opening the second, so its estimate is not carried over |
 | UI-04 | A new filters object means the filters changed | `ResultsTable.jsx:183-187`, `DualRangeSlider.jsx:164-173` | BROKEN | Clicking into a filter box and out again closes the open market |
