@@ -22,6 +22,7 @@ import { formatVolume } from '../formatters';
 import { computeRoundTripCostPP, computeFeePP } from '../feeCalculator';
 import { usePortfolioDetails } from '../contexts/PortfolioContext';
 import { STALE_PRICE } from '../utils/quotePrice';
+import { orderBookProblem, BOOK_MAX_AGE } from '../utils/orderBookStatus';
 
 // Code-split heavy components
 const KellyCalculator = lazy(() => import('./KellyCalculator'));
@@ -64,6 +65,19 @@ function YieldLine({ market, yesPrice, noPrice }) {
 
 function Skeleton({ className }) {
   return <div className={`animate-pulse bg-gray-800 rounded ${className}`} />;
+}
+
+// True once `fetchedAt` is more than maxAge ago. Checked every second, not with
+// one long timer: those stop while a computer sleeps.
+function useExpired(fetchedAt, maxAge) {
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    const check = () => setExpired(fetchedAt != null && Date.now() - fetchedAt > maxAge);
+    check();
+    const timer = setInterval(check, 1000);
+    return () => clearInterval(timer);
+  }, [fetchedAt, maxAge]);
+  return expired;
 }
 
 export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdate }) {
@@ -121,7 +135,7 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
   }, [tokenId]);
 
   const {
-    data: bookData, loading: bookLoading, error: bookError, refetch: loadOrderBook,
+    data: bookData, fetchedAt: bookFetchedAt, loading: bookLoading, error: bookError, refetch: loadOrderBook,
   } = useFetchWithCache({
     cacheKey: tokenId ? bookCacheKey(tokenId) : null,
     cacheTtl: BOOK_CACHE_TTL,
@@ -141,6 +155,12 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
   // ↻ must fetch a new book: a plain load serves the cache (up to 30 s old,
   // possibly filled by the hover prefetch)
   const refreshBook = useCallback(() => loadOrderBook({ force: true }), [loadOrderBook]);
+
+  const bookExpired = useExpired(bookFetchedAt, BOOK_MAX_AGE);
+  const bookProblem = orderBookProblem({
+    book: bookData, price: side === 'yes' ? market.yesPrice : market.noPrice,
+    loading: bookLoading, error: bookError, fetchedAt: bookFetchedAt, expired: bookExpired,
+  });
 
   // Price delta
   const history = priceData?.history || [];
@@ -406,7 +426,7 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
 
           {/* Kelly Position Sizer */}
           <Suspense fallback={LazyFallback}>
-            <KellyCalculator market={market} portfolio={portfolio} bookData={bookData} bookSide={side === 'yes' ? 'YES' : 'NO'} />
+            <KellyCalculator market={market} portfolio={portfolio} bookData={bookData} bookSide={side === 'yes' ? 'YES' : 'NO'} bookProblem={bookProblem} />
           </Suspense>
 
           {/* Portfolio Impact */}

@@ -25,6 +25,7 @@ import {
 const MIN_KELLY_FRACTION = 0.05;
 import { allInCost } from '../executionCost';
 import { STALE_PRICE } from '../utils/quotePrice';
+import { formatPrice } from '../formatters';
 
 const CYAN = '#00d4aa';
 const PINK = '#ff4d6a';
@@ -46,7 +47,7 @@ function RobustnessBadge({ level }) {
 }
 
 // ── No Edge State ──
-function NoEdgeCard({ kelly }) {
+function NoEdgeCard({ kelly, cost }) {
   return (
     <div className="rounded-lg border border-gray-700/50 p-4" style={{ background: 'rgba(107, 114, 128, 0.08)' }}>
       <div className="text-sm font-semibold text-gray-300 mb-1">No Detectable Edge</div>
@@ -54,7 +55,7 @@ function NoEdgeCard({ kelly }) {
         {kelly.reason}
       </div>
       <div className="text-xs text-gray-500 mt-2">
-        Gap to break-even: {kelly.gapPp?.toFixed(1) || '0'}pp.
+        Gap to break-even: {kelly.gapPp?.toFixed(1) || '0'}pp (buying costs {formatPrice(cost)} a share, fees included).
         The market price already reflects (or exceeds) your probability estimate.
         Consider whether you have information the market doesn't.
       </div>
@@ -409,7 +410,8 @@ const SOURCE_LABEL = {
   quote: 'at the quoted price — no book or spread loaded',
 };
 
-export default function KellyCalculator({ market, portfolio, bookData = null, bookSide = 'YES' }) {
+/** `bookProblem`: why the order book can't be used right now (text), or null if it can. */
+export default function KellyCalculator({ market, portfolio, bookData = null, bookSide = 'YES', bookProblem = null }) {
   const [collapsed, setCollapsed] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [settings, setSettings] = useState(getKellySettings);
@@ -427,7 +429,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
   const marketPrice = (side === 'YES' ? market.yesPrice : market.noPrice) ?? null;
   const missingInput = marketPrice == null ? 'This market has no current price.'
     : market.priceStale ? STALE_PRICE
-      : portfolio?.noBetReason ?? null;
+      : portfolio?.noBetReason ?? bookProblem;
 
   // The slider represents the probability of the SELECTED side happening.
   // Internally, calculateKelly expects estProb = probability of YES (the event).
@@ -461,7 +463,10 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     [marketPrice, estProb, side, settings, feeParams, quote.cost]
   );
 
-  const betDollars = !missingInput && kelly.valid && !kelly.noEdge
+  const noSellers = quote.noSellers ? `Nobody is selling ${side === 'YES' ? 'Yes' : 'No'} shares: the order book has no offers.` : null;
+  const blocked = missingInput ?? noSellers;
+
+  const betDollars = !blocked && kelly.valid && !kelly.noEdge
     ? kelly.fractionalKelly * settings.bankroll
     : 0;
 
@@ -469,7 +474,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     () => applyPortfolioConstraints(betDollars, market, portfolio, settings, side),
     [betDollars, market, portfolio, settings, side]
   );
-  const noBetReason = missingInput ?? constrained.noBetReason;
+  const noBetReason = blocked ?? constrained.noBetReason;
 
   // The cost of the size actually suggested (limits can make it smaller,
   // and a smaller order fills at least as well)
@@ -641,7 +646,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
 
         {/* NO EDGE state */}
         {!noBetReason && kelly.valid && kelly.noEdge && (
-          <NoEdgeCard kelly={kelly} />
+          <NoEdgeCard kelly={kelly} cost={quote.cost} />
         )}
 
         {/* Only show remaining sections if there IS an edge */}

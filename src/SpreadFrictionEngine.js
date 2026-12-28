@@ -62,17 +62,18 @@ export function calculateSpread(orderBook) {
  * @param {{ bids: Array, asks: Array }} orderBook
  * @param {"BUY_YES" | "BUY_NO"} side
  * @param {number} entrySize - Dollar amount to fill
- * @returns {object | null}
+ * @returns {object | null} null when the side being bought has no offers. An
+ *   empty opposite side only leaves the midpoint (and costs relative to it) null.
  */
 export function simulateFill(orderBook, side, entrySize) {
   if (!orderBook || entrySize <= 0) return null;
 
   const norm = normalizeOrderBook(orderBook);
-  if (!norm || norm.bids.length === 0 || norm.asks.length === 0) return null;
+  if (!norm || (side === 'BUY_YES' ? norm.asks : norm.bids).length === 0) return null;
 
-  const bestBid = norm.bids[0].price;
-  const bestAsk = norm.asks[0].price;
-  const midpoint = (bestBid + bestAsk) / 2;
+  const bestBid = norm.bids[0]?.price;
+  const bestAsk = norm.asks[0]?.price;
+  const midpoint = bestBid != null && bestAsk != null ? (bestBid + bestAsk) / 2 : null;
 
   if (side === 'BUY_YES') {
     // Lift asks — already sorted ascending by price
@@ -103,8 +104,8 @@ export function simulateFill(orderBook, side, entrySize) {
     const averageFillPrice = totalShares > 0 ? totalCost / totalShares : bestAsk;
     const slippage = averageFillPrice - bestAsk;
     const midpointPrice = midpoint;
-    const spreadCost = averageFillPrice - midpointPrice;
-    const frictionPct = averageFillPrice > 0 ? spreadCost / averageFillPrice : 0;
+    const spreadCost = midpointPrice != null ? averageFillPrice - midpointPrice : null;
+    const frictionPct = spreadCost == null ? null : averageFillPrice > 0 ? spreadCost / averageFillPrice : 0;
 
     return {
       side,
@@ -153,9 +154,9 @@ export function simulateFill(orderBook, side, entrySize) {
     const bestNoPrice = 1 - bestBid;
     const averageFillPrice = totalShares > 0 ? totalCost / totalShares : bestNoPrice;
     const slippage = averageFillPrice - bestNoPrice;
-    const midpointNoPrice = 1 - midpoint;
-    const spreadCost = averageFillPrice - midpointNoPrice;
-    const frictionPct = averageFillPrice > 0 ? spreadCost / averageFillPrice : 0;
+    const midpointNoPrice = midpoint != null ? 1 - midpoint : null;
+    const spreadCost = midpointNoPrice != null ? averageFillPrice - midpointNoPrice : null;
+    const frictionPct = spreadCost == null ? null : averageFillPrice > 0 ? spreadCost / averageFillPrice : 0;
 
     return {
       side,

@@ -103,9 +103,9 @@ Tests: `02-costs.test.js`
 | FEE-03 | A null exponent means "not given" | `feeCalculator.js:101` | BROKEN | `Number(null)` is 0, so the fee at 50c is 7.00c a share, not 1.75c |
 | FEE-04 | A fee rate is a fraction | `feeCalculator.js:99-100` | BROKEN | A rate of 700 (basis points) is accepted. It fails safe: cost exceeds $1, so no bet is suggested |
 | FEE-05 | A category slug never matches a built-in property | `feeCalculator.js:112` | BROKEN | The slug `constructor` finds `Object`, so a fee-paying market is treated as fee-free |
-| EXE-01 | A book with no sellers cannot fill a buy | `executionCost.js:28-46`, `SpreadFrictionEngine.js:71` | BROKEN | Falls back to an estimated price and reports `bookExhausted: false` |
-| EXE-02 | A buy is priced from the asks | `SpreadFrictionEngine.js:71` | BROKEN | With no bids the whole book is ignored: cost is 2c when the only offer is 30c |
-| EXE-03 | Book and quoted price are from the same moment | `executionCost.js:28-37` | BROKEN | A book loaded at 40c still prices the buy at 40c after the market moves to 60c |
+| EXE-01 | A book with no sellers cannot fill a buy | `executionCost.js:28-46`, `SpreadFrictionEngine.js:71` | TESTED BUT NOT PROVED | Fixed. An empty offer side is reported as unfillable. The sizer shows no bet: nobody is selling |
+| EXE-02 | A buy is priced from the asks | `SpreadFrictionEngine.js:71` | TESTED BUT NOT PROVED | Fixed. Only the offers are needed to price a buy. With a 30c offer and no bids, the cost is 30c |
+| EXE-03 | Book and quoted price are from the same moment | `executionCost.js:28-37` | TESTED BUT NOT PROVED | Fixed. A price more than 1c above the best offer is no longer filled below that price. The sizer shows no bet while the book is loading, missing, more than 60 seconds old, or more than 1c away from the price, and asks for a reload |
 | EXE-04 | The price is a number | `executionCost.js:39-46` | BROKEN | A null price with a 2c spread gives a 1c fill |
 | EXE-05 | Cost never falls with order size or beats the best offer | `SpreadFrictionEngine.js:67-177` | TESTED BUT NOT PROVED | 3,000 random books × 6 sizes × 2 sides |
 | EXE-06 | Every dollar is spent or reported unfilled | `SpreadFrictionEngine.js:86-122` | TESTED BUT NOT PROVED | 3,000 random books |
@@ -465,9 +465,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
 | KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | Yes | Size a bet against a thin best offer | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"` |
-| EXE-03 | Book and quoted price are from the same moment | Yes | Leave a market open while its price moves; ↻ fixes it | Possibly: books are loaded on request | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "EXE-03"` |
-| EXE-02 | A buy is priced from the asks | Yes | A market with offers but no bids | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "EXE-02"` |
-| EXE-01 | A book with no sellers cannot fill a buy | Yes | A market with bids but no offers | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "EXE-01"` |
 | X-06 | The price is the midpoint, so price plus half the spread is the best offer | Yes | Until the order book loads, or if it fails to | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-06"` |
 | LIV-15 | No market resolves during a full refresh | Yes | A market resolves during a full refresh | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-15"` |
 | LIV-07 | Every loaded market has a live price | Yes | More than 5,000 markets loaded | Yes for the cap, no for showing "Live" | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-07"` |
@@ -680,9 +677,9 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 67 |
-| BROKEN | 182 |
+| TESTED BUT NOT PROVED | 70 |
+| BROKEN | 179 |
 | COULD NOT TEST | 3 |
 | **Total** | **268** |
 
-Of the 182 BROKEN: 122 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 179 BROKEN: 119 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

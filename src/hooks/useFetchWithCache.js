@@ -8,11 +8,15 @@ import { handleClobError, rateLimitMessage } from '../clobErrorHandler';
  */
 const cache = new Map();
 
-function cacheGet(key) {
+function cacheEntry(key) {
   const entry = cache.get(key);
   if (!entry) return null;
   if (Date.now() - entry.ts > entry.ttl) { cache.delete(key); return null; }
-  return entry.data;
+  return entry;
+}
+
+function cacheGet(key) {
+  return cacheEntry(key)?.data ?? null;
 }
 
 function cacheSet(key, data, ttl) {
@@ -34,7 +38,8 @@ export { cacheGet, cacheSet };
  * @param {boolean}  [opts.clobProtected] — CLOB requests (default true): skipped while the CLOB
  *   rate-limit breaker is open, and a 429/403 opens it. Pass false for other APIs (e.g. the
  *   Data API's price history), whose rate limits shouldn't pause CLOB requests.
- * @returns {{ data, loading, error, refetch }} — refetch({ force: true }) skips the cache
+ * @returns {{ data, fetchedAt, loading, error, refetch }} — fetchedAt: when `data` was downloaded
+ *   (Date.now(); null = nothing downloaded for this key yet); refetch({ force: true }) skips the cache
  *   (e.g. a Refresh button); plain refetch() serves a fresh cache entry.
  */
 export function useFetchWithCache({
@@ -45,8 +50,10 @@ export function useFetchWithCache({
   // the new key's: the new key's cache entry is shown at once if there is
   // one, otherwise null until it loads. (Returning the old data meant a
   // consumer saw the new key with the old side's prices for a moment.)
-  const [entry, setEntry] = useState(() => ({ key: cacheKey, data: cacheKey ? cacheGet(cacheKey) : null }));
-  const data = entry.key === cacheKey ? entry.data : (cacheKey ? cacheGet(cacheKey) : null);
+  const [entry, setEntry] = useState(() => ({ key: cacheKey, ...(cacheKey ? cacheEntry(cacheKey) : null) }));
+  const current = entry.key === cacheKey ? entry : (cacheKey ? cacheEntry(cacheKey) : null);
+  const data = current?.data ?? null;
+  const fetchedAt = current?.ts ?? null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const mountedRef = useRef(true);
@@ -68,9 +75,9 @@ export function useFetchWithCache({
     // refetch is used directly as a handler — only an explicit force counts.)
     const force = opts?.force === true;
     if (key && !force) {
-      const cached = cacheGet(key);
+      const { data: cached, ts } = cacheEntry(key) ?? {};
       if (cached) {
-        setEntry({ key, data: cached });
+        setEntry({ key, data: cached, ts });
         setError(null);
         setLoading(false); // supersedes any request still in flight
         onSuccess?.(cached, { cached: true });
@@ -92,7 +99,7 @@ export function useFetchWithCache({
       // A result is valid for the key it was fetched for, even if it's no longer current
       if (result && key) cacheSet(key, result, cacheTtl);
       if (!isLatest()) return;
-      setEntry({ key, data: result });
+      setEntry({ key, data: result, ts: Date.now() });
       onSuccess?.(result, { cached: false });
     } catch (err) {
       // An outdated request's rate limit is still real: record it either way
@@ -112,5 +119,5 @@ export function useFetchWithCache({
     }
   }, [cacheKey, cacheTtl, fetcher, onSuccess, clobProtected]);
 
-  return { data, loading, error, refetch };
+  return { data, fetchedAt, loading, error, refetch };
 }
