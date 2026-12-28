@@ -82,7 +82,7 @@ Tests: `01-kelly.test.js`, `01-kellyUi.test.js`
 | KEL-24 | Every YES-side slider estimate lands in the bucket that contains it | `KellyEngine.js:791-794` | PROVED | Enumerated all 197 slider values |
 | KEL-25 | The same P(YES) lands in the same bucket from either side | `KellyEngine.js:792`, `KellyCalculator.jsx:425` | BROKEN | `1 − 0.9` is 0.09999…, so 10% and 20% entered from the NO side fall one bucket lower |
 | KEL-26 | Settled or missing prices render | `KellyCalculator.jsx:416-418` | TESTED BUT NOT PROVED | Prices 0/1, 1/0 and null/null |
-| KEL-27 | A market with no price gets no size | `KellyCalculator.jsx:416-418` | BROKEN | A missing price becomes 50c and a bet is suggested against it |
+| KEL-27 | A market with no price gets no size | `KellyCalculator.jsx:416-418` | TESTED BUT NOT PROVED | Fixed with X-01. The sizer shows no suggested bet and says the market has no current price |
 | KEL-28 | A sizer instance shows only one market | `KellyCalculator.jsx:413,422` | BROKEN | The estimate for market A stays when the props change to market B |
 | KEL-29 | All open sizers share saved settings | `KellyCalculator.jsx:404,480-483` | BROKEN | Each instance keeps its own copy from when it mounted |
 | KEL-30 | One decision is recorded once | `KellyCalculator.jsx:486-509` | BROKEN | A double click stores two entries, and both count in calibration |
@@ -406,7 +406,7 @@ Tests: `15-cross.test.js`. Each row sets what one module guarantees against what
 
 | ID | The sender guarantees | The receiver assumes | Where | Label | Result |
 |---|---|---|---|---|---|
-| X-01 | `App.jsx:169-186` changes only `yesPrice` and `noPrice` when a price moves | The sizer's starting estimate (`flb.adjusted*Prob`) belongs to the current price | `KellyCalculator.jsx:388-393` | BROKEN | Any price move looks like an edge. From 85c to 70c the sizer suggests $143 on a $1,000 bankroll; a fresh load suggests $2. From 85c to 82c a separate calculation gives $72 against $13. Lasts until the next full refresh (10 minutes with auto-refresh on) or a manual one |
+| X-01 | `App.jsx:169-186` changes only `yesPrice` and `noPrice` when a price moves | The sizer's starting estimate (`flb.adjusted*Prob`) belongs to the current price | `KellyCalculator.jsx:388-393` | TESTED BUT NOT PROVED | Fixed. The estimate is recalculated with each price move, and follows the price in an open sizer until you move the slider. From 85c to 70c the sizer suggests $2 (it was $143), the same as a fresh load |
 | X-02 | Same as X-01 | Edge score, fair-price gap, theta and fee shown in a row belong to the price in that row | `MarketRow.jsx`, `App.jsx:169-186` | BROKEN | After a move from 85c to 50c the row shows the new price next to the old gap and theta |
 | X-03 | `App.jsx:173-175` skips price updates for markets that are not in the catalog | A market opened from a link gets live prices like any other | `App.jsx:157-188`, `useDirectLookup.js:117` | BROKEN | The price stays at the value it had when the link was opened |
 | X-04 | A resolution sets `closed` and the final prices, nothing else | A market with `netEdgeTaker > 0` can still be traded | `useAutoRefresh.js:87-98`, `filterAndSort.js` | BROKEN | The resolved market stays in the "positive edge after fees" list until the next full refresh |
@@ -447,8 +447,10 @@ missed. These hand-offs were already tested in Phase 2:
 
 ## Phase 4: broken invariants, rechecked and ranked by damage
 
-All 198 BROKEN tests were run again with `SHOW_BROKEN=1`. Every one failed, and each failed on the
-assertion that states the invariant, not on its setup. None had to be removed.
+At the end of the audit, all 198 BROKEN tests were run again with `SHOW_BROKEN=1`. Every one failed, and each
+failed on the assertion that states the invariant, not on its setup. None had to be removed.
+
+Invariants fixed since then are no longer in the tables below. Their row in Phase 2 or 3 starts with "Fixed".
 
 - **Order:** groups A to F, then by damage within each group. The order is a judgement.
 - **Trigger:** "Yes" means ordinary use can cause it. "Unusual" needs odd server data, damaged storage or
@@ -462,7 +464,6 @@ assertion that states the invariant, not on its setup. None had to be removed.
 
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
-| X-01 | The sizer's starting estimate (`flb.adjusted*Prob`) belongs to the current price | Yes | Open the sizer after a price has moved | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-01"` |
 | KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | Yes | Size a bet against a thin best offer | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"` |
 | PRO-04 | The sizer's starting estimate reflects the market, not its wording | Yes | Any market whose rules use "and" often | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-04"` |
 | PRO-03 | Each "and" in the rules is a separate condition | Yes | Same; this is the cause of PRO-04 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-03"` |
@@ -489,7 +490,6 @@ assertion that states the invariant, not on its setup. None had to be removed.
 | POR-13 | Every wallet position's market is in the loaded catalog | Yes | Hold a market below the catalog volume floor | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-13"` |
 | POR-12 | A partly fetched portfolio is reported | Yes | A later page of positions fails | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-12"` |
 | POR-14 | A holding is in the wallet or entered by hand, not both | Yes | Enter by hand a position the wallet also holds | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-14"` |
-| KEL-27 | A market with no price gets no size | Yes | Open a listed market that has no price | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-27"` |
 | X-04 | A market with `netEdgeTaker > 0` can still be traded | Yes | Any market that resolves while listed | No: the comment at `useAutoRefresh.js:88` says the opposite | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-04"` |
 | X-09 | A correlation above 0.5 is real | Yes | Hold any market with a matching letter sequence | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-09"` |
 | POR-05 | Entity names match whole words | Yes | Same; this is the cause of X-09 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-05"` |
@@ -694,9 +694,9 @@ assertion that states the invariant, not on its setup. None had to be removed.
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 51 |
-| BROKEN | 198 |
+| TESTED BUT NOT PROVED | 53 |
+| BROKEN | 196 |
 | COULD NOT TEST | 3 |
 | **Total** | **268** |
 
-Of the 198 BROKEN: 138 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 196 BROKEN: 136 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

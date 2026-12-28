@@ -13,6 +13,7 @@ import { usePortfolio } from './hooks/usePortfolio';
 import { PortfolioProvider } from './contexts/PortfolioContext';
 import { useExecutionStyle } from './contexts/ExecutionContext';
 import { ALL_CATEGORIES } from './processMarket';
+import { analyzeFLB } from './FLBEngine';
 import { mergePendingPrice } from './utils/pendingPrices';
 import { buildIndexMap, diffPriceSnapshot, shouldRefilter } from './utils/priceSnapshot';
 import { fetchLeaderboard, buildLeaderboardIndex } from './TradeFlowEngine';
@@ -180,6 +181,8 @@ function App() {
                 changed = true;
                 m.yesPrice = newYes;
                 m.noPrice = newNo;
+                // The sizer's starting estimate comes from flb: it must belong to this price
+                m.flb = analyzeFLB(m);
               }
             });
             return changed ? next : prev;

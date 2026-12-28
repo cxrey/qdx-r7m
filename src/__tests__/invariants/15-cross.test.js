@@ -79,7 +79,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('live prices into analysis and sizing', () => {
-  broken('X-01', 'after a price move, the suggested bet is the one a fresh load would suggest', async () => {
+  tested('X-01', 'after a price move, the suggested bet is the one a fresh load would suggest', async () => {
     ctl.markets = [make('Alice', 0.85)];
     render(h(App));
     await settle();

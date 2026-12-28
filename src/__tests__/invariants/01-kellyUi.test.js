@@ -27,7 +27,7 @@ describe('Position sizer UI', () => {
     }
   });
 
-  broken('KEL-27', 'a market with no price gets no suggested size', () => {
+  tested('KEL-27', 'a market with no price gets no suggested size', () => {
     render(h(KellyCalculator, { market: { id: 'x', question: '?', yesPrice: null, noPrice: null } }));
     expand();
     setEstimate(80); // sized against an invented 50c price

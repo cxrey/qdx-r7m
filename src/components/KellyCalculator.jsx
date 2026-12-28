@@ -61,6 +61,16 @@ function NoEdgeCard({ kelly }) {
   );
 }
 
+// ── No suggested bet: something needed to size one is missing or out of date ──
+function NoBetCard({ reason }) {
+  return (
+    <div className="rounded-lg border border-amber-700/50 p-4" style={{ background: 'rgba(245, 158, 11, 0.06)' }}>
+      <div className="text-sm font-semibold text-amber-300 mb-1">No Suggested Bet</div>
+      <div className="text-xs text-gray-400">{reason}</div>
+    </div>
+  );
+}
+
 // ── Sensitivity Table ──
 function SensitivityTableView({ rows, side }) {
   return (
@@ -412,14 +422,16 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
   })();
   const [side, setSide] = useState(defaultSide);
 
-  // Market price for selected side
-  const marketPrice = side === 'YES'
-    ? (market.yesPrice ?? 0.5)
-    : (market.noPrice ?? 0.5);
+  // Market price for selected side (null = no price: nothing is sized against it)
+  const marketPrice = (side === 'YES' ? market.yesPrice : market.noPrice) ?? null;
+  const noBetReason = marketPrice == null ? 'This market has no current price.' : null;
 
   // The slider represents the probability of the SELECTED side happening.
   // Internally, calculateKelly expects estProb = probability of YES (the event).
-  const [sideProb, setSideProb] = useState(() => modelEstimate(market, defaultSide));
+  // Until you move the slider it follows the model's estimate for the current
+  // price; a price move on its own must not look like an edge.
+  const [ownEstimate, setOwnEstimate] = useState(null);
+  const sideProb = ownEstimate ?? modelEstimate(market, side);
 
   // Convert slider value to YES probability for the engine
   const estProb = side === 'YES' ? sideProb : (1 - sideProb);
@@ -446,7 +458,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     [marketPrice, estProb, side, settings, feeParams, quote.cost]
   );
 
-  const betDollars = kelly.valid && !kelly.noEdge
+  const betDollars = !noBetReason && kelly.valid && !kelly.noEdge
     ? kelly.fractionalKelly * settings.bankroll
     : 0;
 
@@ -511,8 +523,8 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
   // Handle side change — reset estimate to the model's for that side
   const handleSideChange = useCallback((newSide) => {
     setSide(newSide);
-    setSideProb(modelEstimate(market, newSide));
-  }, [market]);
+    setOwnEstimate(null);
+  }, []);
 
   if (collapsed) {
     return (
@@ -523,7 +535,8 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
         >
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-gray-400 uppercase">Position Sizer (Kelly)</span>
-            {kelly.valid && !kelly.noEdge && (
+            {noBetReason && <span className="text-[10px] text-amber-400">no bet: {noBetReason}</span>}
+            {!noBetReason && kelly.valid && !kelly.noEdge && (
               // The constrained size — the same number the expanded view
               // recommends (max-position cap and portfolio limits applied)
               <span className="text-[10px] text-gray-500">
@@ -607,7 +620,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
             max={99}
             step={0.5}
             value={sideProb * 100}
-            onChange={(e) => setSideProb(parseFloat(e.target.value) / 100)}
+            onChange={(e) => setOwnEstimate(parseFloat(e.target.value) / 100)}
             className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
             style={{
               background: `linear-gradient(to right, ${CYAN} ${sideProb * 100}%, #374151 ${sideProb * 100}%)`,
@@ -615,18 +628,20 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
           />
           <div className="flex justify-between text-[10px] text-gray-600 mt-0.5">
             <span>1%</span>
-            <span>Market: {(marketPrice * 100).toFixed(1)}%</span>
+            <span>Market: {marketPrice != null ? `${(marketPrice * 100).toFixed(1)}%` : '--'}</span>
             <span>99%</span>
           </div>
         </div>
 
+        {noBetReason && <NoBetCard reason={noBetReason} />}
+
         {/* NO EDGE state */}
-        {kelly.valid && kelly.noEdge && (
+        {!noBetReason && kelly.valid && kelly.noEdge && (
           <NoEdgeCard kelly={kelly} />
         )}
 
         {/* Only show remaining sections if there IS an edge */}
-        {kelly.valid && !kelly.noEdge && (
+        {!noBetReason && kelly.valid && !kelly.noEdge && (
           <>
             {/* 2. SENSITIVITY TABLE */}
             <SensitivityTableView rows={sensitivity} side={side} sideProb={sideProb} />
