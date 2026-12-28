@@ -190,19 +190,6 @@ export default function FilterPanel({ filters, setFilters, categories, hasPortfo
         </div>
       </div>
 
-      {/* FLB Opportunities Only */}
-      <div className="mb-4">
-        <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer hover:text-gray-100">
-          <input
-            type="checkbox"
-            checked={filters.flbOnly}
-            onChange={(e) => update('flbOnly', e.target.checked)}
-            className="accent-emerald-500"
-          />
-          FLB Opportunities Only
-        </label>
-      </div>
-
       {/* Theta Filters */}
       <div className="mb-4">
         <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Min Daily Theta (¢)</label>
