@@ -25,6 +25,31 @@ import { DEFAULT_FILTERS } from './filterDefaults';
 const NO_FLASHES = {};
 const isEmpty = (obj) => Object.keys(obj).length === 0;
 
+/** `markets` with the pending prices applied; the same array if none changed. */
+function applyPrices(markets, updates, idxMap) {
+  let changed = false;
+  const next = produce(markets, draft => {
+    for (const [marketId, update] of updates) {
+      const idx = idxMap.get(marketId);
+      if (idx == null) continue;
+      const m = draft[idx];
+      const newYes = update.yesPrice ?? m.yesPrice;
+      const newNo = update.noPrice ?? m.noPrice;
+      if (staleMarkChanged(m, update)) {
+        m.priceStale = update.priceStale;
+        changed = true;
+      }
+      if (newYes === m.yesPrice && newNo === m.noPrice) continue;
+      changed = true;
+      m.yesPrice = newYes;
+      m.noPrice = newNo;
+      // The sizer's starting estimate comes from flb: it must belong to this price
+      m.flb = analyzeFLB(m);
+    }
+  });
+  return changed ? next : markets;
+}
+
 function App() {
   const { rawMarkets, setRawMarkets, loading, error, progress, lastFetch, baseRatesLoading, gammaRateLimited, refresh, baseRatesRef } = useMarkets();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -37,6 +62,12 @@ function App() {
   // Ref always points to latest markets array without triggering re-renders
   const rawMarketsRef = useRef(rawMarkets);
   rawMarketsRef.current = rawMarkets;
+
+  // Markets opened from a link are not in rawMarkets. This copy of the lookup's
+  // result gets their live prices.
+  const [linked, setLinked] = useState({ from: null, markets: [] });
+  const linkedMarketsRef = useRef(linked.markets);
+  linkedMarketsRef.current = linked.markets;
 
   // Version counter drives filteredMarkets recalculation.
   // Bumped immediately on structural changes, throttled for price ticks.
@@ -63,7 +94,7 @@ function App() {
   // Auto-refresh system
   const {
     autoRefreshEnabled, toggleAutoRefresh, wsStatus,
-    toasts, removeToast, handleManualRefresh, handleHistoryPrice,
+    toasts, removeToast, handleManualRefresh, handleHistoryPrice, watchMarkets,
     pricesDirtyRef, pendingPriceUpdatesRef,
   } = useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refresh });
 
@@ -162,30 +193,12 @@ function App() {
         const { flashes } = diff;
 
         if (priceChanged) {
-          setRawMarkets(prev => {
-            const idxMap = prev === base ? baseIdx : buildIndexMap(prev);
-            let changed = false;
-            const next = produce(prev, draft => {
-              for (const [marketId, update] of snapshot) {
-                const idx = idxMap.get(marketId);
-                if (idx == null) continue;
-                const m = draft[idx];
-                const newYes = update.yesPrice ?? m.yesPrice;
-                const newNo = update.noPrice ?? m.noPrice;
-                if (staleMarkChanged(m, update)) {
-                  m.priceStale = update.priceStale;
-                  changed = true;
-                }
-                if (newYes === m.yesPrice && newNo === m.noPrice) continue;
-                changed = true;
-                m.yesPrice = newYes;
-                m.noPrice = newNo;
-                // The sizer's starting estimate comes from flb: it must belong to this price
-                m.flb = analyzeFLB(m);
-              }
-            });
-            return changed ? next : prev;
-          });
+          setRawMarkets(prev => applyPrices(prev, snapshot, prev === base ? baseIdx : buildIndexMap(prev)));
+        }
+        const linkedDiff = diffPriceSnapshot(linkedMarketsRef.current, snapshot, flashSeqRef.current);
+        if (linkedDiff.priceChanged) {
+          setLinked(prev => ({ ...prev, markets: applyPrices(prev.markets, snapshot, buildIndexMap(prev.markets)) }));
+          Object.assign(flashes, linkedDiff.flashes);
         }
         setPriceFlashes(prev => (isEmpty(flashes) && isEmpty(prev) ? prev : flashes));
       }
@@ -214,6 +227,7 @@ function App() {
     fetchedMarkets, foundInLoadedId,
     isLookupActive, runLookup, clearLookup,
   } = lookup;
+  if (linked.from !== fetchedMarkets) setLinked({ from: fetchedMarkets, markets: fetchedMarkets });
 
   // Run lookup when debounced search changes (for typed input), and once
   // more when markets first load — a link pasted during the initial load
@@ -255,12 +269,12 @@ function App() {
       markets: rawMarketsRef.current,
       filters,
       searchLower,
-      lookupState: { isLookupActive, fetchedMarkets, foundInLoadedId },
+      lookupState: { isLookupActive, fetchedMarkets: linked.markets, foundInLoadedId },
       portfolio,
       executionStyle,
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [marketsVersion, searchLower, filters, executionStyle, isLookupActive, fetchedMarkets, foundInLoadedId, portfolio.hasPortfolio, portfolio.isMarketHeld]);
+  }, [marketsVersion, searchLower, filters, executionStyle, isLookupActive, linked.markets, foundInLoadedId, portfolio.hasPortfolio, portfolio.isMarketHeld]);
 
   const handleFiltersChange = useCallback((updater) => {
     setFilters(updater);
@@ -432,6 +446,7 @@ function App() {
                 leaderboardReady={leaderboardReady}
                 priceFlashes={priceFlashes}
                 onLivePriceUpdate={handleHistoryPrice}
+                onVisibleMarkets={watchMarkets}
               />
             </ErrorBoundary>
           </PortfolioProvider>

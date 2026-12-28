@@ -57,6 +57,7 @@ export class RefreshManager {
     // marketId → its latest price from the stream. Newer than any downloaded
     // price while the stream is connected and the tab visible; empty otherwise.
     this._livePrices = new Map(); // { yesPrice?, noPrice?, priceStale }
+    this._watchedMarkets = []; // on screen, see watchMarkets()
 
     // marketId → consecutive incomplete Tier 3 crawls that missed it
     this._unconfirmedMisses = new Map();
@@ -208,8 +209,9 @@ export class RefreshManager {
   rebuildAssetIndex(markets) {
     this._assetToMarket.clear();
     this._indexMarketAssets(markets);
+    this._indexMarketAssets(this._watchedMarkets);
 
-    const ids = new Set(markets.map((m) => m.id));
+    const ids = new Set([...markets, ...this._watchedMarkets].map((m) => m.id));
     for (const id of this._livePrices.keys()) if (!ids.has(id)) this._livePrices.delete(id);
 
     // Forget resolved-asset markers for assets no longer in the catalog
@@ -229,7 +231,18 @@ export class RefreshManager {
       if (dropped.length > 0) this._ws.unsubscribe(dropped);
 
       this._ws.subscribe([...this._assetToMarket.keys()]);
+      if (this._watchedMarkets.length > 0) this.watchMarkets(this._watchedMarkets);
     }
+  }
+
+  /**
+   * Give the markets on screen live prices, also those beyond the subscription
+   * cap and those opened from a link, which are not in the catalog.
+   */
+  watchMarkets(markets) {
+    this._watchedMarkets = markets;
+    const dropped = this._ws?.watch(this._indexMarketAssets(markets)) ?? [];
+    for (const id of dropped) this._livePrices.delete(this._assetToMarket.get(id)?.marketId);
   }
 
   /** Whether the stream has given this market a price that is still current. */
@@ -633,6 +646,7 @@ export class RefreshManager {
     const marketUpdates = new Map();
     const stale = new Map();
     const fromYes = new Set();
+    const left = new Set(); // no longer subscribed: these quotes were still on their way
     let marketsById = null; // built only when a wide quote needs the catalog
 
     for (const [assetId, update] of batch) {
@@ -640,12 +654,13 @@ export class RefreshManager {
       if (!mapping || !isFinite(update.price)) continue;
 
       const { marketId, side } = mapping;
+      if (this._ws && !this._ws.subscribedAssets.has(assetId)) left.add(marketId);
       if (side === 'yes') fromYes.add(marketId);
       else if (fromYes.has(marketId)) continue;
 
       if (isWideQuote(update.bestBid, update.bestAsk)) {
         this._wideMarkets.add(marketId);
-        marketsById ??= new Map((this._opts.getCurrentMarkets?.() ?? []).map((m) => [m.id, m]));
+        marketsById ??= new Map([...this._watchedMarkets, ...(this._opts.getCurrentMarkets?.() ?? [])].map((m) => [m.id, m]));
         const yesPrice = this._lastTrades.get(marketId)?.yesPrice ?? tradedPrice(marketsById.get(marketId)?.lastTradePrice);
         stale.set(marketId, yesPrice == null);
         if (yesPrice != null) marketUpdates.set(marketId, { yesPrice, noPrice: 1 - yesPrice });
@@ -659,8 +674,9 @@ export class RefreshManager {
         : { yesPrice: 1 - update.price, noPrice: update.price });
     }
 
-    for (const [id, update] of marketUpdates) this._livePrices.set(id, { ...this._livePrices.get(id), ...update });
-    for (const [id, priceStale] of stale) this._livePrices.set(id, { ...this._livePrices.get(id), priceStale });
+    for (const [id, priceStale] of stale) {
+      if (!left.has(id)) this._livePrices.set(id, { ...this._livePrices.get(id), ...marketUpdates.get(id), priceStale });
+    }
 
     if (marketUpdates.size > 0) {
       this._opts.onPriceUpdate?.(marketUpdates);

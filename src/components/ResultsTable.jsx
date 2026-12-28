@@ -87,7 +87,7 @@ function VirtualRow({
   );
 }
 
-export default function ResultsTable({ markets, lookupState, onClearSearch, filters, leaderboardReady, priceFlashes, onLivePriceUpdate }) {
+export default function ResultsTable({ markets, lookupState, onClearSearch, filters, leaderboardReady, priceFlashes, onLivePriceUpdate, onVisibleMarkets }) {
   const listRef = useRef(null);
   const containerRef = useRef(null);
   const [scrollWidth, setScrollWidth] = useState(0);
@@ -252,6 +252,18 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   const [visibleRange, setVisibleRange] = useState({ start: 0, stop: 0 });
   const visibleRangeRef = useRef(visibleRange);
   visibleRangeRef.current = visibleRange;
+
+  // Report the markets on screen, and the open one, so that they get live
+  // prices. After a pause, so that scrolling doesn't send a report per row.
+  const onScreen = markets.slice(visibleRange.start, visibleRange.stop + 1);
+  if (openMarket) onScreen.push(openMarket);
+  const onScreenRef = useRef(onScreen);
+  onScreenRef.current = onScreen;
+  const onScreenIds = onScreen.map((m) => m.id).join();
+  useEffect(() => {
+    const timer = setTimeout(() => onVisibleMarkets?.(onScreenRef.current), 300);
+    return () => clearTimeout(timer);
+  }, [onScreenIds, onVisibleMarkets]);
 
   // Shared batch effect setup — spread and flow effects differ only in
   // filter predicate, batch function, cache adapter, max items, and start delay.

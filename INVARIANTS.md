@@ -236,7 +236,7 @@ Tests: `06-live.test.js`
 | LIV-04 | The batcher keeps the latest quote per token and loses none | `PriceUpdateBatcher.js:15-46` | TESTED BUT NOT PROVED | 500 random runs |
 | LIV-05 | Polled prices are numbers | `RefreshManager.js:364-372`, `pendingPrices.js:6-14` | BROKEN | Unreadable text becomes NaN and is applied as a price change |
 | LIV-06 | Every polled market has a price list | `RefreshManager.js:365-367` | BROKEN | One market with `outcomePrices: "null"` throws, and all updates in that cycle are lost |
-| LIV-07 | Every loaded market has a live price | `WebSocketPriceStream.js:31,143-146` | BROKEN | Subscriptions stop at 10,000 tokens (5,000 markets) while the header says "Live". The rest, held markets included, wait for the 10-minute refresh |
+| LIV-07 | Every loaded market has a live price | `WebSocketPriceStream.js:31,143-146` | BROKEN | Subscriptions stop at 10,000 tokens (5,000 markets) while the header says "Live". The rest, held markets included, wait for the 10-minute refresh. Partly fixed: markets on screen, and the open one, are now always live (`onScreenMarketsLive.test.js`) |
 | LIV-08 | Nothing important arrives while the tab is hidden | `WebSocketPriceStream.js:178-200,280` | BROKEN | Messages are dropped. If the tab returns within 5 minutes, nothing asks for the missed prices |
 | LIV-09 | Markets do not resolve while the tab is hidden | `WebSocketPriceStream.js:280,300-302` | BROKEN | The settlement message is dropped and the market still looks open |
 | LIV-10 | A dead connection is noticed within 20 s | `WebSocketPriceStream.js:25-26,359-375` | TESTED BUT NOT PROVED | Fixed. The timeout now runs from the first unanswered ping, and the app no longer waits for a dead server to confirm the close (Chromium waits another 60 s for that). Confirmed in real Chromium: reported at 20 s, reconnected at 21 s |
@@ -418,7 +418,7 @@ Tests: `15-cross.test.js`. Each row sets what one module guarantees against what
 |---|---|---|---|---|---|
 | X-01 | `App.jsx:169-186` changes only `yesPrice` and `noPrice` when a price moves | The sizer's starting estimate (`flb.adjusted*Prob`) belongs to the current price | `KellyCalculator.jsx:388-393`, `ResultsTable.jsx:368-377` | TESTED BUT NOT PROVED | Fixed. The estimate is recalculated with each price move, and follows the price in an open sizer until you move the slider. From 85c to 70c the sizer suggests $2 (it was $143), the same as a fresh load. A check in a real browser showed that the table did not pass live prices on to its rows, so an open sizer never saw them. `ResultsTable.jsx` now does (`liveTableRows.test.js`) |
 | X-02 | Same as X-01 | Edge score, fair-price gap, theta and fee shown in a row belong to the price in that row | `MarketRow.jsx`, `App.jsx:169-186` | BROKEN | After a move from 85c to 50c the row shows the new price next to the old gap and theta |
-| X-03 | `App.jsx:173-175` skips price updates for markets that are not in the catalog | A market opened from a link gets live prices like any other | `App.jsx:157-188`, `useDirectLookup.js:117` | BROKEN | The price stays at the value it had when the link was opened |
+| X-03 | `App.jsx` applied price updates only to markets in the catalog | A market opened from a link gets live prices like any other | `App.jsx:196-202`, `useDirectLookup.js:117` | TESTED BUT NOT PROVED | Fixed. The markets on screen, one opened from a link included, are always subscribed, and their prices are applied to the link's market too: `onScreenMarketsLive.test.js`. On live data the app had kept 86.5c while Polymarket was at 55c |
 | X-04 | A resolution sets `closed` and the final prices, nothing else | A market with `netEdgeTaker > 0` can still be traded | `useAutoRefresh.js:87-98`, `filterAndSort.js` | BROKEN | The resolved market stays in the "positive edge after fees" list until the next full refresh |
 | X-05 | The panel passes the order book of the selected side | The book is the Yes book | `MarketDetailPanel.jsx:382`, `SpreadFrictionCard.jsx:81-88` | BROKEN | With "No" selected, "Buy Yes" shows 81c where it costs 21c. The labels are swapped; the sizer is not affected because it is told the side |
 | X-06 | `spread` is the best offer minus the best bid; the price can be a last trade outside the middle | The price is the midpoint, so price plus half the spread is the best offer | `processMarket.js:219-220`, `executionCost.js:39-42` | BROKEN | Price 30c, bid 20c, offer 60c: the estimated cost is 50c although the 60c offer is known |
@@ -480,7 +480,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | LIV-08 | Nothing important arrives while the tab is hidden | Yes | Leave the tab for under 5 minutes | Possibly: pausing is deliberate, the missing catch-up is not | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-08"` |
 | UI-08 | The panel shows live prices | Yes | Keep a panel open while the price moves | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-08"` |
 | X-02 | Edge score, fair-price gap, theta and fee shown in a row belong to the price in that row | Yes | Any price move | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-02"` |
-| X-03 | A market opened from a link gets live prices like any other | Yes | Open a market by link that is not in the catalog | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-03"` |
 | X-05 | The book is the Yes book | Yes | Select "No" in the panel | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-05"` |
 | KEL-13 | "Max Position" limits the position | Yes | Bet again on a market already held | Possibly: a comment says "any single bet", the label says "Max Position" | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-13"` |
 | POR-14 | A holding is in the wallet or entered by hand, not both | Yes | Enter by hand a position the wallet also holds | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-14"` |
@@ -681,9 +680,9 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 77 |
-| BROKEN | 173 |
+| TESTED BUT NOT PROVED | 78 |
+| BROKEN | 172 |
 | COULD NOT TEST | 3 |
 | **Total** | **269** |
 
-Of the 173 BROKEN: 113 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 172 BROKEN: 112 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
