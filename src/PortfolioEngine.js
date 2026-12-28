@@ -42,10 +42,10 @@ const MAX_POSITION_PAGES = 20;
 
 export async function fetchPositions(walletAddress) {
   let positions = null;
+  let incomplete = null; // set when the rows below are only part of the portfolio
 
-  // Data API v2: the default status filter is OPEN. Won-but-unredeemed rows
-  // are a separate status (REDEEMABLE); their markets have resolved, so they
-  // couldn't be matched to the scanner's open markets anyway.
+  // Data API v2: the default status filter is OPEN, which includes winners
+  // whose market has settled but that aren't redeemed yet (redeemable: true).
   // Entry price comes from each position's avgPrice, so no trade history fetch.
   try {
     const res = await dataApiGet('/v2/positions', { user: walletAddress }, { maxPages: MAX_POSITION_PAGES });
@@ -55,6 +55,7 @@ export async function fetchPositions(walletAddress) {
     if (!res.ok) console.warn(`[PortfolioEngine] /v2/positions ${res.status}${res.error ? `: ${res.error}` : ''}`);
     else if (res.incomplete) console.warn(`[PortfolioEngine] positions incomplete — a later page failed (${res.incomplete.status ?? 'network'}${res.incomplete.error ? `: ${res.incomplete.error}` : ''})`);
     else if (res.hasMore) console.warn(`[PortfolioEngine] positions truncated at ${MAX_POSITION_PAGES} pages`);
+    if (res.ok && (res.incomplete || res.hasMore)) incomplete = 'Only part of your portfolio could be loaded from Polymarket.';
     console.debug('[PortfolioEngine] /v2/positions returned', positions?.length ?? 0, 'positions');
   } catch (e) {
     console.warn('[PortfolioEngine] /v2/positions failed:', e.message);
@@ -62,7 +63,7 @@ export async function fetchPositions(walletAddress) {
 
   if (!positions) return { positions: [], error: 'Could not fetch positions from Polymarket.' };
 
-  return { positions, error: null };
+  return { positions, error: null, incomplete };
 }
 
 /**
@@ -84,11 +85,42 @@ export function normalizePosition(raw) {
     unrealizedPnl: 0,
     market: null, // attached after matching
     source: 'wallet', // 'wallet' or 'manual'
+    // As Polymarket reported them, for a market the catalog doesn't hold
+    reportedPrice: reportedPrice(raw),
+    reportedSide: raw.outcomeIndex === 0 ? 'YES' : raw.outcomeIndex === 1 ? 'NO' : null,
+    title: raw.title || null,
   };
 }
 
 /**
- * Match positions to already-loaded scanner markets.
+ * The price in a wallet row: the settlement value once the market has
+ * resolved (0 and 1 included). An open market can't trade at 0 or 1, so there
+ * those mean "no price".
+ */
+function reportedPrice(raw) {
+  const price = parseFloat(raw.curPrice ?? raw.current_price);
+  const resolved = raw.redeemable === true || raw.status === 'REDEEMABLE';
+  return (resolved ? price >= 0 && price <= 1 : price > 0 && price < 1) ? price : null;
+}
+
+/** Price, value and P&L at `price`. Without a price they are unknown, not $0. */
+function valuedAt(pos, price) {
+  if (!Number.isFinite(price)) {
+    return { currentPrice: null, currentValue: null, unrealizedPnl: null, priceUnavailable: true };
+  }
+  const size = pos.size || 0;
+  return {
+    currentPrice: price,
+    currentValue: size * price,
+    unrealizedPnl: pos.entryPrice != null ? (price - pos.entryPrice) * size : 0,
+    priceUnavailable: false,
+  };
+}
+
+/**
+ * Match positions to already-loaded scanner markets. A position in any other
+ * market (resolved, or under the volume floor) is kept, with what the wallet
+ * reply says about it.
  */
 export function matchPositionsToMarkets(positions, loadedMarkets) {
   const byCondition = new Map();
@@ -126,12 +158,12 @@ export function matchPositionsToMarkets(positions, loadedMarkets) {
       const isYes = market.clobTokenIds?.[0] && String(market.clobTokenIds[0]) === String(pos.tokenId);
       const isNo = market.clobTokenIds?.[1] && String(market.clobTokenIds[1]) === String(pos.tokenId);
       pos.side = isYes ? 'YES' : isNo ? 'NO' : (pos.side || 'YES');
-      pos.currentPrice = pos.side === 'YES' ? market.yesPrice : market.noPrice;
-      pos.currentValue = pos.size * (pos.currentPrice || 0);
-      if (pos.entryPrice != null && pos.currentPrice != null) {
-        pos.unrealizedPnl = (pos.currentPrice - pos.entryPrice) * pos.size;
-      }
+      Object.assign(pos, valuedAt(pos, (pos.side === 'YES' ? market.yesPrice : market.noPrice) ?? pos.reportedPrice));
       pos.market = market;
+    } else {
+      pos.side = pos.reportedSide ?? pos.side;
+      Object.assign(pos, valuedAt(pos, pos.reportedPrice));
+      pos.market = { id: pos.marketId ?? pos.tokenId, conditionId: pos.conditionId, question: pos.title || 'Unknown market' };
     }
 
     return pos;
@@ -238,16 +270,8 @@ export function structureKey(positions) {
 export function repriceWalletPosition(pos, heldLookup) {
   const market = pos.market && heldLookup.byId.get(String(pos.market.id));
   if (!market || market === pos.market) return pos;
-  const currentPrice = pos.side === 'YES' ? market.yesPrice : market.noPrice;
-  return {
-    ...pos,
-    market,
-    currentPrice,
-    currentValue: pos.size * (currentPrice || 0),
-    unrealizedPnl: pos.entryPrice != null && currentPrice != null
-      ? (currentPrice - pos.entryPrice) * pos.size
-      : 0,
-  };
+  const currentPrice = (pos.side === 'YES' ? market.yesPrice : market.noPrice) ?? pos.reportedPrice;
+  return { ...pos, market, ...valuedAt(pos, currentPrice) };
 }
 
 /** Market IDs of manual positions whose market isn't in the loaded catalog. */
@@ -262,7 +286,9 @@ export function unloadedManualMarketIds(manualPositions, marketLookup) {
 /**
  * Attach current prices to a manual position. Price source, in order: the
  * loaded market, then prices looked up for a market the catalog doesn't hold
- * (`lookedUp`: marketId → pricesFromGammaMarket result), then the saved copy.
+ * (`lookedUp`: marketId → pricesFromGammaMarket result). The saved copy's
+ * price dates from the day the position was added, so a position with nothing
+ * newer keeps it for reference but is marked as having no price.
  */
 export function priceManualPosition(mp, marketLookup, lookedUp) {
   const loaded = findLoadedMarket(mp, marketLookup);
@@ -270,20 +296,11 @@ export function priceManualPosition(mp, marketLookup, lookedUp) {
   const market = loaded
     || (fetched && mp.market ? { ...mp.market, ...fetched } : mp.market);
 
-  const currentPrice = mp.side === 'YES'
-    ? (market?.yesPrice ?? mp.currentPrice)
-    : (market?.noPrice ?? mp.currentPrice);
+  const sidePrice = (m) => (mp.side === 'YES' ? m?.yesPrice : m?.noPrice);
+  const value = valuedAt(mp, sidePrice(loaded || fetched));
+  if (value.priceUnavailable) value.currentPrice = sidePrice(market) ?? mp.currentPrice;
 
-  return {
-    ...mp,
-    market,
-    currentPrice,
-    currentValue: (mp.size || 0) * (currentPrice || 0),
-    unrealizedPnl: mp.entryPrice != null && currentPrice != null
-      ? (currentPrice - mp.entryPrice) * (mp.size || 0)
-      : 0,
-    source: 'manual',
-  };
+  return { ...mp, market, ...value, source: 'manual' };
 }
 
 // ── Entity Extraction ──
@@ -1128,7 +1145,7 @@ export function generateAlerts(positions, clusters, concentration) {
   // EXPIRING_SOON
   for (const p of positions) {
     if (p.market?.daysLeft != null && p.market.daysLeft <= 3 && p.market.daysLeft >= 0) {
-      const pnlStr = p.unrealizedPnl >= 0 ? `+$${p.unrealizedPnl.toFixed(2)}` : `-$${Math.abs(p.unrealizedPnl).toFixed(2)}`;
+      const pnlStr = p.priceUnavailable ? 'price unavailable' : p.unrealizedPnl >= 0 ? `+$${p.unrealizedPnl.toFixed(2)}` : `-$${Math.abs(p.unrealizedPnl).toFixed(2)}`;
       alerts.push({
         type: 'EXPIRING_SOON',
         severity: 'info',
@@ -1218,10 +1235,10 @@ export function clearManualPositions() {
   localStorage.removeItem(MANUAL_KEY);
 }
 
-export function getCachedPositions() {
+export function getCachedPositions(wallet) {
   try {
     const cached = JSON.parse(localStorage.getItem(PORTFOLIO_CACHE_KEY) || 'null');
-    if (!cached) return null;
+    if (!cached || cached.wallet !== wallet) return null;
     // Expire after 5 minutes
     if (Date.now() - cached.ts > 5 * 60 * 1000) return null;
     return cached.data;
@@ -1230,7 +1247,7 @@ export function getCachedPositions() {
   }
 }
 
-export function setCachedPositions(data) {
+export function setCachedPositions(data, wallet) {
   try {
     // Strip the attached market objects — each carries the full processed
     // market (resolution analysis, engines, description), which blows the
@@ -1239,7 +1256,7 @@ export function setCachedPositions(data) {
     const slim = Array.isArray(data)
       ? data.map(({ market: _market, ...rest }) => rest)
       : data;
-    localStorage.setItem(PORTFOLIO_CACHE_KEY, JSON.stringify({ data: slim, ts: Date.now() }));
+    localStorage.setItem(PORTFOLIO_CACHE_KEY, JSON.stringify({ data: slim, ts: Date.now(), wallet }));
   } catch { /* quota exceeded — skip caching */ }
 }
 

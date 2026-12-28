@@ -21,6 +21,8 @@ import TradeFlowPanel from './TradeFlowPanel';
 import { formatVolume } from '../formatters';
 import { computeRoundTripCostPP, computeFeePP } from '../feeCalculator';
 import { usePortfolioDetails } from '../contexts/PortfolioContext';
+import { STALE_PRICE } from '../utils/quotePrice';
+import { orderBookProblem, BOOK_MAX_AGE } from '../utils/orderBookStatus';
 
 // Code-split heavy components
 const KellyCalculator = lazy(() => import('./KellyCalculator'));
@@ -65,6 +67,19 @@ function Skeleton({ className }) {
   return <div className={`animate-pulse bg-gray-800 rounded ${className}`} />;
 }
 
+// True once `fetchedAt` is more than maxAge ago. Checked every second, not with
+// one long timer: those stop while a computer sleeps.
+function useExpired(fetchedAt, maxAge) {
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    const check = () => setExpired(fetchedAt != null && Date.now() - fetchedAt > maxAge);
+    check();
+    const timer = setInterval(check, 1000);
+    return () => clearInterval(timer);
+  }, [fetchedAt, maxAge]);
+  return expired;
+}
+
 export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdate }) {
   // Full portfolio (hasPortfolio, summary, screenTrade) for Portfolio Impact
   // and the Kelly constraints. Read from its own context: MarketRow used to
@@ -89,12 +104,23 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
     return fetchTimeframeHistory(tokenId, timeframe);
   }, [tokenId, timeframe]);
 
+  // Push the newest price of a newly downloaded history up to the parent
+  // (updates the table row). A cached one can be older than the live price.
+  const priceOnSuccess = useCallback((data, { cached }) => {
+    if (cached || !onLivePriceUpdate || !data?.history?.length) return;
+    const lastPrice = data.history[data.history.length - 1].p;
+    if (lastPrice == null) return;
+    const yesPrice = side === 'yes' ? lastPrice : 1 - lastPrice;
+    onLivePriceUpdate(market.id, yesPrice, 1 - yesPrice);
+  }, [side, market.id, onLivePriceUpdate]);
+
   const {
     data: priceData, loading: priceLoading, error: priceError, refetch: loadPriceHistory,
   } = useFetchWithCache({
     cacheKey: tokenId ? priceCacheKey(tokenId, timeframe) : null,
     cacheTtl: PRICE_CACHE_TTL,
     fetcher: priceFetcher,
+    onSuccess: priceOnSuccess,
     clobProtected: false,
   });
 
@@ -109,7 +135,7 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
   }, [tokenId]);
 
   const {
-    data: bookData, loading: bookLoading, error: bookError, refetch: loadOrderBook,
+    data: bookData, fetchedAt: bookFetchedAt, loading: bookLoading, error: bookError, refetch: loadOrderBook,
   } = useFetchWithCache({
     cacheKey: tokenId ? bookCacheKey(tokenId) : null,
     cacheTtl: BOOK_CACHE_TTL,
@@ -122,16 +148,6 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
     loadOrderBook();
   }, [loadPriceHistory, loadOrderBook]);
 
-  // Push live prices from CLOB price history up to parent (updates table row)
-  useEffect(() => {
-    if (!onLivePriceUpdate || !priceData?.history?.length) return;
-    const lastPrice = priceData.history[priceData.history.length - 1].p;
-    if (lastPrice == null) return;
-    const yesPrice = side === 'yes' ? lastPrice : 1 - lastPrice;
-    const noPrice = 1 - yesPrice;
-    onLivePriceUpdate(market.id, yesPrice, noPrice);
-  }, [priceData, side, market.id, onLivePriceUpdate]);
-
   // ThetaCard measures the history against the YES theta, so it always gets
   // YES prices (with No selected, the NO history's complement)
   const yesPriceHistory = useMemo(() => toYesHistory(priceData, side), [priceData, side]);
@@ -139,6 +155,12 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
   // ↻ must fetch a new book: a plain load serves the cache (up to 30 s old,
   // possibly filled by the hover prefetch)
   const refreshBook = useCallback(() => loadOrderBook({ force: true }), [loadOrderBook]);
+
+  const bookExpired = useExpired(bookFetchedAt, BOOK_MAX_AGE);
+  const bookProblem = orderBookProblem({
+    book: bookData, price: side === 'yes' ? market.yesPrice : market.noPrice,
+    loading: bookLoading, error: bookError, fetchedAt: bookFetchedAt, expired: bookExpired,
+  });
 
   // Price delta
   const history = priceData?.history || [];
@@ -182,6 +204,7 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
               <span>Closes: <span className="text-gray-300">{market.endDate}</span></span>
               <span>Yes: <span style={{ color: CYAN }}>{displayYesPrice != null ? `${(displayYesPrice * 100).toFixed(1)}¢` : '—'}</span></span>
               <span>No: <span style={{ color: PINK }}>{displayNoPrice != null ? `${(displayNoPrice * 100).toFixed(1)}¢` : '—'}</span></span>
+              {market.priceStale && <span className="text-amber-400" title={STALE_PRICE}>price out of date</span>}
               <span>Volume: <span className="text-gray-300">{formatVolume(market.volume)}</span></span>
               <span>Time left: <span className="text-gray-300">{formatTimeRemaining(market.daysLeft)}</span></span>
             </div>
@@ -403,7 +426,7 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
 
           {/* Kelly Position Sizer */}
           <Suspense fallback={LazyFallback}>
-            <KellyCalculator market={market} portfolio={portfolio} bookData={bookData} bookSide={side === 'yes' ? 'YES' : 'NO'} />
+            <KellyCalculator market={market} portfolio={portfolio} bookData={bookData} bookSide={side === 'yes' ? 'YES' : 'NO'} bookProblem={bookProblem} />
           </Suspense>
 
           {/* Portfolio Impact */}

@@ -133,7 +133,7 @@ describe('module 3: portfolio arithmetic', () => {
 describe('module 3: wallet fetches', () => {
   const setup = (markets) => renderHook(({ m }) => usePortfolio(m), { initialProps: { m: markets } });
 
-  broken('POR-08', 'after switching wallets, a slow reply for the old wallet does not replace the new one\'s positions', async () => {
+  tested('POR-08', 'after switching wallets, a slow reply for the old wallet does not replace the new one\'s positions', async () => {
     const slow = deferred();
     dataApiGet.mockImplementation((_r, { user }) => (user === A ? slow.promise : Promise.resolve(ok([row('b', 5)]))));
     const { result } = setup([market('a', 0.5), market('b', 0.5)]);
@@ -147,7 +147,7 @@ describe('module 3: wallet fetches', () => {
     expect(result.current.walletPositions.map((p) => p.conditionId)).toEqual(['c-b']);
   });
 
-  broken('POR-09', 'after disconnecting, a reply still in flight does not bring the positions back', async () => {
+  tested('POR-09', 'after disconnecting, a reply still in flight does not bring the positions back', async () => {
     const slow = deferred();
     dataApiGet.mockReturnValue(slow.promise);
     const { result } = setup([market('a', 0.5)]);
@@ -159,7 +159,7 @@ describe('module 3: wallet fetches', () => {
     expect(result.current.allPositions).toEqual([]);
   });
 
-  broken('POR-10', 'cached positions are shown only for the wallet they belong to', async () => {
+  tested('POR-10', 'cached positions are shown only for the wallet they belong to', async () => {
     dataApiGet.mockResolvedValueOnce(ok([row('a', 999)]));
     const { result } = setup([market('a', 0.5)]);
     act(() => result.current.connectWallet(A));
@@ -171,7 +171,7 @@ describe('module 3: wallet fetches', () => {
     expect(result.current.walletPositions).toEqual([]);
   });
 
-  broken('POR-11', 'one failed refresh keeps the last known positions, so exposure does not drop to $0', async () => {
+  tested('POR-11', 'one failed refresh keeps the last known positions, so exposure does not drop to $0', async () => {
     dataApiGet.mockResolvedValueOnce(ok([row('a', 1000)]));
     localStorage.setItem(WALLET, A);
     const { result } = setup([market('a', 0.5)]);
@@ -182,7 +182,7 @@ describe('module 3: wallet fetches', () => {
     expect(result.current.summary.totalValue).toBeCloseTo(500);
   });
 
-  broken('POR-12', 'a partly fetched portfolio is reported to the user as incomplete', async () => {
+  tested('POR-12', 'a partly fetched portfolio is reported to the user as incomplete', async () => {
     dataApiGet.mockResolvedValue(ok([row('a', 10)], { hasMore: true, incomplete: { status: 500, error: null } }));
     localStorage.setItem(WALLET, A);
     const { result } = setup([market('a', 0.5)]);
@@ -190,7 +190,7 @@ describe('module 3: wallet fetches', () => {
     expect(result.current.error).toBeTruthy();
   });
 
-  broken('POR-13', 'a wallet position whose market is not in the catalog is still counted or flagged', async () => {
+  tested('POR-13', 'a wallet position whose market is not in the catalog is still counted or flagged', async () => {
     dataApiGet.mockResolvedValue(ok([row('a', 10), row('thin', 10_000)]));
     localStorage.setItem(WALLET, A);
     const { result } = setup([market('a', 0.5)]);

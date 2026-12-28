@@ -8,7 +8,7 @@ import {
 import { allInCost } from '../../executionCost';
 import * as cfg from '../../engineConfig';
 import { setupLocalStorageMock } from '../helpers/mockLocalStorage';
-import { broken, proved, tested, TICKS, SLIDER, FEE_SCHEDULES, rng } from '../helpers/invariant';
+import { broken, given, proved, tested, TICKS, SLIDER, FEE_SCHEDULES, rng } from '../helpers/invariant';
 
 const JOURNAL = 'pm_kelly_journal';
 const SETTINGS = 'pm_kelly_settings';
@@ -60,21 +60,131 @@ describe('Kelly sizing', () => {
     expect(k.valid === false || k.fullKelly > 0).toBe(true);
   });
 
-  broken('KEL-05', 'the size returned at execution can be filled at the cost it was sized with', () => {
-    // $10 on offer at 40c, then a deep level at 74c. Your estimate is 75%.
-    const book = { bids: [{ price: 0.38, size: 1000 }], asks: [{ price: 0.4, size: 25 }, { price: 0.74, size: 100000 }] };
-    const bankroll = 10000;
-    const { kelly, quote } = calculateKellyAtExecution({
-      estProb: 0.75, side: 'YES', marketPrice: 0.39, bankroll, maxFraction: 0.5, book,
-    });
-    const dollars = kelly.fractionalKelly * bankroll;
-    const real = allInCost({ side: 'YES', dollars, price: 0.39, book });
-    const sizeAtRealCost = (calculateKelly(0.75, 0.39, 'YES', null, { cost: real.cost, maxFraction: 0.5 }).fractionalKelly ?? 0) * bankroll;
-    expect({ sizedAt: quote.cost.toFixed(2), dollars: Math.round(dollars) })
-      .toEqual({ sizedAt: real.cost.toFixed(2), dollars: Math.round(sizeAtRealCost) });
+  // KEL-05's first assertion required the average-cost formula, which is wrong when shares cost
+  // different prices. These two replace it (see INVARIANTS.md). Nothing in the search below comes
+  // from the app: it has its own fee formula, and buys from the offers itself.
+  const feeOf = (price, fee) => (fee?.enabled ? fee.feeRate * (price * (1 - price)) ** fee.exponent : 0);
+  const buy = (offers, dollars) => {
+    let left = dollars;
+    let shares = 0;
+    for (const o of offers) {
+      const spend = Math.min(left, o.cost * o.size);
+      shares += spend / o.cost;
+      left -= spend;
+    }
+    return shares;
+  };
+  /**
+   * The best bet out of every size on a grid, then on ever finer grids around the best one.
+   * Growth has a single peak, because each offer costs more than the last.
+   */
+  const search = (p, offers, bankroll) => {
+    const growth = (bet) => p * Math.log(bankroll - bet + buy(offers, bet)) + (1 - p) * Math.log(bankroll - bet);
+    const most = Math.min(bankroll * (1 - 1e-9), offers.reduce((sum, o) => sum + o.cost * o.size, 0));
+    let best = 0;
+    let top = growth(0);
+    let step = most / 400;
+    for (let from = 0, to = most; step > bankroll * 1e-8; step /= 20) {
+      for (let bet = from; bet <= to + step / 2; bet += step) {
+        const g = growth(Math.min(bet, most));
+        if (g > top) { top = g; best = Math.min(bet, most); }
+      }
+      from = Math.max(0, best - step);
+      to = Math.min(most, best + step);
+    }
+    // When the estimate equals the cost, every size grows alike but for rounding: that is no bet
+    if (top - growth(0) < 1e-13) best = 0;
+    return { best, top, growth, most };
+  };
+  /** 3,000 books of 1-8 offers a side, most of them thin, with an estimate, a fee schedule and a bankroll. */
+  function* cases(seed) {
+    const r = rng(seed);
+    for (let i = 0; i < 3000; i++) {
+      const tick = r() < 0.5 ? 0.01 : 0.001;
+      const mid = 0.05 + r() * 0.9;
+      const levels = (dir) => {
+        let price = Math.round(mid / tick) * tick;
+        return Array.from({ length: 1 + Math.floor(r() * 8) }, () => {
+          price += dir * tick * (1 + Math.floor(r() ** 3 * 0.3 / tick));
+          return { price: Number(price.toFixed(3)), size: Number((10 ** (r() * 5)).toFixed(2)) };
+        }).filter((l) => l.price > 0 && l.price < 1);
+      };
+      const book = { bids: levels(-1), asks: levels(1) };
+      const side = r() < 0.5 ? 'YES' : 'NO';
+      const bookSide = r() < 0.5 ? 'YES' : 'NO';
+      const fee = FEE_SCHEDULES[Math.floor(r() * FEE_SCHEDULES.length)];
+      const offers = (side === bookSide ? book.asks : book.bids.map((b) => ({ price: 1 - b.price, size: b.size })))
+        .map((l) => ({ size: l.size, cost: l.price + feeOf(l.price, fee) }));
+      const quoted = side === bookSide ? mid : 1 - mid; // of the side being bought, inside the spread
+      const p = Math.min(0.99, Math.max(0.01, Math.round((quoted + (r() - 0.25) * 0.5) * 200) / 200));
+      const bankroll = Math.round(10 ** (2 + r() * 3));
+      const maxFraction = [0.05, 0.1, 0.25, 0.4, 0.5][Math.floor(r() * 5)];
+      const args = { estProb: side === 'YES' ? p : 1 - p, side, marketPrice: quoted, feeParams: fee, bankroll, maxFraction, book, bookSide };
+      yield { p, offers, bankroll, maxFraction, args };
+    }
+  }
+
+  tested('KEL-05', 'the full bet is the one an independent brute-force search finds for expected log growth, fees included (3,000 random books)', () => {
+    const bad = [];
+    const seen = { none: 0, everyOffer: 0, severalPrices: 0, withFees: 0 };
+    for (const { p, offers, bankroll, args } of cases(105)) {
+      const { fullDollars } = calculateKellyAtExecution(args);
+      const { best, top, growth, most } = search(p, offers, bankroll);
+      // The same size to within a cent (or a millionth of the bankroll), and no size grows faster
+      const sameSize = Math.abs(fullDollars - best) <= Math.max(0.01, bankroll * 1e-6);
+      if (!sameSize || growth(Math.min(fullDollars, most)) < top - 1e-12 || (best === 0) !== (fullDollars < 1e-6)) bad.push({ args, fullDollars, best });
+      if (best === 0) seen.none++;
+      else if (best > most - 0.01) seen.everyOffer++;
+      else if (best > offers[0].cost * offers[0].size) seen.severalPrices++;
+      if (best > 0 && feeOf(0.5, args.feeParams) > 0) seen.withFees++;
+    }
+    given(Object.values(seen).every((n) => n > 200), `every kind of case is covered: ${JSON.stringify(seen)}`);
+    expect(bad.slice(0, 3)).toEqual([]);
   });
 
-  broken('KEL-06', '"no edge" means no size has an edge', () => {
+  tested('KEL-05', 'the reduced bet is the full bet times the fraction, within the shares on offer, the bankroll and the exposure limit (3,000 random books)', () => {
+    // $10,000, estimate 75%, 25 shares at 40c then plenty at 74c: the best full bet is $376, and a quarter of it is $94
+    const thin = { bids: [{ price: 0.38, size: 1000 }], asks: [{ price: 0.4, size: 25 }, { price: 0.74, size: 100000 }] };
+    const example = calculateKellyAtExecution({ estProb: 0.75, side: 'YES', marketPrice: 0.39, bankroll: 10000, maxFraction: 0.5, book: thin });
+    expect({ full: Math.round(example.fullDollars), fraction: example.kelly.fractionMultiplier, bet: Math.round(example.kelly.fractionalKelly * 10000) })
+      .toEqual({ full: 376, fraction: 0.25, bet: 94 });
+
+    const bad = [];
+    const seen = { quarter: 0, eighth: 0, yours: 0, none: 0, limited: 0 };
+    const r = rng(106);
+    for (const { p, offers, bankroll, maxFraction, args } of cases(107)) {
+      const { kelly, quote } = calculateKellyAtExecution(args);
+      const bet = kelly.noEdge ? 0 : kelly.fractionalKelly * bankroll;
+      const { best, most } = search(p, offers, bankroll);
+      const cheapestEdge = offers.length > 0 ? (p - offers[0].cost) * 100 : -100;
+      const edge = best > 0 ? (p - best / buy(offers, best)) * 100 : 0;
+      // On a boundary between two fractions, rounding decides which one applies
+      if (Math.abs(cheapestEdge - 0.5) < 1e-6 || [2, 10].some((x) => Math.abs(edge - x) < 1e-4) || Math.abs(Math.abs(p - 0.5) - 0.2) < 1e-6) continue;
+
+      const strongest = edge >= 10 && Math.abs(p - 0.5) > 0.2 ? 0.5 : edge >= 2 ? 0.25 : 0.125;
+      const expected = cheapestEdge < 0.5 ? 0 : best * Math.min(maxFraction, strongest);
+      if (Math.abs(bet - expected) > Math.max(0.01, bankroll * 1e-6)) bad.push(['size', args, bet, expected]);
+      if (bet > most + 1e-9 || bet > bankroll) bad.push(['more than on offer or than the bankroll', args, bet]);
+      // The cost it is quoted at is what that bet really pays
+      if (bet > 0 && Math.abs(quote.cost - bet / buy(offers, bet)) > 1e-9) bad.push(['cost', args, quote.cost]);
+
+      const settings = { bankroll, maxPositionPct: 100, maxTotalExposure: r() * 40, minPracticalBet: 0, correlationPenalty: false };
+      const held = r() * bankroll * 0.4;
+      const portfolio = r() < 0.5 ? null : { hasPortfolio: true, summary: { totalValue: held } };
+      const room = Math.max(0, bankroll * settings.maxTotalExposure / 100 - (portfolio ? held : 0));
+      const { adjustedDollars } = applyPortfolioConstraints(bet, { id: 'm' }, portfolio, settings, args.side);
+      if (Math.abs(adjustedDollars - Math.min(bet, room)) > 1e-9) bad.push(['exposure', adjustedDollars, bet, room]);
+
+      if (bet === 0) seen.none++;
+      else if (maxFraction <= strongest) seen.yours++;
+      else seen[strongest === 0.25 ? 'quarter' : 'eighth']++;
+      if (bet > room) seen.limited++;
+    }
+    given(Object.values(seen).every((n) => n > 50), `every kind of case is covered: ${JSON.stringify(seen)}`);
+    expect(bad.slice(0, 3)).toEqual([]);
+  });
+
+  tested('KEL-06', '"no edge" means no size has an edge', () => {
     // 125 shares at 40c is a 20-point edge on a 60% estimate, but the loop only tries the large size.
     const book = { bids: [{ price: 0.38, size: 1000 }], asks: [{ price: 0.4, size: 125 }, { price: 0.75, size: 100000 }] };
     const { kelly } = calculateKellyAtExecution({ estProb: 0.6, side: 'YES', marketPrice: 0.39, bankroll: 10000, maxFraction: 0.5, book });

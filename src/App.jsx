@@ -13,9 +13,9 @@ import { usePortfolio } from './hooks/usePortfolio';
 import { PortfolioProvider } from './contexts/PortfolioContext';
 import { useExecutionStyle } from './contexts/ExecutionContext';
 import { ALL_CATEGORIES } from './processMarket';
-import { mergePendingPrice } from './utils/pendingPrices';
-import { buildIndexMap, diffPriceSnapshot, shouldRefilter } from './utils/priceSnapshot';
-import { fetchLeaderboard, buildLeaderboardIndex } from './TradeFlowEngine';
+import { analyzeFLB } from './FLBEngine';
+import { buildIndexMap, diffPriceSnapshot, shouldRefilter, staleMarkChanged } from './utils/priceSnapshot';
+import { fetchLeaderboard, buildLeaderboardIndex, pruneWalletHistories } from './TradeFlowEngine';
 import { filterAndSort } from './utils/filterAndSort';
 import { produce } from 'immer';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -63,7 +63,7 @@ function App() {
   // Auto-refresh system
   const {
     autoRefreshEnabled, toggleAutoRefresh, wsStatus,
-    toasts, removeToast, handleManualRefresh,
+    toasts, removeToast, handleManualRefresh, handleHistoryPrice,
     pricesDirtyRef, pendingPriceUpdatesRef,
   } = useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refresh });
 
@@ -72,14 +72,10 @@ function App() {
   // Portfolio hook
   const portfolio = usePortfolio(rawMarkets);
 
-  // Callback for live price updates from order book / price history (detail panel)
-  const handleLivePriceUpdate = useCallback((marketId, yesPrice, noPrice) => {
-    mergePendingPrice(pendingPriceUpdatesRef.current, marketId, { yesPrice, noPrice });
-    pricesDirtyRef.current = true;
-  }, [pendingPriceUpdatesRef, pricesDirtyRef]);
-
-  // Fetch leaderboard on app load (once)
+  // Free the storage taken by old trader histories, and fetch the leaderboard,
+  // on app load (once)
   useEffect(() => {
+    pruneWalletHistories();
     fetchLeaderboard().then((data) => {
       if (data) {
         buildLeaderboardIndex(data);
@@ -176,10 +172,16 @@ function App() {
                 const m = draft[idx];
                 const newYes = update.yesPrice ?? m.yesPrice;
                 const newNo = update.noPrice ?? m.noPrice;
+                if (staleMarkChanged(m, update)) {
+                  m.priceStale = update.priceStale;
+                  changed = true;
+                }
                 if (newYes === m.yesPrice && newNo === m.noPrice) continue;
                 changed = true;
                 m.yesPrice = newYes;
                 m.noPrice = newNo;
+                // The sizer's starting estimate comes from flb: it must belong to this price
+                m.flb = analyzeFLB(m);
               }
             });
             return changed ? next : prev;
@@ -429,7 +431,7 @@ function App() {
                 filters={filters}
                 leaderboardReady={leaderboardReady}
                 priceFlashes={priceFlashes}
-                onLivePriceUpdate={handleLivePriceUpdate}
+                onLivePriceUpdate={handleHistoryPrice}
               />
             </ErrorBoundary>
           </PortfolioProvider>

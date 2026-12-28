@@ -108,6 +108,33 @@ export async function fetchLeaderboard() {
   return null;
 }
 
+const MAX_WALLET_HISTORIES = 20; // about 75 KB each, of the browser's 5 MB
+
+/**
+ * Delete saved trader histories that are over 24 hours old (never read again)
+ * and all but the `keep` newest others. They are only a cache of public trades
+ * and are downloaded again when needed, but storage is shared with the user's
+ * own data, which must not run out of room. Touches no other key.
+ */
+export function pruneWalletHistories(keep = MAX_WALLET_HISTORIES) {
+  try {
+    const saved = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(WALLET_HISTORY_PREFIX)) saved.push({ key, ts: savedAt(key) });
+    }
+    saved.sort((a, b) => b.ts - a.ts);
+    saved.forEach(({ key, ts }, i) => {
+      if (i >= keep || Date.now() - ts >= WALLET_HISTORY_TTL) localStorage.removeItem(key);
+    });
+  } catch { /* storage unavailable */ }
+}
+
+/** When a history was saved; 0 (long ago) if it can't be read. */
+function savedAt(key) {
+  try { return JSON.parse(localStorage.getItem(key)).ts || 0; } catch { return 0; }
+}
+
 export async function fetchWalletActivity(walletAddress) {
   // Check localStorage cache
   const cacheKey = WALLET_HISTORY_PREFIX + walletAddress.toLowerCase();
@@ -129,6 +156,7 @@ export async function fetchWalletActivity(walletAddress) {
     }
     const trades = res.rows.map((r) => toV1Row(r, 'activity'));
     // Cache
+    pruneWalletHistories(MAX_WALLET_HISTORIES - 1); // room for this one
     try {
       localStorage.setItem(cacheKey, JSON.stringify({ data: trades, ts: Date.now() }));
     } catch { /* storage full */ }

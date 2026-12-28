@@ -71,17 +71,17 @@ describe('Fees', () => {
 });
 
 describe('Execution cost', () => {
-  broken('EXE-01', 'a loaded book with nobody selling cannot fill a buy', () => {
+  tested('EXE-01', 'a loaded book with nobody selling cannot fill a buy', () => {
     const q = allInCost({ side: 'YES', dollars: 100, price: 0.4, spread: 0.02, book: { bids: [{ price: 0.39, size: 500 }], asks: [] } });
     expect(q.bookExhausted).toBe(true);
   });
 
-  broken('EXE-02', 'a buy is priced from the asks even when the bid side is empty', () => {
+  tested('EXE-02', 'a buy is priced from the asks even when the bid side is empty', () => {
     const q = allInCost({ side: 'YES', dollars: 100, price: 0.02, book: { bids: [], asks: [{ price: 0.3, size: 10000 }] } });
     expect(q.cost).toBeCloseTo(0.3, 6);
   });
 
-  broken('EXE-03', 'the book and the quoted price are from the same moment', () => {
+  tested('EXE-03', 'the book and the quoted price are from the same moment', () => {
     // The price has moved to 60c since this book was loaded
     const q = allInCost({ side: 'YES', dollars: 100, price: 0.6, spread: 0.02, book: { bids: [{ price: 0.39, size: 5000 }], asks: [{ price: 0.4, size: 5000 }] } });
     expect(q.cost).toBeGreaterThan(0.55);

@@ -17,6 +17,7 @@ import { processAllInWorker } from './workerManager';
 import { handleRateLimit, getBackoffMultiplier, onBackoffChange, isClobRateLimited } from './ApiHealthManager';
 import { withTimeout, TIMEOUT_GAMMA_PAGE } from './fetchUtils';
 import { GAMMA_API } from './apiConfig';
+import { isWideQuote, tradedPrice } from './utils/quotePrice';
 
 const TIER2_INTERVAL = 60 * 1000;            // 60 sec (3 requests per cycle)
 const TIER2_COOLDOWN = 30 * 1000;            // min gap between Tier 2 runs (must be < TIER2_INTERVAL)
@@ -29,6 +30,8 @@ export class RefreshManager {
   /**
    * @param {object} opts
    * @param {function} opts.onPriceUpdate     — (Map<marketId, {yesPrice, noPrice}>) => void
+   * @param {function} opts.onPriceStale      — (Map<marketId, boolean>) => void: true = the bid and
+   *   offer are too far apart to give a price and no trade is known, so the last good price is out of date
    * @param {function} opts.onNewMarkets      — (processedMarkets[]) => void
    * @param {function} opts.onFullRefresh     — (processedMarkets[]) => void
    * @param {function} opts.onResolution      — (marketId) => void
@@ -47,6 +50,13 @@ export class RefreshManager {
     this._assetToMarket = new Map(); // assetId → { marketId, side: 'yes'|'no' }
     // Assets of markets settled via market_resolved — later quotes are ignored
     this._resolvedAssets = new Set();
+
+    // For markets whose quote is too wide to give a price (see quotePrice.js)
+    this._lastTrades = new Map(); // marketId → { yesPrice, at }
+    this._wideMarkets = new Set(); // marketIds whose latest quote is wide
+    // marketId → its latest price from the stream. Newer than any downloaded
+    // price while the stream is connected and the tab visible; empty otherwise.
+    this._livePrices = new Map(); // { yesPrice?, noPrice?, priceStale }
 
     // marketId → consecutive incomplete Tier 3 crawls that missed it
     this._unconfirmedMisses = new Map();
@@ -199,6 +209,9 @@ export class RefreshManager {
     this._assetToMarket.clear();
     this._indexMarketAssets(markets);
 
+    const ids = new Set(markets.map((m) => m.id));
+    for (const id of this._livePrices.keys()) if (!ids.has(id)) this._livePrices.delete(id);
+
     // Forget resolved-asset markers for assets no longer in the catalog
     for (const id of this._resolvedAssets) {
       if (!this._assetToMarket.has(id)) this._resolvedAssets.delete(id);
@@ -217,6 +230,16 @@ export class RefreshManager {
 
       this._ws.subscribe([...this._assetToMarket.keys()]);
     }
+  }
+
+  /** Whether the stream has given this market a price that is still current. */
+  hasLivePrice(marketId) {
+    return this._livePrices.has(marketId);
+  }
+
+  /** Put the live prices back after a downloaded market list replaced them. */
+  restoreLivePrices() {
+    if (this._livePrices.size > 0) this._opts.onPriceUpdate?.(new Map(this._livePrices));
   }
 
   /**
@@ -271,6 +294,13 @@ export class RefreshManager {
           this._batcher.enqueue(assetId, update);
         }
       },
+      onTrade: (assetId, rawPrice) => {
+        const mapping = this._assetToMarket.get(assetId);
+        const price = tradedPrice(rawPrice);
+        if (!mapping || price == null || this._resolvedAssets.has(assetId)) return;
+        this._lastTrades.set(mapping.marketId, { yesPrice: mapping.side === 'yes' ? price : 1 - price, at: Date.now() });
+        if (this._wideMarkets.has(mapping.marketId)) this._flushPriceUpdates(new Map([[assetId, { price }]]));
+      },
       onResolution: (winningAssetId, data) => {
         const mapping = this._assetToMarket.get(winningAssetId);
         if (!mapping) return;
@@ -297,6 +327,7 @@ export class RefreshManager {
       },
       onStatusChange: (status) => {
         this._wsStatus = status;
+        if (status !== 'connected') this._livePrices.clear();
         this._opts.onStatusChange?.({ ws: status, tier: 1, message: `WebSocket: ${status}` });
 
         if (status === 'error') {
@@ -349,6 +380,7 @@ export class RefreshManager {
       // Fetch first 3 pages of markets sorted by volume (most active).
       // Intentionally uses /markets (not /events) — only needs prices, not tags.
       const updates = new Map();
+      const stale = new Map();
       for (let page = 0; page < 3; page++) {
         const url = `${GAMMA_API}/markets?limit=100&offset=${page * 100}&active=true&closed=false&order=volume&ascending=false`;
         const res = await this._bgFetch(url);
@@ -365,6 +397,9 @@ export class RefreshManager {
           let outcomePrices = [];
           try { if (m.outcomePrices) outcomePrices = JSON.parse(m.outcomePrices); } catch { console.debug('[RefreshManager] Skipping malformed outcomePrices for', m.id); }
           if (outcomePrices.length >= 2) {
+            const noPrice = isWideQuote(m.bestBid, m.bestAsk) && tradedPrice(m.lastTradePrice) == null;
+            stale.set(m.id, noPrice);
+            if (noPrice) continue;
             updates.set(m.id, {
               yesPrice: parseFloat(outcomePrices[0]),
               noPrice: parseFloat(outcomePrices[1]),
@@ -376,6 +411,7 @@ export class RefreshManager {
       if (updates.size > 0) {
         this._opts.onPriceUpdate?.(updates);
       }
+      if (stale.size > 0) this._opts.onPriceStale?.(stale);
     } catch (err) {
       if (err.name !== 'AbortError') console.warn('[RefreshManager] Polling error:', err.message);
     }
@@ -506,6 +542,7 @@ export class RefreshManager {
     const controller = new AbortController();
     this._tier3Controller = controller;
     const { signal } = controller;
+    const startedAt = Date.now();
 
     try {
       this._opts.onStatusChange?.({ ws: this.wsStatus, tier: 3, message: 'Full refresh in progress...' });
@@ -552,8 +589,12 @@ export class RefreshManager {
         // no per-id onResolution call needed.
         this._opts.onFullRefresh?.(processed);
 
+        // The catalog's lastTradePrice is now newer than trades seen before the crawl
+        for (const [id, trade] of this._lastTrades) if (trade.at < startedAt) this._lastTrades.delete(id);
+
         // Rebuild asset index
         this.rebuildAssetIndex(processed);
+        this.restoreLivePrices();
 
         if (diff.added.length > 0 || diff.removed.length > 0) {
           this._opts.onToast?.({
@@ -587,25 +628,44 @@ export class RefreshManager {
     // YES and NO are complementary tokens: derive one from the other so the
     // pair can't drift apart. When both sides update in one batch, the
     // YES-token quote wins.
+    // A quote too wide to give a price is replaced by the last trade. With
+    // no known trade the market keeps its last good price, marked stale.
     const marketUpdates = new Map();
+    const stale = new Map();
+    const fromYes = new Set();
+    let marketsById = null; // built only when a wide quote needs the catalog
 
     for (const [assetId, update] of batch) {
       const mapping = this._assetToMarket.get(assetId);
       if (!mapping || !isFinite(update.price)) continue;
 
       const { marketId, side } = mapping;
-      const existing = marketUpdates.get(marketId);
-      if (side === 'yes') {
-        marketUpdates.set(marketId, { yesPrice: update.price, noPrice: 1 - update.price, _fromYes: true });
-      } else if (!existing?._fromYes) {
-        marketUpdates.set(marketId, { yesPrice: 1 - update.price, noPrice: update.price });
+      if (side === 'yes') fromYes.add(marketId);
+      else if (fromYes.has(marketId)) continue;
+
+      if (isWideQuote(update.bestBid, update.bestAsk)) {
+        this._wideMarkets.add(marketId);
+        marketsById ??= new Map((this._opts.getCurrentMarkets?.() ?? []).map((m) => [m.id, m]));
+        const yesPrice = this._lastTrades.get(marketId)?.yesPrice ?? tradedPrice(marketsById.get(marketId)?.lastTradePrice);
+        stale.set(marketId, yesPrice == null);
+        if (yesPrice != null) marketUpdates.set(marketId, { yesPrice, noPrice: 1 - yesPrice });
+        else marketUpdates.delete(marketId);
+        continue;
       }
+      if (update.bestBid != null) this._wideMarkets.delete(marketId);
+      stale.set(marketId, false);
+      marketUpdates.set(marketId, side === 'yes'
+        ? { yesPrice: update.price, noPrice: 1 - update.price }
+        : { yesPrice: 1 - update.price, noPrice: update.price });
     }
-    for (const entry of marketUpdates.values()) delete entry._fromYes;
+
+    for (const [id, update] of marketUpdates) this._livePrices.set(id, { ...this._livePrices.get(id), ...update });
+    for (const [id, priceStale] of stale) this._livePrices.set(id, { ...this._livePrices.get(id), priceStale });
 
     if (marketUpdates.size > 0) {
       this._opts.onPriceUpdate?.(marketUpdates);
     }
+    if (stale.size > 0) this._opts.onPriceStale?.(stale);
   }
 
   // ── Rate Limit Management ─────────────────────────────────────
@@ -622,6 +682,7 @@ export class RefreshManager {
   _onVisibilityChange() {
     if (document.hidden) {
       if (this._ws) this._ws.pause();
+      this._livePrices.clear(); // the stream drops quotes until the tab is back
     } else {
       if (this._ws) this._ws.resume();
       // If polling was active, do an immediate poll on return

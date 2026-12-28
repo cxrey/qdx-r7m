@@ -68,10 +68,13 @@ function splitSentences(text) {
     .filter((s) => s.length > 0);
 }
 
+// Sentences that state a requirement. Elsewhere "and" only joins names and places.
+const REQUIREMENT_RE = /\b(must|required?|requires|needs? to|only if|provided that)\b/i;
+
 function countAndMatches(text) {
-  // Count " and " appearing in resolution-style clauses
-  const matches = text.match(/\band\b/gi);
-  return matches ? matches.length : 0;
+  return splitSentences(text)
+    .filter((s) => REQUIREMENT_RE.test(s))
+    .reduce((n, s) => n + (s.match(/\band\b/gi)?.length ?? 0), 0);
 }
 
 function detectEnumeratedList(text) {
@@ -555,7 +558,7 @@ export function analyzeResolution(market) {
   const isContinuous = !!continuousChar;
   const continuousDuration = continuousChar?.duration || null;
 
-  // Extract condition count for FLB amplifier
+  // Condition count, shown as a label (it never feeds an estimate or a bet)
   const multiChar = characteristics.find((c) => c.type === 'MULTI_CONDITION');
   const conditionCount = multiChar?.conditionCount || 0;
 

@@ -2,6 +2,7 @@ import { analyzeConjunction, conjunctionEdgeBonus } from './ConjunctionEngine';
 import { computeEffectiveFeeRate, computeFeePP, computeRoundTripCostPP, isFeeFree, resolveFeeParams, FEE_PARAM_SLUGS, FEETYPE_TO_FEE_SLUG } from './feeCalculator';
 import { MS_PER_DAY } from './engineConfig';
 import { analyzeFLB } from './FLBEngine';
+import { isWideQuote, tradedPrice } from './utils/quotePrice';
 import { analyzeTheta } from './ThetaEngine';
 import { analyzeResolution } from './ResolutionAnalyzer';
 import { analyzeVolumeEfficiency } from './VolumeEfficiencyEngine';
@@ -263,7 +264,7 @@ export function processMarket(market) {
     analyzeResolution({ ...market, yesPrice, endDate: rawEndDate, end_date: rawEndDate, created_at: rawCreatedAt }));
 
   const flb = runEngine('flb', fail, market.id, () =>
-    analyzeFLB({ yesPrice, noPrice, spread, resolutionAnalysis, feeParams }));
+    analyzeFLB({ yesPrice, noPrice, spread, feeParams }));
 
   const theta = runEngine('theta', fail, market.id, () =>
     analyzeTheta({ yesPrice, noPrice, daysLeft, question, description, resolutionAnalysis }));
@@ -344,6 +345,8 @@ export function processMarket(market) {
     gammaSpread,
     oneDayPriceChange,
     lastTradePrice,
+    // The quote is too wide to give a price and nothing has traded
+    priceStale: isWideQuote(gammaBestBid, gammaBestAsk) && tradedPrice(lastTradePrice) == null,
     liquidityClob,
     liquidityAmm,
     competitive,

@@ -37,56 +37,72 @@ export function usePortfolio(loadedMarkets) {
   const [manualPositions, setManualPositions] = useState(getManualPositions);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [lastRefresh, setLastRefresh] = useState(null);
+  const [lastRefresh, setLastRefresh] = useState(null); // last complete one, for this wallet
+  // False until this wallet's positions are fully loaded, and from a failed
+  // refresh until the next complete one
+  const [positionsCurrent, setPositionsCurrent] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState(getDismissedAlerts);
   const refreshTimerRef = useRef(null);
   const loadedMarketsRef = useRef(loadedMarkets);
   loadedMarketsRef.current = loadedMarkets;
 
-  // Connect wallet
-  const connectWallet = useCallback((address) => {
+  const walletRef = useRef(walletAddress);
+  walletRef.current = walletAddress;
+
+  // Positions, errors and refresh state belong to one wallet
+  const switchWallet = useCallback((address) => {
     setStoredWallet(address);
     setWalletAddress(address);
+    setWalletPositions([]);
+    setPositionsCurrent(false);
+    setLastRefresh(null);
+    setLoading(false);
     setError(null);
   }, []);
+
+  // Connect wallet
+  const connectWallet = switchWallet;
 
   // Disconnect wallet
-  const disconnectWallet = useCallback(() => {
-    setStoredWallet(null);
-    setWalletAddress(null);
-    setWalletPositions([]);
-    setError(null);
-  }, []);
+  const disconnectWallet = useCallback(() => switchWallet(null), [switchWallet]);
 
-  // Fetch positions from API
+  // Fetch positions from API. When it fails, the last known positions stay:
+  // an empty list would read as $0 of exposure.
   const refreshPositions = useCallback(async () => {
     if (!walletAddress) return;
     setLoading(true);
     setError(null);
+    const failed = (message) => { setError(message); setPositionsCurrent(false); };
     try {
       const result = await fetchPositions(walletAddress);
+      // Another wallet was connected meanwhile: these are not its positions
+      if (walletRef.current !== walletAddress) return;
       if (result.error) {
-        setError(result.error);
-        setWalletPositions([]);
+        failed(result.error);
       } else {
         const normalized = result.positions.map(normalizePosition);
         const matched = matchPositionsToMarkets(normalized, loadedMarketsRef.current);
-        setWalletPositions(matched);
-        setCachedPositions(matched);
+        if (result.incomplete) {
+          failed(result.incomplete);
+          setWalletPositions((prev) => (prev.length > 0 ? prev : matched));
+        } else {
+          setWalletPositions(matched);
+          setCachedPositions(matched, walletAddress);
+          setPositionsCurrent(true);
+          setLastRefresh(new Date());
+        }
       }
-      setLastRefresh(new Date());
     } catch (e) {
-      setError(e.message || 'Failed to fetch positions');
-      setWalletPositions([]);
+      if (walletRef.current === walletAddress) failed(e.message || 'Failed to fetch positions');
     } finally {
-      setLoading(false);
+      if (walletRef.current === walletAddress) setLoading(false);
     }
   }, [walletAddress]);
 
   // Load cached on mount, then refresh
   useEffect(() => {
     if (!walletAddress) return;
-    const cached = getCachedPositions();
+    const cached = getCachedPositions(walletAddress);
     if (cached && loadedMarkets.length > 0) {
       // Re-match cached positions with current loaded markets
       const rematched = matchPositionsToMarkets(cached, loadedMarkets);
@@ -298,14 +314,19 @@ export function usePortfolio(loadedMarkets) {
 
   // Summary stats
   const summary = useMemo(() => {
-    const totalValue = allPositions.reduce((s, p) => s + (p.currentValue || 0), 0);
-    const totalPnl = allPositions.reduce((s, p) => s + (p.unrealizedPnl || 0), 0);
-    const inProfit = allPositions.filter((p) => (p.unrealizedPnl || 0) > 0).length;
-    const winRate = allPositions.length > 0 ? (inProfit / allPositions.length) * 100 : 0;
+    // Holdings without a price are left out of value, P&L and win rate, and
+    // listed separately for the exposure limit (see applyPortfolioConstraints)
+    const priced = allPositions.filter((p) => !p.priceUnavailable);
+    const unpriced = allPositions.filter((p) => p.priceUnavailable)
+      .map((p) => ({ question: p.market.question, shares: p.size || 0 }));
+    const totalValue = priced.reduce((s, p) => s + (p.currentValue || 0), 0);
+    const totalPnl = priced.reduce((s, p) => s + (p.unrealizedPnl || 0), 0);
+    const inProfit = priced.filter((p) => (p.unrealizedPnl || 0) > 0).length;
+    const winRate = priced.length > 0 ? (inProfit / priced.length) * 100 : 0;
 
     let largestPos = null;
     let largestValue = 0;
-    for (const p of allPositions) {
+    for (const p of priced) {
       if ((p.currentValue || 0) > largestValue) {
         largestValue = p.currentValue;
         largestPos = p;
@@ -314,6 +335,7 @@ export function usePortfolio(loadedMarkets) {
 
     return {
       totalPositions: allPositions.length,
+      unpriced,
       totalValue,
       totalPnl,
       winRate,
@@ -322,6 +344,15 @@ export function usePortfolio(loadedMarkets) {
       isConcentrated: largestValue > 0 && totalValue > 0 && (largestValue / totalValue) > 0.25,
     };
   }, [allPositions]);
+
+  // Why no bet can be sized against this portfolio right now (null = it can).
+  // Without a wallet there is nothing to load.
+  let noBetReason = null;
+  if (walletAddress && !positionsCurrent) {
+    noBetReason = error
+      ? `Your portfolio is out of date: ${error} Refresh it in the Portfolio tab.`
+      : 'Your portfolio is still loading.';
+  }
 
   // Memoize the return object so PortfolioContext consumers don't re-render
   // when the parent re-renders but no portfolio data actually changed.
@@ -343,6 +374,7 @@ export function usePortfolio(loadedMarkets) {
     activeAlerts,
     handleDismissAlert,
     summary,
+    noBetReason,
     screenTrade,
     getHeldPosition,
     isMarketHeld,
@@ -353,7 +385,7 @@ export function usePortfolio(loadedMarkets) {
     walletAddress, connectWallet, disconnectWallet, loading, error,
     lastRefresh, refreshPositions, allPositions, walletPositions,
     manualPositions, addManualPosition, removeManualPosition, analysis,
-    activeAlerts, handleDismissAlert, summary, screenTrade,
+    activeAlerts, handleDismissAlert, summary, noBetReason, screenTrade,
     getHeldPosition, isMarketHeld, heldMarketIds, hasPortfolio, rowContext,
   ]);
 }

@@ -4,7 +4,7 @@
  * Payloads are the documented examples from
  * docs.polymarket.com/market-data/websocket/market-channel.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 
 // Capture the callbacks RefreshManager hands to the stream, without opening a socket
 const wsInstances = [];
@@ -187,6 +187,49 @@ describe('WebSocketPriceStream — trade prints and heartbeat', () => {
     stream._handleMessage('PONG');
     expect(stream._pongTimer).toBeNull();
     clearTimeout(stream._pauseDisconnectTimer);
+  });
+
+  describe('a connection that stops answering', () => {
+    const sockets = [];
+    // Like Chromium with a dead server: close() does not fire onclose for a minute
+    class SilentSocket {
+      static CONNECTING = 0; static OPEN = 1; static CLOSING = 2;
+      constructor() { this.readyState = 1; this.sent = []; sockets.push(this); }
+      send(m) { this.sent.push(m); }
+      close() { this.readyState = 2; setTimeout(() => this.onclose?.({ code: 1006, reason: '' }), 60_000); }
+    }
+    const start = () => {
+      sockets.length = 0;
+      vi.useFakeTimers();
+      vi.stubGlobal('WebSocket', SilentSocket);
+      for (const m of ['log', 'warn']) vi.spyOn(console, m).mockImplementation(() => {});
+      const statuses = [];
+      const stream = new WebSocketPriceStream({ onPriceChange() {}, onResolution() {}, onNewMarket() {}, onStatusChange: (s) => statuses.push(s) });
+      stream.connect();
+      sockets[0].onopen();
+      return { stream, statuses };
+    };
+    afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+    it('is reported and replaced about 20 seconds after the last answer', () => {
+      const { stream, statuses } = start();
+      vi.advanceTimersByTime(20_000);
+      expect(statuses).toEqual(['connecting', 'connected', 'disconnected']);
+      vi.advanceTimersByTime(2_000);
+      expect(sockets).toHaveLength(2);
+      sockets[1].onopen();
+      vi.advanceTimersByTime(9_000); // before the replacement's first PING
+      expect(stream.status).toBe('connected');
+      stream.disconnect();
+    });
+
+    it('a connection that answers every PING stays open', () => {
+      const { stream, statuses } = start();
+      for (let i = 0; i < 60; i++) { vi.advanceTimersByTime(10_000); stream._handleMessage('PONG'); }
+      expect(statuses).toEqual(['connecting', 'connected']);
+      expect(sockets).toHaveLength(1);
+      stream.disconnect();
+    });
   });
 
   it('still drops price events while paused', () => {

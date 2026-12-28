@@ -45,7 +45,7 @@ hold. A BROKEN test is inverted so that `npm test` stays green, and it turns red
 the behaviour is later fixed. To watch a broken invariant fail for real, by ID:
 
 ```bash
-SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"
+SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-13"
 ```
 
 ## Phase 2: findings by module
@@ -60,8 +60,8 @@ Tests: `01-kelly.test.js`, `01-kellyUi.test.js`
 | KEL-02 | A NO bet at P(YES)=x sizes like a YES bet at 1−x | `KellyEngine.js:75` | PROVED | Enumerated 197 slider values × 999 ticks |
 | KEL-03 | Estimate and price are numbers | `KellyEngine.js:70` | BROKEN | `NaN < 0` is false, so NaN passes validation and returns `valid: true` |
 | KEL-04 | `side` is exactly `YES` or `NO` | `KellyEngine.js:75` | BROKEN | Any other value, such as `yes`, is sized as NO |
-| KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | `KellyEngine.js:165-190` | BROKEN | With a thin top level the loop oscillates. It returns $677 sized at 66c; that order fills at 73c, where the same rule gives $89 |
-| KEL-06 | "No edge" means no size has an edge | `KellyEngine.js:181-183` | BROKEN | The loop tries the full size, finds no edge and stops, though the first $50 has a 20-point edge |
+| KEL-05 | The full bet maximises expected log growth on the actual offers, fees included. The suggested bet is that times the Kelly fraction, and never exceeds the shares on offer, the bankroll or the exposure limit | `KellyEngine.js:169-235`, `executionCost.js:13-85` | TESTED BUT NOT PROVED | Fixed. The full bet matches an independent brute-force search on 3,000 random books, to within a cent or a millionth of the bankroll, whichever is larger. The reduced bet was checked separately on 3,000 more. The thin-book example now gives a $376 full bet and suggests $94 (it was $677). This replaces the original assertion: see the note below the table |
+| KEL-06 | "No edge" means no size has an edge | `KellyEngine.js:216-219` | TESTED BUT NOT PROVED | Fixed with KEL-05. Only the cheapest offer decides whether there is an edge |
 | KEL-07 | The sensitivity table contains your own estimate | `KellyEngine.js:324` | BROKEN | Missing for estimates of 2% or less and 98% or more, all reachable on the slider |
 | KEL-08 | Later milestones fall on later dates | `KellyEngine.js:463-474` | BROKEN | With 100 days left, "75% of time elapsed" shows ~25 days from now and "90%" shows ~10. They should be 75 and 90 |
 | KEL-09 | Defaults match `engineConfig.js` | `KellyEngine.js:23-30`, `engineConfig.js:101-103` | TESTED BUT NOT PROVED | Equal today, but the values are duplicated, not imported |
@@ -82,7 +82,7 @@ Tests: `01-kelly.test.js`, `01-kellyUi.test.js`
 | KEL-24 | Every YES-side slider estimate lands in the bucket that contains it | `KellyEngine.js:791-794` | PROVED | Enumerated all 197 slider values |
 | KEL-25 | The same P(YES) lands in the same bucket from either side | `KellyEngine.js:792`, `KellyCalculator.jsx:425` | BROKEN | `1 − 0.9` is 0.09999…, so 10% and 20% entered from the NO side fall one bucket lower |
 | KEL-26 | Settled or missing prices render | `KellyCalculator.jsx:416-418` | TESTED BUT NOT PROVED | Prices 0/1, 1/0 and null/null |
-| KEL-27 | A market with no price gets no size | `KellyCalculator.jsx:416-418` | BROKEN | A missing price becomes 50c and a bet is suggested against it |
+| KEL-27 | A market with no price gets no size | `KellyCalculator.jsx:416-418` | TESTED BUT NOT PROVED | Fixed with X-01. The sizer shows no suggested bet and says the market has no current price |
 | KEL-28 | A sizer instance shows only one market | `KellyCalculator.jsx:413,422` | BROKEN | The estimate for market A stays when the props change to market B |
 | KEL-29 | All open sizers share saved settings | `KellyCalculator.jsx:404,480-483` | BROKEN | Each instance keeps its own copy from when it mounted |
 | KEL-30 | One decision is recorded once | `KellyCalculator.jsx:486-509` | BROKEN | A double click stores two entries, and both count in calibration |
@@ -91,6 +91,15 @@ Tests: `01-kelly.test.js`, `01-kellyUi.test.js`
 | KEL-33 | The journal tab renders whatever is stored | `CalibrationTracker.jsx:338-343` | BROKEN | A stored `{}` throws during render |
 | KEL-34 | A re-evaluated probability is in 0–100% | `CalibrationTracker.jsx:203-208` | BROKEN | 500 is stored as 5.0; `min` and `max` do not apply to typed values |
 | KEL-35 | A settled Gamma market has `closed: true` and prices of 0/1 or 0.5/0.5 | `KellyEngine.js:943-958` | COULD NOT TEST | Needs the live Gamma API, which is production data |
+
+**KEL-05's assertion was replaced (approved by the owner).** The original test required the
+suggested bet to equal the average-cost formula, (estimate − average cost) ÷ (1 − average cost) ×
+fraction, at that bet's own cost. That formula is right only when every share costs the same. With
+several prices on offer it treats an extra share as costing the average, when it really costs the
+dearest price reached. On the test's own book (25 shares at 40c, then 100,000 at 74c, estimate 75%,
+$10,000) only a $281 bet satisfied it, while a quarter of the best full bet of $376 is $94. The
+replacement compares the full bet with a brute-force search that shares no code with the app, and
+checks the fraction and the limits separately. The fraction is judged on the full bet's average cost.
 
 ### Module 2: fees, execution cost, yield
 
@@ -103,9 +112,9 @@ Tests: `02-costs.test.js`
 | FEE-03 | A null exponent means "not given" | `feeCalculator.js:101` | BROKEN | `Number(null)` is 0, so the fee at 50c is 7.00c a share, not 1.75c |
 | FEE-04 | A fee rate is a fraction | `feeCalculator.js:99-100` | BROKEN | A rate of 700 (basis points) is accepted. It fails safe: cost exceeds $1, so no bet is suggested |
 | FEE-05 | A category slug never matches a built-in property | `feeCalculator.js:112` | BROKEN | The slug `constructor` finds `Object`, so a fee-paying market is treated as fee-free |
-| EXE-01 | A book with no sellers cannot fill a buy | `executionCost.js:28-46`, `SpreadFrictionEngine.js:71` | BROKEN | Falls back to an estimated price and reports `bookExhausted: false` |
-| EXE-02 | A buy is priced from the asks | `SpreadFrictionEngine.js:71` | BROKEN | With no bids the whole book is ignored: cost is 2c when the only offer is 30c |
-| EXE-03 | Book and quoted price are from the same moment | `executionCost.js:28-37` | BROKEN | A book loaded at 40c still prices the buy at 40c after the market moves to 60c |
+| EXE-01 | A book with no sellers cannot fill a buy | `executionCost.js:28-46`, `SpreadFrictionEngine.js:71` | TESTED BUT NOT PROVED | Fixed. An empty offer side is reported as unfillable. The sizer shows no bet: nobody is selling |
+| EXE-02 | A buy is priced from the asks | `SpreadFrictionEngine.js:71` | TESTED BUT NOT PROVED | Fixed. Only the offers are needed to price a buy. With a 30c offer and no bids, the cost is 30c |
+| EXE-03 | Book and quoted price are from the same moment | `executionCost.js:28-37` | TESTED BUT NOT PROVED | Fixed. A price more than 1c above the best offer is no longer filled below that price. The sizer shows no bet while the book is loading, missing, more than 60 seconds old, or more than 1c away from the price, and asks for a reload |
 | EXE-04 | The price is a number | `executionCost.js:39-46` | BROKEN | A null price with a 2c spread gives a 1c fill |
 | EXE-05 | Cost never falls with order size or beats the best offer | `SpreadFrictionEngine.js:67-177` | TESTED BUT NOT PROVED | 3,000 random books × 6 sizes × 2 sides |
 | EXE-06 | Every dollar is spent or reported unfilled | `SpreadFrictionEngine.js:86-122` | TESTED BUT NOT PROVED | 3,000 random books |
@@ -132,12 +141,12 @@ Tests: `03-portfolio.test.js`
 | POR-05 | Entity names match whole words | `PortfolioEngine.js:291-305` | BROKEN | "virus" gives `us`, "Indiana" gives `india`, "metal" gives `meta`, "under" gives `un`, "Who" gives the WHO |
 | POR-06 | Markets with nothing in common are uncorrelated | `PortfolioEngine.js:291-305,460` | BROKEN | "Who will win the Indiana primary?" and "Whole Foods strike before August?" score 0.5, enough to cluster them |
 | POR-07 | A portfolio with positions has a value above zero | `PortfolioEngine.js:786-792` | BROKEN | If every position is worth $0 the dashboard says "No Positions" |
-| POR-08 | Fetches finish in the order they start | `usePortfolio.js:62-84` | BROKEN | Switch wallets while the first is loading, and the late reply puts the old wallet's positions under the new address |
-| POR-09 | No fetch is in flight when the wallet disconnects | `usePortfolio.js:54-59,62-84` | BROKEN | The late reply brings the positions back after disconnecting |
-| POR-10 | The cached positions belong to the connected wallet | `usePortfolio.js:87-94`, `PortfolioEngine.js:1221-1244` | BROKEN | The cache has no wallet address. For up to 5 minutes the old wallet's positions show while the new one loads |
-| POR-11 | A failed refresh does not change what you hold | `usePortfolio.js:68-70,78-80` | BROKEN | One HTTP 503 empties the portfolio, taking exposure from $500 to $0. The error is shown |
-| POR-12 | A partly fetched portfolio is reported | `PortfolioEngine.js:54-57`, `usePortfolio.js:68-76` | BROKEN | Only a console warning; `error` stays null and the total is too low |
-| POR-13 | Every wallet position's market is in the loaded catalog | `usePortfolio.js:188` | BROKEN | Others are dropped with no notice. A 10,000-share holding was missing from the count, the value and the P&L |
+| POR-08 | Fetches finish in the order they start | `usePortfolio.js:62-84` | TESTED BUT NOT PROVED | Fixed with POR-11. A reply for a wallet that is no longer connected is ignored |
+| POR-09 | No fetch is in flight when the wallet disconnects | `usePortfolio.js:54-59,62-84` | TESTED BUT NOT PROVED | Fixed with POR-11, the same way as POR-08 |
+| POR-10 | The cached positions belong to the connected wallet | `usePortfolio.js:87-94`, `PortfolioEngine.js:1221-1244` | TESTED BUT NOT PROVED | Fixed with POR-11. The cache stores the wallet address and is used only for that wallet |
+| POR-11 | A failed refresh does not change what you hold | `usePortfolio.js:68-70,78-80` | TESTED BUT NOT PROVED | Fixed. The last known positions stay. The sizer shows no bet and says why until a refresh succeeds |
+| POR-12 | A partly fetched portfolio is reported | `PortfolioEngine.js:54-57`, `usePortfolio.js:68-76` | TESTED BUT NOT PROVED | Fixed with POR-11. The error is shown and the sizer shows no bet until the whole portfolio loads |
+| POR-13 | Every wallet position's market is in the loaded catalog | `usePortfolio.js:188` | TESTED BUT NOT PROVED | Fixed with POR-11. The holding is kept, at its settlement value once resolved, or else at the price in the wallet reply. With no price at all it shows "price unavailable" and counts $1 a share toward the exposure limit only |
 | POR-14 | A holding is in the wallet or entered by hand, not both | `usePortfolio.js:185-189` | BROKEN | It is counted twice |
 | POR-15 | Adding a position keeps those added in another tab | `PortfolioEngine.js:1203-1208` | TESTED BUT NOT PROVED | Storage is re-read before each add |
 | POR-16 | Stored manual positions are readable when a new one is added | `PortfolioEngine.js:1195-1208` | BROKEN | Unreadable text reads as `[]`, then the add overwrites it |
@@ -162,9 +171,9 @@ Tests: `04-market.test.js`
 |---|---|---|---|---|
 | PRO-01 | YES and NO corrections mirror each other | `FLBEngine.js:17-44` | PROVED | Enumerated 999 ticks × 1 to 40 conditions |
 | PRO-02 | A higher price never gets a lower adjusted probability | `FLBEngine.js:17-44` | PROVED | Enumerated 999 ticks, for single-condition markets |
-| PRO-03 | Each "and" in the rules is a separate condition | `ResolutionAnalyzer.js:77-81,129-147` | BROKEN | A one-condition market whose text uses "and" four times is given 4 conditions |
-| PRO-04 | The sizer's starting estimate reflects the market, not its wording | `FLBEngine.js:73-81`, `KellyCalculator.jsx:384-393` | BROKEN | The condition count multiplies the bias correction, which is the sizer's default estimate. One added sentence with five "and"s took the default bet from $58 to $143 on a $1,000 bankroll |
-| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | `FLBEngine.js:4-11,108` | BROKEN | The curve peaks at 2.8 points, so only markets with an inflated condition count reach it |
+| PRO-03 | Each "and" in the rules is a separate condition | `ResolutionAnalyzer.js:77-81,129-147` | TESTED BUT NOT PROVED | Fixed. "And" counts only in sentences that state a requirement ("must", "requires", "only if" and similar). "Both", "as well as" and similar phrases still count as 3 conditions. The count is a label and feeds no estimate (PRO-04) |
+| PRO-04 | The sizer's starting estimate reflects the market, not its wording | `FLBEngine.js:73-81`, `KellyCalculator.jsx:384-393` | TESTED BUT NOT PROVED | Fixed. The number of conditions no longer changes the bias correction, so it cannot move the default estimate, side or bet. The example bet stays at $58 |
+| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | `FLBEngine.js:4-11,108` | BROKEN | The curve peaks at 2.8 points. Before PRO-04 was fixed, markets with an inflated condition count reached it; now no market does, so the "FLB Opportunities Only" filter could only empty the list. Its checkbox is now hidden |
 | PRO-06 | Odd or missing fields do not crash processing, and prices are finite or null | `processMarket.js:166-366` | TESTED BUT NOT PROVED | 3,000 markets with random damage |
 | PRO-07 | Volume is a readable number | `processMarket.js:207-208` | BROKEN | `n/a` becomes NaN. Every other number uses `safeNum` |
 | PRO-08 | Prices are between 0 and 1 | `processMarket.js:189-190` | BROKEN | 55 and 45 are accepted as prices |
@@ -221,8 +230,8 @@ Tests: `06-live.test.js`
 
 | ID | Invariant relied on | Where | Label | Result |
 |---|---|---|---|---|
-| LIV-01 | A live price lies between bid and ask, and YES + NO = 1 | `WebSocketPriceStream.js:334-345`, `RefreshManager.js:584-609` | PROVED | Enumerated all 499,500 pairs bid ≤ ask on 0.001 ticks |
-| LIV-02 | The midpoint of any two-sided book is a fair price | `WebSocketPriceStream.js:334-345` | BROKEN | A 1c bid with a 99c offer moves a market that last traded at 5c to 50c. Portfolio values and P&L use that price |
+| LIV-01 | A live price lies between bid and ask, and YES + NO = 1 | `WebSocketPriceStream.js:334-345`, `RefreshManager.js:584-609` | PROVED | Enumerated all 499,500 pairs bid ≤ ask on 0.001 ticks. Quotes more than 10c apart no longer set the price (LIV-02) |
+| LIV-02 | The midpoint of any two-sided book is a fair price | `WebSocketPriceStream.js:334-345` | TESTED BUT NOT PROVED | Fixed. When the bid and offer are more than 10c apart, the last traded price is used. If no trade is known, the last good price stays, is marked out of date, and the sizer shows no bet |
 | LIV-03 | Quotes arrive in time order | `PriceUpdateBatcher.js:32-34` | BROKEN | The timestamp is carried but never compared, so an older quote overwrites a newer one |
 | LIV-04 | The batcher keeps the latest quote per token and loses none | `PriceUpdateBatcher.js:15-46` | TESTED BUT NOT PROVED | 500 random runs |
 | LIV-05 | Polled prices are numbers | `RefreshManager.js:364-372`, `pendingPrices.js:6-14` | BROKEN | Unreadable text becomes NaN and is applied as a price change |
@@ -230,17 +239,18 @@ Tests: `06-live.test.js`
 | LIV-07 | Every loaded market has a live price | `WebSocketPriceStream.js:31,143-146` | BROKEN | Subscriptions stop at 10,000 tokens (5,000 markets) while the header says "Live". The rest, held markets included, wait for the 10-minute refresh |
 | LIV-08 | Nothing important arrives while the tab is hidden | `WebSocketPriceStream.js:178-200,280` | BROKEN | Messages are dropped. If the tab returns within 5 minutes, nothing asks for the missed prices |
 | LIV-09 | Markets do not resolve while the tab is hidden | `WebSocketPriceStream.js:280,300-302` | BROKEN | The settlement message is dropped and the market still looks open |
-| LIV-10 | A dead connection is noticed within 20 s | `WebSocketPriceStream.js:25-26,359-375` | BROKEN | The ping interval and the reply timeout are both 10 s. Each ping cancels the timeout just before it fires, so it never does. Also confirmed in real Chromium: 65 s, 6 unanswered pings, no close |
+| LIV-10 | A dead connection is noticed within 20 s | `WebSocketPriceStream.js:25-26,359-375` | TESTED BUT NOT PROVED | Fixed. The timeout now runs from the first unanswered ping, and the app no longer waits for a dead server to confirm the close (Chromium waits another 60 s for that). Confirmed in real Chromium: reported at 20 s, reconnected at 21 s |
 | LIV-11 | A connection that opens is a working one | `WebSocketPriceStream.js:80-82,388-406` | BROKEN | Opening resets the attempt count. A server that accepts and drops 100 times never triggers the polling fallback |
 | LIV-12 | Repeated failures to connect lead to polling | `WebSocketPriceStream.js:388-394` | TESTED BUT NOT PROVED | Error status after 10 retries |
 | LIV-13 | Subscriptions are not changed while they are being sent | `WebSocketPriceStream.js:163-175,227-259` | BROKEN | A market removed mid-send is subscribed again afterwards |
-| LIV-14 | Prices from a full refresh are newer than the live ones | `RefreshManager.js:513-553` | BROKEN | A price that moved from 50c to 80c during the crawl returns to 50c until the next quote |
+| LIV-14 | Prices from a full refresh are newer than the live ones | `RefreshManager.js:513-553` | TESTED BUT NOT PROVED | Fixed. The latest live price of each market is kept while the stream is connected and the tab visible, and put back after a full refresh or the Refresh button. The 80c stays |
 | LIV-15 | No market resolves during a full refresh | `RefreshManager.js:269,274-293,553` | BROKEN | The refresh reopens it at the old price. Later quotes for it are ignored, so the wrong price stays until the next refresh |
 | LIV-16 | No market is discovered during a full refresh | `RefreshManager.js:534-553` | BROKEN | The new market is removed again |
 | LIV-17 | If no price changed, nothing changed | `RefreshManager.js:538,564-566,684-717` | BROKEN | New volume and days left are discarded when no price, addition or removal is seen |
 | LIV-18 | A complete crawl is never empty | `RefreshManager.js:535,652-656` | BROKEN | An empty crawl marked complete removes all 50 markets. API-03 shows how one can happen |
 | LIV-19 | A new load changes the market count by more than 10 | `useAutoRefresh.js:137-149` | BROKEN | Replacing all 50 markets with 50 others leaves the new ones without subscriptions |
 | LIV-20 | Every resolution names a winner | `WebSocketPriceStream.js:347-355` | BROKEN | A resolution without one is ignored and the market stays open |
+| LIV-21 | A market shows the current price once it is subscribed | `WebSocketPriceStream.js:28-30,331-342` | TESTED BUT NOT PROVED | Added after a check on live data. The order book that Polymarket sends for each subscribed market was ignored, so a quiet market kept the market list's older price until its next quote, after a reconnect too (64.5c while Polymarket had 63.5c). It now sets the price. All 10,000 tokens are requested in 7 seconds (it was 20) |
 
 ### Module 7: rate limiting
 
@@ -292,7 +302,7 @@ Tests: `09-tradeFlow.test.js`
 | FLO-07 | The panel is never reused for another market | `TradeFlowPanel.jsx:76,154,175-179` | BROKEN | Market A's late reply is displayed under market B |
 | FLO-08 | `size` is in dollars | `TradeFlowPanel.jsx:102-105` | BROKEN | It is in shares, so a $10 trade of 1,000 shares passes the $1,000 filter and costs an extra request |
 | FLO-09 | 100 leaderboard traders are loaded | `TradeFlowEngine.js:88`, `TradeFlowPanel.jsx:399` | BROKEN | 50 are, but the text says "No top-100 leaderboard traders" |
-| FLO-10 | Saved wallet histories stay small | `TradeFlowEngine.js:111-135` | BROKEN | They expire after 24 hours but are never deleted. At about 74 KB each (simulated rows), some 67 traders fill the browser's 5 MB, after which positions and the bet journal can no longer be saved |
+| FLO-10 | Saved wallet histories stay small | `TradeFlowEngine.js:111-135` | TESTED BUT NOT PROVED | Fixed. Histories over 24 hours old are deleted when the app starts and before each save, and at most the 20 newest are kept: about 1.5 MB of the 5 MB. They are only a cache: deleted ones downloaded again from Polymarket came back identical. No other saved data is touched |
 | FLO-11 | The flow cache holds 500 markets for 5 minutes, least recently used out first | `TradeFlowEngine.js:718-762` | TESTED BUT NOT PROVED | One run at the limit |
 | FLO-12 | A failed request is not mistaken for "no trades" | `TradeFlowEngine.js:40-58` | TESTED BUT NOT PROVED | HTTP 500 compared with an empty list |
 
@@ -368,17 +378,17 @@ Tests: `12-filters.test.js`
 
 Tests: `13-ui.test.js`
 
-The table's rows are keyed by position, not by market (`react-window`), so a row component can be handed a different market when the table is re-sorted. UI-01, UI-02 and UI-05 follow from that.
+The table's rows are keyed by position, not by market (`react-window`), so a row component can be handed a different market when the table is re-sorted. UI-02 and UI-05 follow from that, as did UI-01 before it was fixed.
 
 | ID | Invariant relied on | Where | Label | Result |
 |---|---|---|---|---|
-| UI-01 | The "Add to Portfolio" form stays with the market it was opened for | `MarketRow.jsx:131-152,259,314-321`, `ResultsTable.jsx:429-435` | BROKEN | If a price update re-sorts the table while the form is open, "Add" records the position for the market now in that row, at the first market's price: Bob at 80c, when Bob trades at 20c |
+| UI-01 | The "Add to Portfolio" form stays with the market it was opened for | `MarketRow.jsx:131-152,259,314-321`, `ResultsTable.jsx:429-435` | TESTED BUT NOT PROVED | Fixed. The form keeps the market whose "+" was clicked and shows its name. Alice at 80c is saved as Alice, even if Bob now has that row |
 | UI-02 | An open market stays in its row | `ResultsTable.jsx:62-76`, `MarketRow.jsx:374-380` | BROKEN | When its row moves, the panel is closed and rebuilt. The chosen side, chart range and sizer entries are lost |
 | UI-03 | A second pasted link opens a fresh panel | `ResultsTable.jsx:341-348` | TESTED BUT NOT PROVED | The table closes the first panel before opening the second, so its estimate is not carried over |
 | UI-04 | A new filters object means the filters changed | `ResultsTable.jsx:183-187`, `DualRangeSlider.jsx:164-173` | BROKEN | Clicking into a filter box and out again closes the open market |
 | UI-05 | A price flash stays with its market | `usePriceFlash.js:25-48` | BROKEN | After a re-sort, the market now in that row flashes |
 | UI-06 | A row is redrawn when anything it shows changes | `MarketRow.jsx:383-413` | BROKEN | Changes to spread, fee, end date (yield), link or edge after fees alone are ignored, so the old value stays |
-| UI-07 | The last point of the price history is the newest price | `MarketDetailPanel.jsx:125-133,149-161` | BROKEN | The history can be up to 60 seconds old. Opening a market again puts its old price (50c) back over the live one (70c), in the table and everything calculated from it |
+| UI-07 | The last point of the price history is the newest price | `MarketDetailPanel.jsx:125-133,149-161` | TESTED BUT NOT PROVED | Fixed. Only a newly downloaded history can update the price, never one from the 60-second cache. The live 70c stays. On live data a newly downloaded history was minutes old too (it showed 32.5c while Polymarket had 19.5c), so it now counts only for a market without a live price: `livePriceWins.test.js` |
 | UI-08 | The panel shows live prices | `MarketDetailPanel.jsx:153-161` | BROKEN | Once the history has loaded, the panel's "Share Price", yields and header stay at its last point while the table and the sizer move on |
 | UI-09 | No card ever fails | `App.jsx:424-434` | BROKEN | One error boundary covers the whole table, so a fault in one card replaces every market with an error message |
 | UI-10 | Odd data from the API does not crash the panel | `MarketDetailPanel.jsx`, all cards | TESTED BUT NOT PROVED | 1,000 random markets with missing or strange fields |
@@ -406,14 +416,14 @@ Tests: `15-cross.test.js`. Each row sets what one module guarantees against what
 
 | ID | The sender guarantees | The receiver assumes | Where | Label | Result |
 |---|---|---|---|---|---|
-| X-01 | `App.jsx:169-186` changes only `yesPrice` and `noPrice` when a price moves | The sizer's starting estimate (`flb.adjusted*Prob`) belongs to the current price | `KellyCalculator.jsx:388-393` | BROKEN | Any price move looks like an edge. From 85c to 70c the sizer suggests $143 on a $1,000 bankroll; a fresh load suggests $2. From 85c to 82c a separate calculation gives $72 against $13. Lasts until the next full refresh (10 minutes with auto-refresh on) or a manual one |
+| X-01 | `App.jsx:169-186` changes only `yesPrice` and `noPrice` when a price moves | The sizer's starting estimate (`flb.adjusted*Prob`) belongs to the current price | `KellyCalculator.jsx:388-393`, `ResultsTable.jsx:368-377` | TESTED BUT NOT PROVED | Fixed. The estimate is recalculated with each price move, and follows the price in an open sizer until you move the slider. From 85c to 70c the sizer suggests $2 (it was $143), the same as a fresh load. A check in a real browser showed that the table did not pass live prices on to its rows, so an open sizer never saw them. `ResultsTable.jsx` now does (`liveTableRows.test.js`) |
 | X-02 | Same as X-01 | Edge score, fair-price gap, theta and fee shown in a row belong to the price in that row | `MarketRow.jsx`, `App.jsx:169-186` | BROKEN | After a move from 85c to 50c the row shows the new price next to the old gap and theta |
 | X-03 | `App.jsx:173-175` skips price updates for markets that are not in the catalog | A market opened from a link gets live prices like any other | `App.jsx:157-188`, `useDirectLookup.js:117` | BROKEN | The price stays at the value it had when the link was opened |
 | X-04 | A resolution sets `closed` and the final prices, nothing else | A market with `netEdgeTaker > 0` can still be traded | `useAutoRefresh.js:87-98`, `filterAndSort.js` | BROKEN | The resolved market stays in the "positive edge after fees" list until the next full refresh |
 | X-05 | The panel passes the order book of the selected side | The book is the Yes book | `MarketDetailPanel.jsx:382`, `SpreadFrictionCard.jsx:81-88` | BROKEN | With "No" selected, "Buy Yes" shows 81c where it costs 21c. The labels are swapped; the sizer is not affected because it is told the side |
 | X-06 | `spread` is the best offer minus the best bid; the price can be a last trade outside the middle | The price is the midpoint, so price plus half the spread is the best offer | `processMarket.js:219-220`, `executionCost.js:39-42` | BROKEN | Price 30c, bid 20c, offer 60c: the estimated cost is 50c although the 60c offer is known |
 | X-07 | `spread` comes from the real bid and ask when both are known | `spread` is an estimate from the overround | `processMarket.js:219-222`, `SpreadFrictionCard.jsx:45-55` | BROKEN | A real 2c spread is shown as "~2.0c, estimated from overround" |
-| X-08 | A failed refresh returns an empty portfolio (POR-11) | `totalValue` is what you hold | `usePortfolio.js:68-70`, `KellyEngine.js:545-557` | BROKEN | With the exposure limit used up the sizer allows $0. After one HTTP 503 it allows $150 |
+| X-08 | A failed refresh returns an empty portfolio (POR-11) | `totalValue` is what you hold | `usePortfolio.js:68-70`, `KellyEngine.js:545-557` | TESTED BUT NOT PROVED | Fixed with POR-11. After the same HTTP 503 the sizer still allows $0 |
 | X-09 | Entity names match inside other words (POR-05) | A correlation above 0.5 is real | `PortfolioEngine.js:291-305`, `KellyEngine.js:603-616` | BROKEN | A $100 bet is cut to $90 because "Indiana" and "virus" share an entity with the new market |
 | X-10 | The number of loaded markets changes often | A change in that number means a new catalog | `usePortfolio.js:87-99` | BROKEN | 10 catalog additions cause 10 portfolio downloads |
 | X-11 | Validation coerces and checks fields | Processing reads the same values either way | `schemas.js:15-34,83-90`, `processMarket.js` | TESTED BUT NOT PROVED | 3,000 random markets, clock frozen |
@@ -421,7 +431,7 @@ Tests: `15-cross.test.js`. Each row sets what one module guarantees against what
 | X-13 | Processing assigns a category | The filter offers every category | `processMarket.js:50`, `FilterPanel.jsx` | TESTED BUT NOT PROVED | 3,000 random markets |
 | X-14 | An HTTP 200 error reply is a complete, empty crawl (API-03) | A complete crawl is the whole catalog | `api.js`, `RefreshManager.js:652-656` | BROKEN | End to end: every loaded market is removed |
 | X-15 | A lookup by ID returns whatever market the server sent (API-09) | It is the market that was asked for | `api.js:266-273`, `KellyEngine.js:976-988` | BROKEN | A reply for another, settled market resolves the journal entry |
-| X-16 | A live price is the midpoint of any two-sided book (LIV-02) | A live price is what a holding is worth | `WebSocketPriceStream.js:334-345`, `usePortfolio.js:185-189` | BROKEN | One 1c bid and one 99c offer turn a $50 holding into $500. `MarketDetailPanel.jsx:149-152` warns against exactly this |
+| X-16 | A live price is the midpoint of any two-sided book (LIV-02) | A live price is what a holding is worth | `WebSocketPriceStream.js:334-345`, `usePortfolio.js:185-189` | TESTED BUT NOT PROVED | Fixed with LIV-02. The holding stays at $50 |
 | X-17 | Order sizes are in shares | Total depth can be compared across markets | `VolumeEfficiencyCard.jsx:108-121`, `VolumeEfficiencyEngine.js:126-134` | BROKEN | Two books holding $600 each get different adjustments, because one is priced at 1c and the other at 50c |
 | X-18 | Past markets are filed with one category list | Open markets are looked up with the same list | `BaseRateEngine.js:231,295`, `processMarket.js:29-48` | BROKEN | 3 of 8 sample questions differ. World Cup markets are filed under Other and looked up under Sports |
 
@@ -447,8 +457,10 @@ missed. These hand-offs were already tested in Phase 2:
 
 ## Phase 4: broken invariants, rechecked and ranked by damage
 
-All 198 BROKEN tests were run again with `SHOW_BROKEN=1`. Every one failed, and each failed on the
-assertion that states the invariant, not on its setup. None had to be removed.
+At the end of the audit, all 198 BROKEN tests were run again with `SHOW_BROKEN=1`. Every one failed, and each
+failed on the assertion that states the invariant, not on its setup. None had to be removed.
+
+Invariants fixed since then are no longer in the tables below. Their row in Phase 2 or 3 starts with "Fixed".
 
 - **Order:** groups A to F, then by damage within each group. The order is a judgement.
 - **Trigger:** "Yes" means ordinary use can cause it. "Unusual" needs odd server data, damaged storage or
@@ -462,43 +474,21 @@ assertion that states the invariant, not on its setup. None had to be removed.
 
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
-| X-01 | The sizer's starting estimate (`flb.adjusted*Prob`) belongs to the current price | Yes | Open the sizer after a price has moved | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-01"` |
-| KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | Yes | Size a bet against a thin best offer | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"` |
-| PRO-04 | The sizer's starting estimate reflects the market, not its wording | Yes | Any market whose rules use "and" often | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-04"` |
-| PRO-03 | Each "and" in the rules is a separate condition | Yes | Same; this is the cause of PRO-04 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-03"` |
-| LIV-10 | A dead connection is noticed within 20 s | Yes | The connection dies without closing, for example on a network change | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-10"` |
-| UI-07 | The last point of the price history is the newest price | Yes | Reopen a market within 60 seconds | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-07"` |
-| UI-01 | The "Add to Portfolio" form stays with the market it was opened for | Yes | The table re-sorts while the "Add" form is open | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-01"` |
-| X-08 | `totalValue` is what you hold | Yes | One failed portfolio refresh; the error is shown | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-08"` |
-| POR-11 | A failed refresh does not change what you hold | Yes | Same; this is the cause of X-08 | Possibly: clearing may be deliberate | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-11"` |
-| X-16 | A live price is what a holding is worth | Yes | Hold a market with a very wide book | No: the comment at `MarketDetailPanel.jsx:150-152` warns against it | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-16"` |
-| LIV-02 | The midpoint of any two-sided book is a fair price | Yes | Same; this is the cause of X-16 | No: same comment | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-02"` |
-| EXE-03 | Book and quoted price are from the same moment | Yes | Leave a market open while its price moves; ↻ fixes it | Possibly: books are loaded on request | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "EXE-03"` |
-| EXE-02 | A buy is priced from the asks | Yes | A market with offers but no bids | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "EXE-02"` |
-| EXE-01 | A book with no sellers cannot fill a buy | Yes | A market with bids but no offers | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "EXE-01"` |
 | X-06 | The price is the midpoint, so price plus half the spread is the best offer | Yes | Until the order book loads, or if it fails to | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-06"` |
 | LIV-15 | No market resolves during a full refresh | Yes | A market resolves during a full refresh | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-15"` |
 | LIV-07 | Every loaded market has a live price | Yes | More than 5,000 markets loaded | Yes for the cap, no for showing "Live" | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-07"` |
-| LIV-14 | Prices from a full refresh are newer than the live ones | Yes | A price moves during a full refresh | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-14"` |
 | LIV-08 | Nothing important arrives while the tab is hidden | Yes | Leave the tab for under 5 minutes | Possibly: pausing is deliberate, the missing catch-up is not | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-08"` |
 | UI-08 | The panel shows live prices | Yes | Keep a panel open while the price moves | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-08"` |
 | X-02 | Edge score, fair-price gap, theta and fee shown in a row belong to the price in that row | Yes | Any price move | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-02"` |
 | X-03 | A market opened from a link gets live prices like any other | Yes | Open a market by link that is not in the catalog | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-03"` |
 | X-05 | The book is the Yes book | Yes | Select "No" in the panel | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-05"` |
 | KEL-13 | "Max Position" limits the position | Yes | Bet again on a market already held | Possibly: a comment says "any single bet", the label says "Max Position" | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-13"` |
-| POR-13 | Every wallet position's market is in the loaded catalog | Yes | Hold a market below the catalog volume floor | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-13"` |
-| POR-12 | A partly fetched portfolio is reported | Yes | A later page of positions fails | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-12"` |
 | POR-14 | A holding is in the wallet or entered by hand, not both | Yes | Enter by hand a position the wallet also holds | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-14"` |
-| KEL-27 | A market with no price gets no size | Yes | Open a listed market that has no price | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-27"` |
 | X-04 | A market with `netEdgeTaker > 0` can still be traded | Yes | Any market that resolves while listed | No: the comment at `useAutoRefresh.js:88` says the opposite | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-04"` |
 | X-09 | A correlation above 0.5 is real | Yes | Hold any market with a matching letter sequence | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-09"` |
 | POR-05 | Entity names match whole words | Yes | Same; this is the cause of X-09 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-05"` |
 | POR-06 | Markets with nothing in common are uncorrelated | Yes | Same | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-06"` |
-| POR-08 | Fetches finish in the order they start | Yes | Switch wallets during a slow load | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-08"` |
-| POR-09 | No fetch is in flight when the wallet disconnects | Yes | Disconnect during a load | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-09"` |
-| POR-10 | The cached positions belong to the connected wallet | Yes | Switch wallets within 5 minutes | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-10"` |
 | POR-23 | A mistaken manual entry can be corrected | Yes | Mistype a manual position | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-23"` |
-| KEL-06 | "No edge" means no size has an edge | Yes | Thin best offer; errs towards not betting | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-06"` |
 | POR-26 | No price is finer than 0.1c | Yes | Add a market priced finer than 0.1c | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-26"` |
 | CAC-04 | The spread in the table is recent | Yes | Scroll back to a market later | Yes: `batchFetchUtils.js:31-32` | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "CAC-04"` |
 | KEL-29 | All open sizers share saved settings | Yes | Change settings in a second browser tab | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-29"` |
@@ -539,7 +529,6 @@ assertion that states the invariant, not on its setup. None had to be removed.
 
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
-| FLO-10 | Saved wallet histories stay small | Yes | Open trade flow for many markets over time | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "FLO-10"` |
 | KEL-31 | A failed journal write is reported | Yes | Record a bet once storage is full | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-31"` |
 | POR-18 | Storage has room for another position | Yes | Add a position once storage is full | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-18"` |
 | KEL-17 | An open entry stays until resolved or deleted | Yes | Record a 201st bet | Yes for the cap; there is no notice | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-17"` |
@@ -640,7 +629,7 @@ assertion that states the invariant, not on its setup. None had to be removed.
 | PRO-20 | Volumes are whole dollars | Yes | Volume between two bands | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-20"` |
 | PRO-22 | The edge score is between 0 and 100 | Yes | A thin favourite with no end date | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-22"` |
 | PRO-23 | An unchanged base rate means an unchanged gap | Yes | A price moves, then base rates arrive again | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-23"` |
-| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | Yes | Every one-condition market | Possibly: a strict threshold | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-05"` |
+| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | Yes | Every market | Possibly: a strict threshold | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-05"` |
 | POR-22 | The table's row order matches the order of `positionSignals` | Yes | Sort the portfolio table | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-22"` |
 | POR-07 | A portfolio with positions has a value above zero | Yes | Every position is worth $0 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-07"` |
 | SPR-04 | A base rate edge is shown on the side it favours | Yes | A base-rate gap under 3c | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "SPR-04"` |
@@ -689,14 +678,14 @@ assertion that states the invariant, not on its setup. None had to be removed.
 ## Totals
 
 - Modules checked: 14 of 14
-- Tests: 265 in 16 files
+- Tests: 267 in 16 files (KEL-05 has two)
 
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 51 |
-| BROKEN | 198 |
+| TESTED BUT NOT PROVED | 75 |
+| BROKEN | 175 |
 | COULD NOT TEST | 3 |
-| **Total** | **268** |
+| **Total** | **269** |
 
-Of the 198 BROKEN: 138 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 175 BROKEN: 115 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

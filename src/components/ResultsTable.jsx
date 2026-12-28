@@ -31,14 +31,14 @@ const GRID_COLS = '1fr 55px 55px 80px 75px 45px 60px 80px 45px 60px 70px 75px 60
 // In v2, rowProps are spread directly as component props (not wrapped in `data`)
 function VirtualRow({
   index, style,
-  marketsRef, expandedMarketId, scrollWidth,
+  markets, expandedMarketId, scrollWidth,
   spreadCacheRef, priceFlashesRef,
   foundInLoadedId, isApiFetched, handleToggleExpand, handleBookData,
   handleFlowData, onLivePriceUpdate,
   filters, handleRowHover, handleRowHoverEnd,
 }) {
 
-  const m = marketsRef.current[index];
+  const m = markets[index];
   if (!m) return null;
 
   const isHighlighted =
@@ -87,7 +87,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   // Track expansion by MARKET ID (stable across filter/sort changes)
   const [expandedMarketId, setExpandedMarketId] = useState(null);
 
-  // Stable ref for markets — avoids recreating rowData on every Immer price tick
+  // Stable ref for markets — read by the background fetches below
   const marketsRef = useRef(markets);
   marketsRef.current = markets;
 
@@ -362,14 +362,16 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   // inside VirtualRow — NOT listed as deps here. This prevents rowData
   // recreation on every background fetch or price flash, which was the
   // primary re-render cascade source (every visible MarketRow's memo ran).
+  // `markets` IS a dep: react-window redraws a row only when a row prop
+  // changes, so without it live prices never reach the rows or an open sizer.
 
   const rowData = useMemo(() => ({
-    marketsRef, expandedMarketId, scrollWidth,
+    markets, expandedMarketId, scrollWidth,
     spreadCacheRef, priceFlashesRef,
     foundInLoadedId, isApiFetched, handleToggleExpand, handleBookData,
     handleFlowData, onLivePriceUpdate,
     filters, handleRowHover, handleRowHoverEnd,
-  }), [expandedMarketId, scrollWidth,
+  }), [markets, expandedMarketId, scrollWidth,
        foundInLoadedId, isApiFetched, handleToggleExpand, handleBookData,
        handleFlowData, onLivePriceUpdate,
        filters, handleRowHover, handleRowHoverEnd]);

@@ -15,10 +15,11 @@ export function buildIndexMap(markets) {
  * Compare a pending-price snapshot against the displayed markets.
  *
  * @param {object[]} base      — markets array currently rendered
- * @param {Map<string,{yesPrice?:number,noPrice?:number}>} snapshot — pending updates
+ * @param {Map<string,{yesPrice?:number,noPrice?:number,priceStale?:boolean}>} snapshot — pending updates
  * @param {number} seq         — flash sequence number for this tick
  * @param {Map} [baseIdx]      — buildIndexMap(base), if already built
  * @returns {{ priceChanged: boolean, flashes: Object<string,string> }}
+ *   priceChanged: a price, or whether it is out of date, changed
  *   flashes: marketId → 'up:<seq>' | 'down:<seq>' for markets whose YES price
  *   moved. The sequence number makes consecutive same-direction moves
  *   distinct values, so each one re-triggers the row animation.
@@ -31,13 +32,18 @@ export function diffPriceSnapshot(base, snapshot, seq, baseIdx = buildIndexMap(b
     if (!m) continue;
     const newYes = update.yesPrice ?? m.yesPrice;
     const newNo = update.noPrice ?? m.noPrice;
-    if (newYes === m.yesPrice && newNo === m.noPrice) continue;
+    if (newYes === m.yesPrice && newNo === m.noPrice && !staleMarkChanged(m, update)) continue;
     priceChanged = true;
     if (m.yesPrice != null && newYes !== m.yesPrice) {
       flashes[marketId] = `${newYes > m.yesPrice ? 'up' : 'down'}:${seq}`;
     }
   }
   return { priceChanged, flashes };
+}
+
+/** Whether `update` marks a price as out of date, or clears that mark. */
+export function staleMarkChanged(market, update) {
+  return update.priceStale != null && update.priceStale !== Boolean(market.priceStale);
 }
 
 /**

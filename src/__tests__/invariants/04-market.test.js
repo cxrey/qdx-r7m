@@ -44,7 +44,7 @@ describe('module 4: favourite-longshot correction', () => {
     expect(drops).toEqual([]);
   });
 
-  broken('PRO-03', 'every "and" in the rules is a separate condition', () => {
+  tested('PRO-03', 'every "and" in the rules is a separate condition', () => {
     // One condition. The word "and" only joins names and places.
     const text = 'This market resolves to "Yes" if the bridge between Kent and Essex opens. '
       + 'Lanes and ramps are included, and the source is the county and state websites.';
@@ -52,7 +52,7 @@ describe('module 4: favourite-longshot correction', () => {
     expect(resolutionAnalysis.conditionCount).toBeLessThanOrEqual(1);
   });
 
-  broken('PRO-04', 'the sizer\'s default bet does not depend on how many times the rules say "and"', () => {
+  tested('PRO-04', 'the sizer\'s default bet does not depend on how many times the rules say "and"', () => {
     // KellyCalculator opens at flb.bestSide with flb.adjusted*Prob as the estimate (modelEstimate)
     const defaultBet = (description) => {
       const m = processMarket(raw({ description }));

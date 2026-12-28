@@ -79,7 +79,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('live prices into analysis and sizing', () => {
-  broken('X-01', 'after a price move, the suggested bet is the one a fresh load would suggest', async () => {
+  tested('X-01', 'after a price move, the suggested bet is the one a fresh load would suggest', async () => {
     ctl.markets = [make('Alice', 0.85)];
     render(h(App));
     await settle();
@@ -163,7 +163,7 @@ describe('portfolio into sizing', () => {
   const settings = { bankroll: 1000, maxPositionPct: 20, maxTotalExposure: 60, correlationPenalty: true, minPracticalBet: 5 };
   const held = (id, size) => ({ token_id: `${id}-yes`, condition_id: `c-${id}`, current_size: size, avg_price: 0.5 });
 
-  broken('X-08', 'the exposure limit still applies after one failed portfolio refresh', async () => {
+  tested('X-08', 'the exposure limit still applies after one failed portfolio refresh', async () => {
     localStorage.setItem(WALLET, '0x' + 'a'.repeat(40));
     dataApiGet.mockResolvedValue({ ok: true, hasMore: false, rows: [held('Alice', 1200)] });
     const markets = [make('Alice', 0.5)];
@@ -231,7 +231,7 @@ describe('server replies into stored and displayed data', () => {
     expect(getJournalEntries()[0].resolved).toBe(false);
   });
 
-  broken('X-16', 'one far-off order does not change what a holding is worth', async () => {
+  tested('X-16', 'one far-off order does not change what a holding is worth', async () => {
     localStorage.setItem(WALLET, '0x' + 'a'.repeat(40));
     dataApiGet.mockResolvedValue({ ok: true, hasMore: false, rows: [{ token_id: 'thin-yes', condition_id: 'c-thin', current_size: 1000, avg_price: 0.05 }] });
     const { mgr, state } = refresher([make('thin', 0.05)]);

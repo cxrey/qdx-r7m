@@ -24,6 +24,8 @@ import {
 
 const MIN_KELLY_FRACTION = 0.05;
 import { allInCost } from '../executionCost';
+import { STALE_PRICE } from '../utils/quotePrice';
+import { formatPrice } from '../formatters';
 
 const CYAN = '#00d4aa';
 const PINK = '#ff4d6a';
@@ -45,7 +47,7 @@ function RobustnessBadge({ level }) {
 }
 
 // ── No Edge State ──
-function NoEdgeCard({ kelly }) {
+function NoEdgeCard({ kelly, cost }) {
   return (
     <div className="rounded-lg border border-gray-700/50 p-4" style={{ background: 'rgba(107, 114, 128, 0.08)' }}>
       <div className="text-sm font-semibold text-gray-300 mb-1">No Detectable Edge</div>
@@ -53,10 +55,20 @@ function NoEdgeCard({ kelly }) {
         {kelly.reason}
       </div>
       <div className="text-xs text-gray-500 mt-2">
-        Gap to break-even: {kelly.gapPp?.toFixed(1) || '0'}pp.
+        Gap to break-even: {kelly.gapPp?.toFixed(1) || '0'}pp (buying costs {formatPrice(cost)} a share, fees included).
         The market price already reflects (or exceeds) your probability estimate.
         Consider whether you have information the market doesn't.
       </div>
+    </div>
+  );
+}
+
+// ── No suggested bet: something needed to size one is missing or out of date ──
+function NoBetCard({ reason }) {
+  return (
+    <div className="rounded-lg border border-amber-700/50 p-4" style={{ background: 'rgba(245, 158, 11, 0.06)' }}>
+      <div className="text-sm font-semibold text-amber-300 mb-1">No Suggested Bet</div>
+      <div className="text-xs text-gray-400">{reason}</div>
     </div>
   );
 }
@@ -259,6 +271,20 @@ function ConstraintWarnings({ constraints }) {
   );
 }
 
+/** 0.25 → "1/4"; a fraction that isn't one over a whole number (or is 1) stays a decimal. */
+function fractionText(f) {
+  const n = 1 / f;
+  return f < 1 && Math.abs(n - Math.round(n)) < 1e-9 ? `1/${Math.round(n)}` : String(f);
+}
+
+/** Which Kelly fraction the bet uses, and why it isn't your setting. */
+function fractionNote(kelly, setting) {
+  const used = `${fractionText(kelly.fractionMultiplier)} Kelly used`;
+  return kelly.fractionMultiplier < setting
+    ? `${used} instead of your ${fractionText(setting)} because ${kelly.robustness.reason}.`
+    : `${used} (your setting).`;
+}
+
 // ── Final Sizing Output ──
 function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal }) {
   if (!kelly || kelly.noEdge) return null;
@@ -281,6 +307,7 @@ function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal
             <span className="text-sm text-gray-400">
               {pctBankroll.toFixed(1)}% of bankroll
             </span>
+            <span className="text-xs text-amber-300">{fractionNote(kelly, settings.defaultFraction)}</span>
           </div>
           <div className="text-xs text-gray-400 mb-2">
             ~{shares.toFixed(1)} shares at {(quote.cost * 100).toFixed(2)}c all-in
@@ -290,11 +317,9 @@ function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal
             {quote.bookExhausted && <span className="text-amber-400"> — larger than the visible book</span>}
           </div>
           <div className="text-[10px] text-gray-500 mb-3">
-            Full Kelly at this cost is {(kelly.fullKelly * 100).toFixed(1)}%
-            (${(kelly.fullKelly * settings.bankroll).toFixed(0)}); using {kelly.fractionMultiplier}×
-            {kelly.fractionMultiplier < settings.defaultFraction
-              ? ` (${kelly.robustness.label.toLowerCase()} — below your ${settings.defaultFraction}×)`
-              : ` (your setting)`}.
+            Full Kelly on these offers is ${(kelly.fullKelly * settings.bankroll).toFixed(0)}
+            {' '}({(kelly.fullKelly * 100).toFixed(1)}% of bankroll) at {(kelly.fullCost * 100).toFixed(2)}c all-in,
+            an edge of {kelly.fullGapPp.toFixed(1)}pp.
           </div>
           <ConstraintWarnings constraints={constrained} />
 
@@ -398,7 +423,8 @@ const SOURCE_LABEL = {
   quote: 'at the quoted price — no book or spread loaded',
 };
 
-export default function KellyCalculator({ market, portfolio, bookData = null, bookSide = 'YES' }) {
+/** `bookProblem`: why the order book can't be used right now (text), or null if it can. */
+export default function KellyCalculator({ market, portfolio, bookData = null, bookSide = 'YES', bookProblem = null }) {
   const [collapsed, setCollapsed] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [settings, setSettings] = useState(getKellySettings);
@@ -412,14 +438,18 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
   })();
   const [side, setSide] = useState(defaultSide);
 
-  // Market price for selected side
-  const marketPrice = side === 'YES'
-    ? (market.yesPrice ?? 0.5)
-    : (market.noPrice ?? 0.5);
+  // Market price for selected side (null = no price: nothing is sized against it)
+  const marketPrice = (side === 'YES' ? market.yesPrice : market.noPrice) ?? null;
+  const missingInput = marketPrice == null ? 'This market has no current price.'
+    : market.priceStale ? STALE_PRICE
+      : portfolio?.noBetReason ?? bookProblem;
 
   // The slider represents the probability of the SELECTED side happening.
   // Internally, calculateKelly expects estProb = probability of YES (the event).
-  const [sideProb, setSideProb] = useState(() => modelEstimate(market, defaultSide));
+  // Until you move the slider it follows the model's estimate for the current
+  // price; a price move on its own must not look like an edge.
+  const [ownEstimate, setOwnEstimate] = useState(null);
+  const sideProb = ownEstimate ?? modelEstimate(market, side);
 
   // Convert slider value to YES probability for the engine
   const estProb = side === 'YES' ? sideProb : (1 - sideProb);
@@ -442,11 +472,15 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
 
   const sensitivity = useMemo(
     () => calculateSensitivityTable(marketPrice, estProb, side, settings, feeParams,
-      { cost: quote.cost, maxFraction: settings.defaultFraction }),
-    [marketPrice, estProb, side, settings, feeParams, quote.cost]
+      { maxFraction: settings.defaultFraction, book: bookData, bookSide, spread }),
+    [marketPrice, estProb, side, settings, feeParams, bookData, bookSide, spread]
   );
 
-  const betDollars = kelly.valid && !kelly.noEdge
+  const noSellers = quote.noSellers ? `Nobody is selling ${side === 'YES' ? 'Yes' : 'No'} shares: the order book has no offers.` : null;
+  const noBankroll = settings.bankroll > 0 ? null : 'Your bankroll is $0. Set it under Settings.';
+  const blocked = missingInput ?? noSellers ?? noBankroll;
+
+  const betDollars = !blocked && kelly.valid && !kelly.noEdge
     ? kelly.fractionalKelly * settings.bankroll
     : 0;
 
@@ -454,6 +488,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     () => applyPortfolioConstraints(betDollars, market, portfolio, settings, side),
     [betDollars, market, portfolio, settings, side]
   );
+  const noBetReason = blocked ?? constrained.noBetReason;
 
   // The cost of the size actually suggested (limits can make it smaller,
   // and a smaller order fills at least as well)
@@ -511,8 +546,8 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
   // Handle side change — reset estimate to the model's for that side
   const handleSideChange = useCallback((newSide) => {
     setSide(newSide);
-    setSideProb(modelEstimate(market, newSide));
-  }, [market]);
+    setOwnEstimate(null);
+  }, []);
 
   if (collapsed) {
     return (
@@ -523,12 +558,16 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
         >
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-gray-400 uppercase">Position Sizer (Kelly)</span>
-            {kelly.valid && !kelly.noEdge && (
+            {noBetReason && <span className="text-[10px] text-amber-400">no bet: {noBetReason}</span>}
+            {!noBetReason && kelly.valid && !kelly.noEdge && (
               // The constrained size — the same number the expanded view
               // recommends (max-position cap and portfolio limits applied)
               <span className="text-[10px] text-gray-500">
                 ~${constrained.adjustedDollars.toFixed(0)} suggested
               </span>
+            )}
+            {!noBetReason && kelly.valid && !kelly.noEdge && constrained.adjustedDollars > 0 && (
+              <span className="text-[10px] text-gray-500">{fractionNote(kelly, settings.defaultFraction)}</span>
             )}
           </div>
           <span className="text-gray-600 text-xs">expand</span>
@@ -607,7 +646,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
             max={99}
             step={0.5}
             value={sideProb * 100}
-            onChange={(e) => setSideProb(parseFloat(e.target.value) / 100)}
+            onChange={(e) => setOwnEstimate(parseFloat(e.target.value) / 100)}
             className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
             style={{
               background: `linear-gradient(to right, ${CYAN} ${sideProb * 100}%, #374151 ${sideProb * 100}%)`,
@@ -615,18 +654,20 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
           />
           <div className="flex justify-between text-[10px] text-gray-600 mt-0.5">
             <span>1%</span>
-            <span>Market: {(marketPrice * 100).toFixed(1)}%</span>
+            <span>Market: {marketPrice != null ? `${(marketPrice * 100).toFixed(1)}%` : '--'}</span>
             <span>99%</span>
           </div>
         </div>
 
+        {noBetReason && <NoBetCard reason={noBetReason} />}
+
         {/* NO EDGE state */}
-        {kelly.valid && kelly.noEdge && (
-          <NoEdgeCard kelly={kelly} />
+        {!noBetReason && kelly.valid && kelly.noEdge && (
+          <NoEdgeCard kelly={kelly} cost={quote.cost} />
         )}
 
         {/* Only show remaining sections if there IS an edge */}
-        {kelly.valid && !kelly.noEdge && (
+        {!noBetReason && kelly.valid && !kelly.noEdge && (
           <>
             {/* 2. SENSITIVITY TABLE */}
             <SensitivityTableView rows={sensitivity} side={side} sideProb={sideProb} />
