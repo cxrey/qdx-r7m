@@ -243,13 +243,14 @@ Tests: `06-live.test.js`
 | LIV-11 | A connection that opens is a working one | `WebSocketPriceStream.js:80-82,388-406` | BROKEN | Opening resets the attempt count. A server that accepts and drops 100 times never triggers the polling fallback |
 | LIV-12 | Repeated failures to connect lead to polling | `WebSocketPriceStream.js:388-394` | TESTED BUT NOT PROVED | Error status after 10 retries |
 | LIV-13 | Subscriptions are not changed while they are being sent | `WebSocketPriceStream.js:163-175,227-259` | BROKEN | A market removed mid-send is subscribed again afterwards |
-| LIV-14 | Prices from a full refresh are newer than the live ones | `RefreshManager.js:513-553` | BROKEN | A price that moved from 50c to 80c during the crawl returns to 50c until the next quote |
+| LIV-14 | Prices from a full refresh are newer than the live ones | `RefreshManager.js:513-553` | TESTED BUT NOT PROVED | Fixed. The latest live price of each market is kept while the stream is connected and the tab visible, and put back after a full refresh or the Refresh button. The 80c stays |
 | LIV-15 | No market resolves during a full refresh | `RefreshManager.js:269,274-293,553` | BROKEN | The refresh reopens it at the old price. Later quotes for it are ignored, so the wrong price stays until the next refresh |
 | LIV-16 | No market is discovered during a full refresh | `RefreshManager.js:534-553` | BROKEN | The new market is removed again |
 | LIV-17 | If no price changed, nothing changed | `RefreshManager.js:538,564-566,684-717` | BROKEN | New volume and days left are discarded when no price, addition or removal is seen |
 | LIV-18 | A complete crawl is never empty | `RefreshManager.js:535,652-656` | BROKEN | An empty crawl marked complete removes all 50 markets. API-03 shows how one can happen |
 | LIV-19 | A new load changes the market count by more than 10 | `useAutoRefresh.js:137-149` | BROKEN | Replacing all 50 markets with 50 others leaves the new ones without subscriptions |
 | LIV-20 | Every resolution names a winner | `WebSocketPriceStream.js:347-355` | BROKEN | A resolution without one is ignored and the market stays open |
+| LIV-21 | A market shows the current price once it is subscribed | `WebSocketPriceStream.js:28-30,331-342` | TESTED BUT NOT PROVED | Added after a check on live data. The order book that Polymarket sends for each subscribed market was ignored, so a quiet market kept the market list's older price until its next quote, after a reconnect too (64.5c while Polymarket had 63.5c). It now sets the price. All 10,000 tokens are requested in 7 seconds (it was 20) |
 
 ### Module 7: rate limiting
 
@@ -387,7 +388,7 @@ The table's rows are keyed by position, not by market (`react-window`), so a row
 | UI-04 | A new filters object means the filters changed | `ResultsTable.jsx:183-187`, `DualRangeSlider.jsx:164-173` | BROKEN | Clicking into a filter box and out again closes the open market |
 | UI-05 | A price flash stays with its market | `usePriceFlash.js:25-48` | BROKEN | After a re-sort, the market now in that row flashes |
 | UI-06 | A row is redrawn when anything it shows changes | `MarketRow.jsx:383-413` | BROKEN | Changes to spread, fee, end date (yield), link or edge after fees alone are ignored, so the old value stays |
-| UI-07 | The last point of the price history is the newest price | `MarketDetailPanel.jsx:125-133,149-161` | TESTED BUT NOT PROVED | Fixed. Only a newly downloaded history can update the live price, never one from the 60-second cache. The live 70c stays |
+| UI-07 | The last point of the price history is the newest price | `MarketDetailPanel.jsx:125-133,149-161` | TESTED BUT NOT PROVED | Fixed. Only a newly downloaded history can update the price, never one from the 60-second cache. The live 70c stays. On live data a newly downloaded history was minutes old too (it showed 32.5c while Polymarket had 19.5c), so it now counts only for a market without a live price: `livePriceWins.test.js` |
 | UI-08 | The panel shows live prices | `MarketDetailPanel.jsx:153-161` | BROKEN | Once the history has loaded, the panel's "Share Price", yields and header stay at its last point while the table and the sizer move on |
 | UI-09 | No card ever fails | `App.jsx:424-434` | BROKEN | One error boundary covers the whole table, so a fault in one card replaces every market with an error message |
 | UI-10 | Odd data from the API does not crash the panel | `MarketDetailPanel.jsx`, all cards | TESTED BUT NOT PROVED | 1,000 random markets with missing or strange fields |
@@ -476,7 +477,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | X-06 | The price is the midpoint, so price plus half the spread is the best offer | Yes | Until the order book loads, or if it fails to | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-06"` |
 | LIV-15 | No market resolves during a full refresh | Yes | A market resolves during a full refresh | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-15"` |
 | LIV-07 | Every loaded market has a live price | Yes | More than 5,000 markets loaded | Yes for the cap, no for showing "Live" | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-07"` |
-| LIV-14 | Prices from a full refresh are newer than the live ones | Yes | A price moves during a full refresh | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-14"` |
 | LIV-08 | Nothing important arrives while the tab is hidden | Yes | Leave the tab for under 5 minutes | Possibly: pausing is deliberate, the missing catch-up is not | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-08"` |
 | UI-08 | The panel shows live prices | Yes | Keep a panel open while the price moves | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-08"` |
 | X-02 | Edge score, fair-price gap, theta and fee shown in a row belong to the price in that row | Yes | Any price move | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-02"` |
@@ -678,14 +678,14 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 ## Totals
 
 - Modules checked: 14 of 14
-- Tests: 266 in 16 files (KEL-05 has two)
+- Tests: 267 in 16 files (KEL-05 has two)
 
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 73 |
-| BROKEN | 176 |
+| TESTED BUT NOT PROVED | 75 |
+| BROKEN | 175 |
 | COULD NOT TEST | 3 |
-| **Total** | **268** |
+| **Total** | **269** |
 
-Of the 176 BROKEN: 116 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 175 BROKEN: 115 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

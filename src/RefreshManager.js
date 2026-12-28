@@ -54,6 +54,9 @@ export class RefreshManager {
     // For markets whose quote is too wide to give a price (see quotePrice.js)
     this._lastTrades = new Map(); // marketId → { yesPrice, at }
     this._wideMarkets = new Set(); // marketIds whose latest quote is wide
+    // marketId → its latest price from the stream. Newer than any downloaded
+    // price while the stream is connected and the tab visible; empty otherwise.
+    this._livePrices = new Map(); // { yesPrice?, noPrice?, priceStale }
 
     // marketId → consecutive incomplete Tier 3 crawls that missed it
     this._unconfirmedMisses = new Map();
@@ -206,6 +209,9 @@ export class RefreshManager {
     this._assetToMarket.clear();
     this._indexMarketAssets(markets);
 
+    const ids = new Set(markets.map((m) => m.id));
+    for (const id of this._livePrices.keys()) if (!ids.has(id)) this._livePrices.delete(id);
+
     // Forget resolved-asset markers for assets no longer in the catalog
     for (const id of this._resolvedAssets) {
       if (!this._assetToMarket.has(id)) this._resolvedAssets.delete(id);
@@ -224,6 +230,16 @@ export class RefreshManager {
 
       this._ws.subscribe([...this._assetToMarket.keys()]);
     }
+  }
+
+  /** Whether the stream has given this market a price that is still current. */
+  hasLivePrice(marketId) {
+    return this._livePrices.has(marketId);
+  }
+
+  /** Put the live prices back after a downloaded market list replaced them. */
+  restoreLivePrices() {
+    if (this._livePrices.size > 0) this._opts.onPriceUpdate?.(new Map(this._livePrices));
   }
 
   /**
@@ -311,6 +327,7 @@ export class RefreshManager {
       },
       onStatusChange: (status) => {
         this._wsStatus = status;
+        if (status !== 'connected') this._livePrices.clear();
         this._opts.onStatusChange?.({ ws: status, tier: 1, message: `WebSocket: ${status}` });
 
         if (status === 'error') {
@@ -577,6 +594,7 @@ export class RefreshManager {
 
         // Rebuild asset index
         this.rebuildAssetIndex(processed);
+        this.restoreLivePrices();
 
         if (diff.added.length > 0 || diff.removed.length > 0) {
           this._opts.onToast?.({
@@ -641,6 +659,9 @@ export class RefreshManager {
         : { yesPrice: 1 - update.price, noPrice: update.price });
     }
 
+    for (const [id, update] of marketUpdates) this._livePrices.set(id, { ...this._livePrices.get(id), ...update });
+    for (const [id, priceStale] of stale) this._livePrices.set(id, { ...this._livePrices.get(id), priceStale });
+
     if (marketUpdates.size > 0) {
       this._opts.onPriceUpdate?.(marketUpdates);
     }
@@ -661,6 +682,7 @@ export class RefreshManager {
   _onVisibilityChange() {
     if (document.hidden) {
       if (this._ws) this._ws.pause();
+      this._livePrices.clear(); // the stream drops quotes until the tab is back
     } else {
       if (this._ws) this._ws.resume();
       // If polling was active, do an immediate poll on return

@@ -166,12 +166,21 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refres
   }, []);
 
   // Reset Tier 3 timer when manual refresh is triggered
-  const handleManualRefresh = useCallback(() => {
+  const handleManualRefresh = useCallback(async () => {
     if (managerRef.current && enabled) {
       managerRef.current.resetTier3Timer();
     }
-    refresh();
+    await refresh();
+    managerRef.current?.restoreLivePrices();
   }, [refresh, enabled]);
+
+  // Newest price of a downloaded chart history. It can be minutes old, so it
+  // only counts for a market without a live price.
+  const handleHistoryPrice = useCallback((marketId, yesPrice, noPrice) => {
+    if (managerRef.current?.hasLivePrice(marketId)) return;
+    mergePendingPrice(pendingPriceUpdatesRef.current, marketId, { yesPrice, noPrice });
+    pricesDirtyRef.current = true;
+  }, []);
 
   return {
     autoRefreshEnabled: enabled,
@@ -181,6 +190,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refres
     toasts,
     removeToast,
     handleManualRefresh,
+    handleHistoryPrice,
     pricesDirtyRef,
     pendingPriceUpdatesRef,
   };

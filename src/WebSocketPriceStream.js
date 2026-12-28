@@ -12,13 +12,14 @@
  *   Unsubscribe: { operation: "unsubscribe", assets_ids: [...] }
  *   Heartbeat: send text "PING" every 10s, expect text "PONG"
  *   Events: price_change, last_trade_price, book, tick_size_change — always
- *           (we use price_change, and last_trade_price for wide quotes);
+ *           (we use price_change, book for the first price, and
+ *           last_trade_price for wide quotes);
  *           best_bid_ask, new_market, market_resolved — ONLY when
  *           custom_feature_enabled: true is sent (we rely on new_market for
  *           Tier-2 discovery and market_resolved for resolution callbacks).
- *   initial_dump: false — skips the per-asset orderbook snapshot on
- *   subscribe; we ignore book events and subscribe ~10K assets, so the
- *   default (true) would burst thousands of unused snapshots.
+ *   initial_dump: false — concerns the (empty) handshake only: each later
+ *   subscribe still sends one order book per asset. That is the first live
+ *   price of a market, and the first one after a reconnect.
  */
 
 const WS_URL = 'wss://ws-subscriptions-clob.polymarket.com/ws/market';
@@ -26,8 +27,8 @@ const PING_INTERVAL = 10_000;      // 10s heartbeat
 const PONG_TIMEOUT = 10_000;       // 10s to receive PONG
 const MAX_RECONNECT_ATTEMPTS = 10;
 const RECONNECT_BASE_DELAY = 1000;
-const MAX_ASSETS_PER_SUB = 50;     // assets per subscribe message
-const SUB_STAGGER_DELAY = 100;     // ms between subscribe chunks
+const MAX_ASSETS_PER_SUB = 150;    // assets per subscribe message: all 10K prices arrive in ~7s
+const SUB_STAGGER_DELAY = 100;     // ms between subscribe chunks (at 20-40ms the server closes with 1013)
 const MAX_WS_ASSETS = 10_000;      // cap: top 5000 markets × 2 sides
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -299,6 +300,9 @@ export class WebSocketPriceStream {
         case 'best_bid_ask':
           this._emitQuote(evt.asset_id, evt.best_bid, evt.best_ask, evt.timestamp);
           break;
+        case 'book':
+          this._handleBook(evt);
+          break;
         case 'market_resolved':
           this._handleResolution(evt);
           break;
@@ -311,7 +315,7 @@ export class WebSocketPriceStream {
           // They only stand in for a mid that is too wide to use.
           if (evt.asset_id) this._onTrade(evt.asset_id, evt.price);
           break;
-        // book, tick_size_change — ignored
+        // tick_size_change — ignored
       }
     }
   }
@@ -324,6 +328,17 @@ export class WebSocketPriceStream {
     for (const pc of evt.price_changes) {
       this._emitQuote(pc.asset_id, pc.best_bid, pc.best_ask, evt.timestamp);
     }
+  }
+
+  /**
+   * A token's whole order book, sent when it is subscribed (and after trades).
+   * Without it a quiet market would keep the market list's older price until
+   * its next quote, after a reconnect too.
+   */
+  _handleBook(evt) {
+    const prices = (levels) => (Array.isArray(levels) ? levels.map((l) => parseFloat(l.price)) : []);
+    // An empty side gives ±Infinity, which _emitQuote skips
+    this._emitQuote(evt.asset_id, Math.max(...prices(evt.bids)), Math.min(...prices(evt.asks)), evt.timestamp);
   }
 
   /**

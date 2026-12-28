@@ -14,7 +14,6 @@ import { PortfolioProvider } from './contexts/PortfolioContext';
 import { useExecutionStyle } from './contexts/ExecutionContext';
 import { ALL_CATEGORIES } from './processMarket';
 import { analyzeFLB } from './FLBEngine';
-import { mergePendingPrice } from './utils/pendingPrices';
 import { buildIndexMap, diffPriceSnapshot, shouldRefilter, staleMarkChanged } from './utils/priceSnapshot';
 import { fetchLeaderboard, buildLeaderboardIndex, pruneWalletHistories } from './TradeFlowEngine';
 import { filterAndSort } from './utils/filterAndSort';
@@ -64,7 +63,7 @@ function App() {
   // Auto-refresh system
   const {
     autoRefreshEnabled, toggleAutoRefresh, wsStatus,
-    toasts, removeToast, handleManualRefresh,
+    toasts, removeToast, handleManualRefresh, handleHistoryPrice,
     pricesDirtyRef, pendingPriceUpdatesRef,
   } = useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refresh });
 
@@ -72,12 +71,6 @@ function App() {
 
   // Portfolio hook
   const portfolio = usePortfolio(rawMarkets);
-
-  // Callback for live price updates from order book / price history (detail panel)
-  const handleLivePriceUpdate = useCallback((marketId, yesPrice, noPrice) => {
-    mergePendingPrice(pendingPriceUpdatesRef.current, marketId, { yesPrice, noPrice });
-    pricesDirtyRef.current = true;
-  }, [pendingPriceUpdatesRef, pricesDirtyRef]);
 
   // Free the storage taken by old trader histories, and fetch the leaderboard,
   // on app load (once)
@@ -438,7 +431,7 @@ function App() {
                 filters={filters}
                 leaderboardReady={leaderboardReady}
                 priceFlashes={priceFlashes}
-                onLivePriceUpdate={handleLivePriceUpdate}
+                onLivePriceUpdate={handleHistoryPrice}
               />
             </ErrorBoundary>
           </PortfolioProvider>

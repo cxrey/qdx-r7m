@@ -192,11 +192,29 @@ describe('module 6: coverage and connection', () => {
   });
 });
 
+describe('module 6: the price before the first quote', () => {
+  // Polymarket sends each token's order book when it is subscribed, best prices last
+  const book = (asset, bids, asks) => ({ event_type: 'book', asset_id: asset, timestamp: '1', bids: bids.map((p) => ({ price: String(p), size: '10' })), asks: asks.map((p) => ({ price: String(p), size: '10' })) });
+
+  tested('LIV-21', 'a market shows the current price once it is subscribed, after a reconnect too, before any quote changes', () => {
+    vi.useFakeTimers();
+    const { mgr, socket, get } = manager([mkt('m', 0.645)]); // the market list is behind
+    socket.message(book('m-y', [0.01, 0.62, 0.63], [0.99, 0.65, 0.64])); mgr._batcher._flush();
+    expect(get('m').yesPrice).toBeCloseTo(0.635);
+    socket.close(); // the price moves while the connection is down
+    vi.advanceTimersByTime(1000);
+    sockets.at(-1).open();
+    expect(sockets.at(-1).ids('subscribe')).toContain('m-y');
+    sockets.at(-1).message(book('m-y', [0.40, 0.44], [0.60, 0.46])); mgr._batcher._flush();
+    expect(get('m').yesPrice).toBeCloseTo(0.45);
+  });
+});
+
 describe('module 6: full refresh', () => {
   const crawl = () => { let done; fetchCatalog.mockReturnValue(new Promise((r) => { done = (markets, complete = true) => r({ markets, complete }); })); return (...a) => done(...a); };
   const settle = async (p) => { await p; };
 
-  broken('LIV-14', 'a full refresh does not replace a live price with an older one', async () => {
+  tested('LIV-14', 'a full refresh does not replace a live price with an older one', async () => {
     const { mgr, socket, get } = manager([mkt('m', 0.5)]);
     const finish = crawl();
     const run = mgr._runTier3();
