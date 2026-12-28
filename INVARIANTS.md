@@ -378,14 +378,14 @@ Tests: `12-filters.test.js`
 
 Tests: `13-ui.test.js`
 
-The table's rows are keyed by position, not by market (`react-window`), so a row component can be handed a different market when the table is re-sorted. UI-02 and UI-05 follow from that, as did UI-01 before it was fixed.
+The table's rows are keyed by position, not by market (`react-window`), so a row component can be handed a different market when the table is re-sorted. UI-05 follows from that, as did UI-01 and UI-02 before they were fixed.
 
 | ID | Invariant relied on | Where | Label | Result |
 |---|---|---|---|---|
 | UI-01 | The "Add to Portfolio" form stays with the market it was opened for | `MarketRow.jsx:131-191,282,337-345`, `ResultsTable.jsx:429-435` | TESTED BUT NOT PROVED | Fixed. The form keeps the market whose "+" was clicked and shows its name. Alice at 80c is saved as Alice, even if Bob now has that row. The form also opened up to 1,012 px away from its "+", underneath other rows, so that none of its controls could be clicked. It now opens next to the "+", on top of the table: `addToPortfolioForm.test.js` |
-| UI-02 | An open market stays in its row | `ResultsTable.jsx:62-76`, `MarketRow.jsx:374-380` | BROKEN | When its row moves, the panel is closed and rebuilt. The chosen side, chart range and sizer entries are lost |
+| UI-02 | An open market stays in its row | `ResultsTable.jsx:200-240`, `MarketRow.jsx:266-285` | TESTED BUT NOT PROVED | Fixed. The table renders the open market's panel once, tied to the market, and the row that holds the market shows it. Side, chart range, sizer entries and cursor survive a move, also when you choose another sort, and the table scrolls along so the row stays where it was on screen: `openMarketStaysOpen.test.js` |
 | UI-03 | A second pasted link opens a fresh panel | `ResultsTable.jsx:341-348` | TESTED BUT NOT PROVED | The table closes the first panel before opening the second, so its estimate is not carried over |
-| UI-04 | A new filters object means the filters changed | `ResultsTable.jsx:183-187`, `DualRangeSlider.jsx:164-173` | BROKEN | Clicking into a filter box and out again closes the open market |
+| UI-04 | A new filters object means the filters changed | `ResultsTable.jsx:192-198`, `DualRangeSlider.jsx:164-173` | TESTED BUT NOT PROVED | Fixed with UI-02. The open market closes only when the content of a filter changes. Clicking into a filter box and out again leaves it open |
 | UI-05 | A price flash stays with its market | `usePriceFlash.js:25-48` | BROKEN | After a re-sort, the market now in that row flashes |
 | UI-06 | A row is redrawn when anything it shows changes | `MarketRow.jsx:383-413` | BROKEN | Changes to spread, fee, end date (yield), link or edge after fees alone are ignored, so the old value stays |
 | UI-07 | The last point of the price history is the newest price | `MarketDetailPanel.jsx:125-133,149-161` | TESTED BUT NOT PROVED | Fixed. Only a newly downloaded history can update the price, never one from the 60-second cache. The live 70c stays. On live data a newly downloaded history was minutes old too (it showed 32.5c while Polymarket had 19.5c), so it now counts only for a market without a live price: `livePriceWins.test.js` |
@@ -590,9 +590,7 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | API-11 | A null result means "not found" | Yes | A rate limit during a lookup | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "API-11"` |
 | API-10 | Market IDs are plain digits | Unusual | Damaged browser storage | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "API-10"` |
 | API-21 | Market IDs have at most 8 digits | No | Market IDs have not reached 9 digits | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "API-21"` |
-| UI-04 | A new filters object means the filters changed | Yes | Click into a filter box and out again | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-04"` |
 | FIL-12 | Leaving a box reports a change only if there was one | Yes | Same; this is the cause of UI-04 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "FIL-12"` |
-| UI-02 | An open market stays in its row | Yes | An open row moves | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-02"` |
 | RAT-02 | No new 429 arrives during a pause | Yes | A second rate limit during a pause | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "RAT-02"` |
 | RAT-07 | The limit is not hit while a request waits for a slot | Yes | A rate limit while requests wait | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "RAT-07"` |
 | RAT-08 | All order book requests go through the slots | Yes | Open markets while the table loads | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "RAT-08"` |
@@ -683,9 +681,9 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 75 |
-| BROKEN | 175 |
+| TESTED BUT NOT PROVED | 77 |
+| BROKEN | 173 |
 | COULD NOT TEST | 3 |
 | **Total** | **269** |
 
-Of the 175 BROKEN: 115 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 173 BROKEN: 113 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

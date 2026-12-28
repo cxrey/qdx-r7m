@@ -1,6 +1,8 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { List, useDynamicRowHeight } from 'react-window';
 import MarketRow from './MarketRow';
+const MarketDetailPanel = lazy(() => import('./MarketDetailPanel'));
 import { calculateSpread } from '../SpreadFrictionEngine';
 import { createHoverPrefetcher } from '../hoverPrefetchUtils';
 import { peekCachedTradeFlow, setCachedTradeFlow } from '../TradeFlowEngine';
@@ -13,6 +15,16 @@ import {
 } from '../uiConfig';
 import { isClobRateLimited, clearClobRateLimit, onClobRateLimitChange, getClobRecoverySeconds } from '../clobRateLimit';
 import { acquireClobSlot, hasClobSlotAvailable } from '../clobConcurrency';
+
+// Pre-warm: download + parse chunk during idle time so first expand is instant
+if (typeof window !== 'undefined') {
+  const preWarm = () => import('./MarketDetailPanel');
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(preWarm, { timeout: 4000 });
+  } else {
+    setTimeout(preWarm, 2000);
+  }
+}
 
 // LRU insert into spread cache Map (ref-based, no state)
 function updateSpreadCache(ref, marketId, value) {
@@ -33,8 +45,7 @@ function VirtualRow({
   index, style,
   markets, expandedMarketId, scrollWidth,
   spreadCacheRef, priceFlashesRef,
-  foundInLoadedId, isApiFetched, handleToggleExpand, handleBookData,
-  handleFlowData, onLivePriceUpdate,
+  foundInLoadedId, isApiFetched, handleToggleExpand, openPanel,
   filters, handleRowHover, handleRowHoverEnd,
 }) {
 
@@ -66,10 +77,8 @@ function VirtualRow({
         detailWidth={scrollWidth}
         highlighted={isHighlighted}
         cachedSpread={spreadCacheRef.current.get(m.id) ?? null}
-        onBookData={handleBookData}
+        openPanel={openPanel}
         cachedFlow={peekCachedTradeFlow(m.id)}
-        onFlowData={handleFlowData}
-        onLivePriceUpdate={onLivePriceUpdate}
         filters={filters}
         gridColumns={GRID_COLS}
         priceFlash={priceFlashes?.[m.id] || null}
@@ -180,11 +189,49 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
     setExpandedMarketId((prev) => prev === marketId ? null : marketId);
   }, []);
 
-  // Collapse expanded row when sort/filter settings change.
+  // Collapse the open market when a filter changes, but not when only the sort
+  // does: what was entered in its panel must survive that.
+  const filterKey = useMemo(() => JSON.stringify({ ...filters, sortBy: null, sortAsc: null }), [filters]);
   useEffect(() => {
     setExpandedMarketId(null);
     lastVisibleStartRef.current = 0;
-  }, [filters]);
+  }, [filterKey]);
+
+  // The open market's panel is rendered here, once, and not in its row: rows
+  // are keyed by position, so a market that moves gets a new row component.
+  const [openPanel] = useState(() => ({ node: document.createElement('div'), focused: null, rowRect: null }));
+  const openIndex = useMemo(
+    () => (expandedMarketId == null ? -1 : markets.findIndex((m) => m.id === expandedMarketId)),
+    [markets, expandedMarketId],
+  );
+  const openMarket = markets[openIndex];
+  const openMarketPanel = useMemo(() => openMarket && createPortal(
+    <Suspense fallback={<div className="h-20 animate-pulse bg-gray-800/50 rounded" />}>
+      <MarketDetailPanel market={openMarket} onBookData={handleBookData} onFlowData={handleFlowData} onLivePriceUpdate={onLivePriceUpdate} />
+    </Suspense>,
+    openPanel.node,
+    openMarket.id,
+  ), [openMarket, openPanel, handleBookData, handleFlowData, onLivePriceUpdate]);
+
+  // When the open market moves to another row, scroll along so that it stays
+  // where it was on screen, unless it had been scrolled out of view.
+  const openAtRef = useRef({ id: null, index: -1 });
+  useLayoutEffect(() => {
+    const was = openAtRef.current;
+    openAtRef.current = { id: expandedMarketId, index: openIndex };
+    if (was.id !== expandedMarketId || was.index < 0 || openIndex < 0 || was.index === openIndex) return;
+    const list = containerRef.current.querySelector('[role="list"]');
+    const { top, bottom } = list.getBoundingClientRect();
+    const { rowRect } = openPanel;
+    if (!rowRect || rowRect.bottom < top || rowRect.top > bottom) return;
+    // The list measures only rows it shows: the old row may be out of view
+    // before that, and the new one is not in view yet
+    dynamicHeight.setRowHeight(was.index, ROW_HEIGHT);
+    dynamicHeight.setRowHeight(openIndex, rowRect.height);
+    let rowOffset = 0;
+    for (let i = 0; i < openIndex; i++) rowOffset += i === was.index ? ROW_HEIGHT : dynamicHeight.getRowHeight(i);
+    list.scrollTop = rowOffset - (rowRect.top - top);
+  }, [expandedMarketId, openIndex, openPanel, dynamicHeight]);
 
   // ── Container sizing ─────────────────────────────────────────
 
@@ -368,12 +415,10 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   const rowData = useMemo(() => ({
     markets, expandedMarketId, scrollWidth,
     spreadCacheRef, priceFlashesRef,
-    foundInLoadedId, isApiFetched, handleToggleExpand, handleBookData,
-    handleFlowData, onLivePriceUpdate,
+    foundInLoadedId, isApiFetched, handleToggleExpand, openPanel,
     filters, handleRowHover, handleRowHoverEnd,
   }), [markets, expandedMarketId, scrollWidth,
-       foundInLoadedId, isApiFetched, handleToggleExpand, handleBookData,
-       handleFlowData, onLivePriceUpdate,
+       foundInLoadedId, isApiFetched, handleToggleExpand, openPanel,
        filters, handleRowHover, handleRowHoverEnd]);
 
   // ── Render ───────────────────────────────────────────────────
@@ -446,6 +491,8 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
           />
         )}
       </div>
+
+      {openMarketPanel}
 
       {/* Results count bar */}
       <div className="flex items-center justify-between px-4 py-1.5 bg-gray-900 border-t border-gray-800 text-xs shrink-0">
