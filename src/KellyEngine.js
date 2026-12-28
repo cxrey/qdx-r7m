@@ -513,6 +513,13 @@ export function calculateReEvalTrigger(entryPrice, estProb, daysLeft, theta = nu
 
 // ─── Portfolio Constraints ──────────────────────────────────────────
 
+/** Names the holdings without a price, largest first. */
+function unpricedNote(unpriced) {
+  const named = unpriced.slice(0, 3).map((h) => `${h.shares.toFixed(0)} shares of "${h.question.slice(0, 60)}"`).join(', ');
+  const more = unpriced.length > 3 ? ` and ${unpriced.length - 3} more` : '';
+  return `${named}${more} at $1 a share because no price is available`;
+}
+
 /**
  * Apply portfolio-level constraints to a proposed bet.
  *
@@ -529,6 +536,7 @@ export function applyPortfolioConstraints(rawDollars, market, portfolio = null, 
   const s = settings || getKellySettings();
   const constraints = [];
   let adjustedDollars = rawDollars;
+  let noBetReason = null; // set when a holding without a price rules out any bet
 
   // 1. Max position size
   const maxPosition = s.bankroll * (s.maxPositionPct / 100);
@@ -541,17 +549,25 @@ export function applyPortfolioConstraints(rawDollars, market, portfolio = null, 
     adjustedDollars = maxPosition;
   }
 
-  // 2. Max total exposure
+  // 2. Max total exposure. A share without a price counts as $1 here (the
+  // most it can be worth) and only here, never in the value or P&L shown.
   if (portfolio?.hasPortfolio && portfolio.summary) {
-    const currentExposure = portfolio.summary.totalValue || 0;
+    const pricedExposure = portfolio.summary.totalValue || 0;
+    const unpriced = [...(portfolio.summary.unpriced ?? [])].sort((a, b) => b.shares - a.shares);
+    const unpricedExposure = unpriced.reduce((sum, h) => sum + h.shares, 0);
+    const currentExposure = pricedExposure + unpricedExposure;
     const maxExposure = s.bankroll * (s.maxTotalExposure / 100);
     const remaining = Math.max(0, maxExposure - currentExposure);
     if (adjustedDollars > remaining) {
       constraints.push({
         type: 'MAX_EXPOSURE',
-        label: `Total exposure limit: $${remaining.toFixed(0)} remaining of $${maxExposure.toFixed(0)} max`,
+        label: `Total exposure limit: $${remaining.toFixed(0)} remaining of $${maxExposure.toFixed(0)} max`
+          + (unpricedExposure > 0 ? `, counting ${unpricedNote(unpriced)}` : ''),
         original: adjustedDollars,
       });
+      if (remaining === 0 && pricedExposure < maxExposure) {
+        noBetReason = `Your $${maxExposure.toFixed(0)} exposure limit is reached, counting ${unpricedNote(unpriced)}.`;
+      }
       adjustedDollars = remaining;
     }
   }
@@ -639,6 +655,7 @@ export function applyPortfolioConstraints(rawDollars, market, portfolio = null, 
     rawDollars,
     adjustedDollars: Math.max(0, adjustedDollars),
     constraints,
+    noBetReason,
     belowMinimum,
     pctOfBankroll,
     effective: !belowMinimum && adjustedDollars > 0,

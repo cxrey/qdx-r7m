@@ -132,12 +132,12 @@ Tests: `03-portfolio.test.js`
 | POR-05 | Entity names match whole words | `PortfolioEngine.js:291-305` | BROKEN | "virus" gives `us`, "Indiana" gives `india`, "metal" gives `meta`, "under" gives `un`, "Who" gives the WHO |
 | POR-06 | Markets with nothing in common are uncorrelated | `PortfolioEngine.js:291-305,460` | BROKEN | "Who will win the Indiana primary?" and "Whole Foods strike before August?" score 0.5, enough to cluster them |
 | POR-07 | A portfolio with positions has a value above zero | `PortfolioEngine.js:786-792` | BROKEN | If every position is worth $0 the dashboard says "No Positions" |
-| POR-08 | Fetches finish in the order they start | `usePortfolio.js:62-84` | BROKEN | Switch wallets while the first is loading, and the late reply puts the old wallet's positions under the new address |
-| POR-09 | No fetch is in flight when the wallet disconnects | `usePortfolio.js:54-59,62-84` | BROKEN | The late reply brings the positions back after disconnecting |
-| POR-10 | The cached positions belong to the connected wallet | `usePortfolio.js:87-94`, `PortfolioEngine.js:1221-1244` | BROKEN | The cache has no wallet address. For up to 5 minutes the old wallet's positions show while the new one loads |
-| POR-11 | A failed refresh does not change what you hold | `usePortfolio.js:68-70,78-80` | BROKEN | One HTTP 503 empties the portfolio, taking exposure from $500 to $0. The error is shown |
-| POR-12 | A partly fetched portfolio is reported | `PortfolioEngine.js:54-57`, `usePortfolio.js:68-76` | BROKEN | Only a console warning; `error` stays null and the total is too low |
-| POR-13 | Every wallet position's market is in the loaded catalog | `usePortfolio.js:188` | BROKEN | Others are dropped with no notice. A 10,000-share holding was missing from the count, the value and the P&L |
+| POR-08 | Fetches finish in the order they start | `usePortfolio.js:62-84` | TESTED BUT NOT PROVED | Fixed with POR-11. A reply for a wallet that is no longer connected is ignored |
+| POR-09 | No fetch is in flight when the wallet disconnects | `usePortfolio.js:54-59,62-84` | TESTED BUT NOT PROVED | Fixed with POR-11, the same way as POR-08 |
+| POR-10 | The cached positions belong to the connected wallet | `usePortfolio.js:87-94`, `PortfolioEngine.js:1221-1244` | TESTED BUT NOT PROVED | Fixed with POR-11. The cache stores the wallet address and is used only for that wallet |
+| POR-11 | A failed refresh does not change what you hold | `usePortfolio.js:68-70,78-80` | TESTED BUT NOT PROVED | Fixed. The last known positions stay. The sizer shows no bet and says why until a refresh succeeds |
+| POR-12 | A partly fetched portfolio is reported | `PortfolioEngine.js:54-57`, `usePortfolio.js:68-76` | TESTED BUT NOT PROVED | Fixed with POR-11. The error is shown and the sizer shows no bet until the whole portfolio loads |
+| POR-13 | Every wallet position's market is in the loaded catalog | `usePortfolio.js:188` | TESTED BUT NOT PROVED | Fixed with POR-11. The holding is kept, at its settlement value once resolved, or else at the price in the wallet reply. With no price at all it shows "price unavailable" and counts $1 a share toward the exposure limit only |
 | POR-14 | A holding is in the wallet or entered by hand, not both | `usePortfolio.js:185-189` | BROKEN | It is counted twice |
 | POR-15 | Adding a position keeps those added in another tab | `PortfolioEngine.js:1203-1208` | TESTED BUT NOT PROVED | Storage is re-read before each add |
 | POR-16 | Stored manual positions are readable when a new one is added | `PortfolioEngine.js:1195-1208` | BROKEN | Unreadable text reads as `[]`, then the add overwrites it |
@@ -413,7 +413,7 @@ Tests: `15-cross.test.js`. Each row sets what one module guarantees against what
 | X-05 | The panel passes the order book of the selected side | The book is the Yes book | `MarketDetailPanel.jsx:382`, `SpreadFrictionCard.jsx:81-88` | BROKEN | With "No" selected, "Buy Yes" shows 81c where it costs 21c. The labels are swapped; the sizer is not affected because it is told the side |
 | X-06 | `spread` is the best offer minus the best bid; the price can be a last trade outside the middle | The price is the midpoint, so price plus half the spread is the best offer | `processMarket.js:219-220`, `executionCost.js:39-42` | BROKEN | Price 30c, bid 20c, offer 60c: the estimated cost is 50c although the 60c offer is known |
 | X-07 | `spread` comes from the real bid and ask when both are known | `spread` is an estimate from the overround | `processMarket.js:219-222`, `SpreadFrictionCard.jsx:45-55` | BROKEN | A real 2c spread is shown as "~2.0c, estimated from overround" |
-| X-08 | A failed refresh returns an empty portfolio (POR-11) | `totalValue` is what you hold | `usePortfolio.js:68-70`, `KellyEngine.js:545-557` | BROKEN | With the exposure limit used up the sizer allows $0. After one HTTP 503 it allows $150 |
+| X-08 | A failed refresh returns an empty portfolio (POR-11) | `totalValue` is what you hold | `usePortfolio.js:68-70`, `KellyEngine.js:545-557` | TESTED BUT NOT PROVED | Fixed with POR-11. After the same HTTP 503 the sizer still allows $0 |
 | X-09 | Entity names match inside other words (POR-05) | A correlation above 0.5 is real | `PortfolioEngine.js:291-305`, `KellyEngine.js:603-616` | BROKEN | A $100 bet is cut to $90 because "Indiana" and "virus" share an entity with the new market |
 | X-10 | The number of loaded markets changes often | A change in that number means a new catalog | `usePortfolio.js:87-99` | BROKEN | 10 catalog additions cause 10 portfolio downloads |
 | X-11 | Validation coerces and checks fields | Processing reads the same values either way | `schemas.js:15-34,83-90`, `processMarket.js` | TESTED BUT NOT PROVED | 3,000 random markets, clock frozen |
@@ -465,8 +465,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
 | KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | Yes | Size a bet against a thin best offer | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"` |
-| X-08 | `totalValue` is what you hold | Yes | One failed portfolio refresh; the error is shown | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-08"` |
-| POR-11 | A failed refresh does not change what you hold | Yes | Same; this is the cause of X-08 | Possibly: clearing may be deliberate | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-11"` |
 | X-16 | A live price is what a holding is worth | Yes | Hold a market with a very wide book | No: the comment at `MarketDetailPanel.jsx:150-152` warns against it | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-16"` |
 | LIV-02 | The midpoint of any two-sided book is a fair price | Yes | Same; this is the cause of X-16 | No: same comment | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-02"` |
 | EXE-03 | Book and quoted price are from the same moment | Yes | Leave a market open while its price moves; ↻ fixes it | Possibly: books are loaded on request | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "EXE-03"` |
@@ -482,16 +480,11 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | X-03 | A market opened from a link gets live prices like any other | Yes | Open a market by link that is not in the catalog | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-03"` |
 | X-05 | The book is the Yes book | Yes | Select "No" in the panel | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-05"` |
 | KEL-13 | "Max Position" limits the position | Yes | Bet again on a market already held | Possibly: a comment says "any single bet", the label says "Max Position" | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-13"` |
-| POR-13 | Every wallet position's market is in the loaded catalog | Yes | Hold a market below the catalog volume floor | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-13"` |
-| POR-12 | A partly fetched portfolio is reported | Yes | A later page of positions fails | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-12"` |
 | POR-14 | A holding is in the wallet or entered by hand, not both | Yes | Enter by hand a position the wallet also holds | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-14"` |
 | X-04 | A market with `netEdgeTaker > 0` can still be traded | Yes | Any market that resolves while listed | No: the comment at `useAutoRefresh.js:88` says the opposite | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-04"` |
 | X-09 | A correlation above 0.5 is real | Yes | Hold any market with a matching letter sequence | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-09"` |
 | POR-05 | Entity names match whole words | Yes | Same; this is the cause of X-09 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-05"` |
 | POR-06 | Markets with nothing in common are uncorrelated | Yes | Same | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-06"` |
-| POR-08 | Fetches finish in the order they start | Yes | Switch wallets during a slow load | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-08"` |
-| POR-09 | No fetch is in flight when the wallet disconnects | Yes | Disconnect during a load | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-09"` |
-| POR-10 | The cached positions belong to the connected wallet | Yes | Switch wallets within 5 minutes | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-10"` |
 | POR-23 | A mistaken manual entry can be corrected | Yes | Mistype a manual position | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-23"` |
 | KEL-06 | "No edge" means no size has an edge | Yes | Thin best offer; errs towards not betting | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-06"` |
 | POR-26 | No price is finer than 0.1c | Yes | Add a market priced finer than 0.1c | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-26"` |
@@ -689,9 +682,9 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 58 |
-| BROKEN | 191 |
+| TESTED BUT NOT PROVED | 65 |
+| BROKEN | 184 |
 | COULD NOT TEST | 3 |
 | **Total** | **268** |
 
-Of the 191 BROKEN: 131 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 184 BROKEN: 124 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

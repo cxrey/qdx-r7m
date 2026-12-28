@@ -149,13 +149,17 @@ function DiversificationGauge({ concentration }) {
 
 // ── Summary Bar ──
 function SummaryBar({ summary }) {
+  const unpriced = summary.unpriced.length;
+  const nonePriced = unpriced === summary.totalPositions;
+  const excluded = unpriced > 0 ? `excludes ${unpriced} without a price` : undefined;
   return (
     <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
       <StatCard label="Total Positions" value={summary.totalPositions} />
-      <StatCard label="Total Value" value={formatValue(summary.totalValue)} />
+      <StatCard label="Total Value" value={nonePriced ? '\u2014' : formatValue(summary.totalValue)} subtitle={excluded} />
       <StatCard
         label="Total P&L"
-        value={(summary.totalPnl >= 0 ? '+' : '') + formatValue(summary.totalPnl)}
+        value={nonePriced ? '\u2014' : (summary.totalPnl >= 0 ? '+' : '') + formatValue(summary.totalPnl)}
+        subtitle={excluded}
         color={summary.totalPnl >= 0 ? '#00d4aa' : '#ff4d6a'}
       />
       <StatCard label="Win Rate" value={`${summary.winRate.toFixed(0)}%`} />
@@ -300,14 +304,20 @@ function PositionsTable({ positions, signals, sortBy, onSortChange, onExpandMark
                 </div>
                 <div className="text-gray-400">{pos.size?.toFixed(1) || '\u2014'}</div>
                 <div className="text-gray-400">{pos.entryPrice != null ? formatPrice(pos.entryPrice) : '\u2014'}</div>
-                <div className="text-gray-300">{formatPrice(pos.currentPrice)}</div>
-                <div className={pos.unrealizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}>
-                  {pos.unrealizedPnl >= 0 ? '+' : ''}{formatValue(pos.unrealizedPnl || 0)}
-                </div>
-                <div className={pnlPct >= 0 ? 'text-emerald-400' : 'text-red-400'}>
-                  {pos.entryPrice ? `${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%` : '\u2014'}
-                </div>
-                <div className="text-gray-300">{formatValue(pos.currentValue || 0)}</div>
+                {pos.priceUnavailable ? (
+                  <div className="col-span-4 text-amber-400">price unavailable</div>
+                ) : (
+                  <>
+                    <div className="text-gray-300">{formatPrice(pos.currentPrice)}</div>
+                    <div className={pos.unrealizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}>
+                      {pos.unrealizedPnl >= 0 ? '+' : ''}{formatValue(pos.unrealizedPnl || 0)}
+                    </div>
+                    <div className={pnlPct >= 0 ? 'text-emerald-400' : 'text-red-400'}>
+                      {pos.entryPrice ? `${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%` : '\u2014'}
+                    </div>
+                    <div className="text-gray-300">{formatValue(pos.currentValue || 0)}</div>
+                  </>
+                )}
                 <div className="text-gray-500 truncate text-[10px]">{pos.market?.category || '\u2014'}</div>
                 <div className="text-gray-400">{pos.market?.daysLeft ?? '\u2014'}</div>
               </div>
@@ -376,8 +386,8 @@ export default function PortfolioDashboard({ portfolio }) {
         </div>
       )}
 
-      {/* Error state when no wallet */}
-      {error && !hasPortfolio && walletAddress && (
+      {/* Refresh failed or incomplete (any positions below are the last known ones) */}
+      {error && walletAddress && (
         <div className="rounded-lg border border-amber-700/50 p-4 text-xs text-amber-300" style={{ background: 'rgba(245, 158, 11, 0.08)' }}>
           {error}
           <div className="mt-2 text-gray-400">

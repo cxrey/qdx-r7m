@@ -424,7 +424,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
 
   // Market price for selected side (null = no price: nothing is sized against it)
   const marketPrice = (side === 'YES' ? market.yesPrice : market.noPrice) ?? null;
-  const noBetReason = marketPrice == null ? 'This market has no current price.' : null;
+  const missingInput = marketPrice == null ? 'This market has no current price.' : portfolio?.noBetReason ?? null;
 
   // The slider represents the probability of the SELECTED side happening.
   // Internally, calculateKelly expects estProb = probability of YES (the event).
@@ -458,7 +458,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     [marketPrice, estProb, side, settings, feeParams, quote.cost]
   );
 
-  const betDollars = !noBetReason && kelly.valid && !kelly.noEdge
+  const betDollars = !missingInput && kelly.valid && !kelly.noEdge
     ? kelly.fractionalKelly * settings.bankroll
     : 0;
 
@@ -466,6 +466,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     () => applyPortfolioConstraints(betDollars, market, portfolio, settings, side),
     [betDollars, market, portfolio, settings, side]
   );
+  const noBetReason = missingInput ?? constrained.noBetReason;
 
   // The cost of the size actually suggested (limits can make it smaller,
   // and a smaller order fills at least as well)

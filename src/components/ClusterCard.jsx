@@ -67,7 +67,7 @@ export default function ClusterCard({ cluster }) {
               {pos.side}
             </span>
             <span className="text-gray-400 shrink-0">
-              {formatValue(pos.currentValue || 0)}
+              {pos.priceUnavailable ? 'price unavailable' : formatValue(pos.currentValue || 0)}
             </span>
           </div>
         ))}

@@ -163,7 +163,7 @@ describe('portfolio into sizing', () => {
   const settings = { bankroll: 1000, maxPositionPct: 20, maxTotalExposure: 60, correlationPenalty: true, minPracticalBet: 5 };
   const held = (id, size) => ({ token_id: `${id}-yes`, condition_id: `c-${id}`, current_size: size, avg_price: 0.5 });
 
-  broken('X-08', 'the exposure limit still applies after one failed portfolio refresh', async () => {
+  tested('X-08', 'the exposure limit still applies after one failed portfolio refresh', async () => {
     localStorage.setItem(WALLET, '0x' + 'a'.repeat(40));
     dataApiGet.mockResolvedValue({ ok: true, hasMore: false, rows: [held('Alice', 1200)] });
     const markets = [make('Alice', 0.5)];
