@@ -109,7 +109,7 @@ describe('live prices into analysis and sizing', () => {
     expect(moved).toBe(rowOf('Will Alice win?').textContent);
   });
 
-  broken('X-03', 'a market opened from a pasted link gets live prices', async () => {
+  tested('X-03', 'a market opened from a pasted link gets live prices', async () => {
     const found = make('Linked', 0.5);
     ctl.markets = [make('Alice', 0.85)];
     ctl.lookup = { isLookupActive: true, fetchedMarkets: [found], foundInLoadedId: null, lookupLoading: false, lookupError: null, runLookup: () => {}, clearLookup: () => {} };

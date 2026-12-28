@@ -62,6 +62,7 @@ export class WebSocketPriceStream {
     this._destroyed = false;
     this._paused = false;
     this._pauseDisconnectTimer = null;
+    this._extraAssets = new Set(); // subscribed beyond MAX_WS_ASSETS while on screen, see watch()
     this._subscribing = false;  // true while staggered subscription is in progress
   }
 
@@ -143,9 +144,34 @@ export class WebSocketPriceStream {
   subscribe(assetIds) {
     if (!assetIds || assetIds.length === 0) return;
 
-    // Cap total subscribed assets
-    const remaining = MAX_WS_ASSETS - this._subscribedAssets.size;
-    const newIds = assetIds.filter((id) => !this._subscribedAssets.has(id)).slice(0, Math.max(0, remaining));
+    // Cap total subscribed assets. The extra ones don't count, and stop being
+    // extra when it is their turn.
+    const remaining = MAX_WS_ASSETS - (this._subscribedAssets.size - this._extraAssets.size);
+    const kept = assetIds
+      .filter((id) => !this._subscribedAssets.has(id) || this._extraAssets.has(id))
+      .slice(0, Math.max(0, remaining));
+    kept.forEach((id) => this._extraAssets.delete(id));
+    this._addAssets(kept.filter((id) => !this._subscribedAssets.has(id)));
+  }
+
+  /**
+   * Keep the markets on screen subscribed, beyond MAX_WS_ASSETS if need be.
+   * The extra ones of the previous call are dropped once they are off screen.
+   * @returns {string[]} the dropped asset ids
+   */
+  watch(assetIds) {
+    const onScreen = new Set(assetIds);
+    const left = [...this._extraAssets].filter((id) => !onScreen.has(id));
+    left.forEach((id) => this._extraAssets.delete(id));
+    this.unsubscribe(left);
+
+    const extra = [...onScreen].filter((id) => !this._subscribedAssets.has(id));
+    extra.forEach((id) => this._extraAssets.add(id));
+    this._addAssets(extra);
+    return left;
+  }
+
+  _addAssets(newIds) {
     if (newIds.length === 0) return;
 
     newIds.forEach((id) => {
@@ -167,6 +193,7 @@ export class WebSocketPriceStream {
     if (!assetIds || assetIds.length === 0) return;
     assetIds.forEach((id) => {
       this._subscribedAssets.delete(id);
+      this._extraAssets.delete(id);
       this._pendingSubscribes.delete(id);
     });
 

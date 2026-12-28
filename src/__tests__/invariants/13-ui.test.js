@@ -67,7 +67,7 @@ describe('module 13: rows and panels belong to one market', () => {
     expect({ marketId, entryPrice }).toEqual({ marketId: 'Alice', entryPrice: 0.8 });
   });
 
-  broken('UI-02', 'the open market keeps its settings when its row moves', async () => {
+  tested('UI-02', 'the open market keeps its settings when its row moves', async () => {
     const [a, b] = [make('Alice', 0.8), make('Bob', 0.2)];
     const t = table({ markets: [a, b] });
     await settle();
@@ -98,7 +98,7 @@ describe('module 13: rows and panels belong to one market', () => {
     expect(slider().value).not.toBe('95');
   });
 
-  broken('UI-04', 'filters with the same content do not close the open market', async () => {
+  tested('UI-04', 'filters with the same content do not close the open market', async () => {
     const t = table({ markets: [make('Alice')] });
     await settle();
     fireEvent.click(rowOf('Will Alice win?').firstChild);

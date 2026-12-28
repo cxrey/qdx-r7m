@@ -1,8 +1,8 @@
-import { useState, useCallback, useRef, memo, lazy, Suspense } from 'react';
+import { useState, useCallback, useRef, useReducer, useEffect, useLayoutEffect, memo } from 'react';
+import { createPortal } from 'react-dom';
 import { usePortfolioContext } from '../contexts/PortfolioContext';
 import { usePriceFlash } from '../hooks/usePriceFlash';
 import { useExecutionStyle } from '../contexts/ExecutionContext';
-const MarketDetailPanel = lazy(() => import('./MarketDetailPanel'));
 import { RulesCell } from './ResolutionCard';
 import { VolPriceCell } from './VolumeEfficiencyCard';
 import { BaseRateCell } from './BaseRateCard';
@@ -14,16 +14,6 @@ import { formatVolume, formatPrice } from '../formatters';
 import { FEE_DISPLAY_YELLOW_PCT, FEE_DISPLAY_RED_PCT } from '../scoringConfig';
 import { marketYield, formatYield } from '../yieldUtils';
 import { STALE_PRICE } from '../utils/quotePrice';
-
-// Pre-warm: download + parse chunk during idle time so first expand is instant
-if (typeof window !== 'undefined') {
-  const preWarm = () => import('./MarketDetailPanel');
-  if ('requestIdleCallback' in window) {
-    requestIdleCallback(preWarm, { timeout: 4000 });
-  } else {
-    setTimeout(preWarm, 2000);
-  }
-}
 
 function EdgeBadge({ score, failures }) {
   let color = 'bg-red-900 text-red-300';
@@ -129,6 +119,8 @@ function FLBSideCell({ flb }) {
 }
 
 // ── Add to Portfolio Popover ──
+// Rendered in <body>: the table places its rows with a CSS transform, which
+// would make `position: fixed` relative to the row and put later rows on top.
 function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
   const [side, setSide] = useState('YES');
   const [shares, setShares] = useState('10');
@@ -152,13 +144,28 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
     onClose();
   };
 
+  // Stay next to the "+" while the table scrolls or the window changes size
+  const [, reposition] = useReducer((n) => n + 1, 0);
+  useEffect(() => {
+    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', reposition);
+    return () => {
+      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('resize', reposition);
+    };
+  }, []);
+
   const rect = anchorRef?.current?.getBoundingClientRect();
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
+  // In the lower half of the window the form opens upwards, so it always fits
+  const vertical = rect && rect.bottom > window.innerHeight / 2
+    ? { bottom: window.innerHeight - rect.top + 4 }
+    : { top: rect?.bottom + 4 };
   const fixedStyle = rect
-    ? { position: 'fixed', top: rect.bottom + 4, left: Math.min(Math.max(8, rect.right - 220), vw - 228), zIndex: 9999 }
+    ? { position: 'fixed', ...vertical, left: Math.min(Math.max(8, rect.right - 220), vw - 228), zIndex: 9999 }
     : { position: 'fixed', top: 100, right: 20, zIndex: 9999 };
 
-  return (
+  return createPortal(
     <div
       className="rounded-lg border border-gray-700 p-3 shadow-xl"
       style={{ ...fixedStyle, background: '#1a1f2e', width: 220 }}
@@ -234,7 +241,8 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -255,8 +263,27 @@ function PortfolioDot({ marketId, hasPortfolio, isMarketHeld, getHeldPosition })
   );
 }
 
+// ── Place for the open market's panel ──
+// ResultsTable renders the panel into `openPanel.node`; the row that holds the
+// market shows that node. When the market moves to another row the node moves
+// along, with everything entered in it. The browser drops the cursor from a
+// node that moves, so it is put back. `rowRect`: where the row was on screen.
+function OpenPanelSlot({ openPanel }) {
+  const slotRef = useRef(null);
+  useLayoutEffect(() => {
+    const slot = slotRef.current;
+    slot.appendChild(openPanel.node);
+    if (document.activeElement === document.body) openPanel.focused?.focus({ preventScroll: true });
+    return () => {
+      openPanel.focused = openPanel.node.contains(document.activeElement) ? document.activeElement : null;
+      openPanel.rowRect = slot.closest('.market-row').getBoundingClientRect();
+    };
+  }, [openPanel]);
+  return <div ref={slotRef} />;
+}
+
 // ── MarketRow with React.memo ──
-const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWidth, highlighted, cachedSpread, onBookData, cachedFlow, onFlowData, onLivePriceUpdate, filters, gridColumns, priceFlash }) {
+const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWidth, highlighted, cachedSpread, openPanel, cachedFlow, filters, gridColumns, priceFlash }) {
   const { hasPortfolio, isMarketHeld, getHeldPosition, addManualPosition } = usePortfolioContext();
   // The market the add form was opened for. Rows are keyed by position, so a
   // re-sort can put another market in this row while the form is open.
@@ -379,9 +406,7 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
 
       {expanded && (
         <div className="sticky left-0" style={{ width: detailWidth || '100%' }}>
-          <Suspense fallback={<div className="h-20 animate-pulse bg-gray-800/50 rounded" />}>
-            <MarketDetailPanel market={market} onBookData={onBookData} onFlowData={onFlowData} onLivePriceUpdate={onLivePriceUpdate} />
-          </Suspense>
+          <OpenPanelSlot openPanel={openPanel} />
         </div>
       )}
     </div>

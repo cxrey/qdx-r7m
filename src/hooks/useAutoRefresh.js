@@ -174,6 +174,9 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refres
     managerRef.current?.restoreLivePrices();
   }, [refresh, enabled]);
 
+  // The markets on screen, for live prices (see RefreshManager.watchMarkets)
+  const watchMarkets = useCallback((markets) => managerRef.current?.watchMarkets(markets), []);
+
   // Newest price of a downloaded chart history. It can be minutes old, so it
   // only counts for a market without a live price.
   const handleHistoryPrice = useCallback((marketId, yesPrice, noPrice) => {
@@ -191,6 +194,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refres
     removeToast,
     handleManualRefresh,
     handleHistoryPrice,
+    watchMarkets,
     pricesDirtyRef,
     pendingPriceUpdatesRef,
   };
