@@ -89,6 +89,20 @@ describe('calculateKellyAtExecution', () => {
     expect(check.cost).toBeCloseTo(quote.cost, 3);
     expect(kelly.cost).toBe(quote.cost);
   });
+
+  it('an edge of exactly 2 or 10 points gets the fraction for "2 or more" and "10 or more", at every cent', () => {
+    const wrong = [];
+    for (let ask = 1; ask < 90; ask++) for (const [edge, fraction] of [[2, 0.25], [10, 0.5]]) {
+      const est = ask + edge;
+      if (edge === 10 && Math.abs(est - 50) <= 20) continue; // never more than 1/4 there
+      const { kelly } = calculateKellyAtExecution({
+        estProb: est / 100, side: 'YES', marketPrice: ask / 100, bankroll: 1000, maxFraction: 0.5,
+        book: { bids: [], asks: [{ price: ask / 100, size: 1e6 }] },
+      });
+      if (kelly.fractionMultiplier !== fraction) wrong.push([ask, edge, kelly.fractionMultiplier]);
+    }
+    expect(wrong).toEqual([]);
+  });
 });
 
 describe('calculateScenarios at the all-in cost', () => {

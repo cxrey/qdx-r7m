@@ -1,5 +1,5 @@
 import { computeEffectiveFeeRate, computeFeePerShare } from './feeCalculator';
-import { allInCost } from './executionCost';
+import { allInCost, offersFor } from './executionCost';
 
 /**
  * KellyEngine.js — Pure JS utility for Kelly Criterion position sizing.
@@ -63,6 +63,9 @@ export function saveKellySettings(settings) {
  * @param {number} [opts.cost] - all-in cost per share (e.g. from allInCost)
  * @param {number} [opts.maxFraction] - your Kelly fraction λ (settings.defaultFraction);
  *   the robustness tier caps it further for weaker edges
+ * @param {{ fraction: number, cost: number }} [opts.fullBet] - the best full bet on the
+ *   actual offers (share of bankroll, and its all-in cost per share), which replaces
+ *   f* above: that formula holds only when every share costs the same
  * @returns {Object} Kelly analysis result
  */
 export function calculateKelly(estProb, marketPrice, side = 'YES', feeParams = null, opts = {}) {
@@ -100,7 +103,7 @@ export function calculateKelly(estProb, marketPrice, side = 'YES', feeParams = n
   const gapPp = (p - cost) * 100;
 
   // NO_EDGE_DETECTABLE check
-  if (gapPp < 0.5) {
+  if (gapPp < 0.5 && !opts.fullBet) {
     return {
       valid: true,
       noEdge: true,
@@ -123,11 +126,12 @@ export function calculateKelly(estProb, marketPrice, side = 'YES', feeParams = n
     };
   }
 
-  // Full Kelly at the all-in cost: f* = (p − c̄) / (1 − c̄)
-  const fullKelly = (p - cost) / (1 - cost);
+  // Full Kelly: the best bet on the actual offers, else f* = (p − c̄) / (1 − c̄)
+  const { fraction: fullKelly, cost: fullCost } = opts.fullBet ?? { fraction: (p - cost) / (1 - cost), cost };
 
-  // Fraction λ: your setting, capped by the robustness tier
-  const robustness = assessRobustness(gapPp, estProb);
+  // Fraction λ: your setting, capped by the robustness tier (of the full bet's edge)
+  const fullGapPp = (p - fullCost) * 100;
+  const robustness = assessRobustness(fullGapPp, estProb);
   const fractionMultiplier = Number.isFinite(opts.maxFraction) && opts.maxFraction > 0
     ? Math.min(opts.maxFraction, robustness.kellyFraction)
     : robustness.kellyFraction;
@@ -151,6 +155,8 @@ export function calculateKelly(estProb, marketPrice, side = 'YES', feeParams = n
     feeAdjustedEdge: netEdge * 100,
     takerFeeRate,
     fullKelly,
+    fullCost,
+    fullGapPp,
     feeAdjustedFullKelly: fullKelly, // kept for callers; costs are now in fullKelly
     fractionalKelly,
     fractionMultiplier,
@@ -163,30 +169,63 @@ export function calculateKelly(estProb, marketPrice, side = 'YES', feeParams = n
 }
 
 /**
- * Kelly at the price you'd actually fill at. The fill depends on the order
- * size and the size on the fill, so iterate: top-of-book cost → Kelly size →
- * cost of that size → … (converges in a few steps: cost rises with size).
+ * The bet in dollars that maximises expected log growth when shares are bought
+ * from `offers`, cheapest first (P = `p`, bet includes fees):
+ *   p·ln(bankroll − bet + shares) + (1 − p)·ln(bankroll − bet)
+ * Never more than is on offer or than the bankroll.
+ *
+ * Each offer is bought until one more share stops adding growth. At all-in
+ * cost c that is where p(1 − c)/(wealth if won) = (1 − p)c/(wealth if lost).
+ */
+function bestFullBet(p, offers, bankroll) {
+  if (!(bankroll > 0)) return 0;
+  let ifWon = bankroll;
+  let ifLost = bankroll;
+  for (const { price, fee, size } of offers) {
+    const c = price + fee;
+    if (!(c < 1)) break;
+    const shares = Math.min(size, (p * (1 - c) * ifLost - (1 - p) * c * ifWon) / (c * (1 - c)));
+    if (!(shares > 0)) break;
+    ifWon += shares * (1 - c);
+    ifLost -= shares * c;
+    if (shares < size) break;
+  }
+  return bankroll - ifLost;
+}
+
+/**
+ * Kelly on the offers you'd actually fill against: the best full bet on them
+ * (see bestFullBet), then the fraction λ of it. λ is judged on the full bet's
+ * average cost.
  *
  * @param {object} opts — calculateKelly's inputs plus allInCost's:
  *   { estProb, side, marketPrice, feeParams, bankroll, maxFraction, book, bookSide, spread }
- * @returns {{ kelly: object, quote: object }}
+ * @returns {{ kelly: object, quote: object, fullDollars: number }} kelly and quote are
+ *   priced at the suggested bet's own cost; fullDollars is the best full bet
  */
 export function calculateKellyAtExecution({
   estProb, side, marketPrice, feeParams = null, bankroll, maxFraction,
-  book = null, bookSide = 'YES', spread = null, iterations = 4,
+  book = null, bookSide = 'YES', spread = null,
 }) {
-  const quoteFor = (dollars) => allInCost({ side, dollars, price: marketPrice, spread, book, bookSide, feeParams });
-  let quote = quoteFor(1);
-  let kelly = calculateKelly(estProb, marketPrice, side, feeParams, { cost: quote.cost, maxFraction });
-  for (let i = 0; i < iterations; i++) {
-    const dollars = kelly.valid && !kelly.noEdge ? kelly.fractionalKelly * bankroll : 0;
-    if (!(dollars > 1)) break;
-    const next = quoteFor(dollars);
-    if (Math.abs(next.cost - quote.cost) < 1e-7) break;
-    quote = next;
-    kelly = calculateKelly(estProb, marketPrice, side, feeParams, { cost: quote.cost, maxFraction });
+  const order = { side, price: marketPrice, spread, book, bookSide, feeParams };
+  const kellyAt = (cost, fullBet) => calculateKelly(estProb, marketPrice, side, feeParams, { cost, maxFraction, fullBet });
+
+  const { offers } = offersFor(order);
+  const fullDollars = bestFullBet(side === 'YES' ? estProb : 1 - estProb, offers, bankroll);
+
+  // No edge on the cheapest share means no size has one
+  const first = allInCost({ ...order, dollars: 0 });
+  const cheapest = kellyAt(offers.length > 0 ? offers[0].price + offers[0].fee : first.cost);
+  if (!cheapest.valid || cheapest.noEdge) return { kelly: cheapest, quote: first, fullDollars };
+  if (!(fullDollars > 0)) {
+    const reason = first.noSellers ? 'Nobody is selling this side' : 'There is no bankroll to bet';
+    return { kelly: { ...cheapest, noEdge: true, fullKelly: 0, fractionalKelly: 0, reason }, quote: first, fullDollars };
   }
-  return { kelly, quote };
+
+  const fullBet = { fraction: fullDollars / bankroll, cost: allInCost({ ...order, dollars: fullDollars }).cost };
+  const dollars = kellyAt(fullBet.cost, fullBet).fractionalKelly * bankroll;
+  const quote = allInCost({ ...order, dollars });
+  return { kelly: kellyAt(quote.cost, fullBet), quote, fullDollars };
 }
 
 // The strongest robustness tier's fraction (half Kelly) — the most any edge
@@ -196,31 +235,38 @@ export const MAX_KELLY_FRACTION = 0.5;
 /**
  * Assess robustness of the edge and determine Kelly fraction.
  */
-function assessRobustness(gapPp, estProb) {
+function assessRobustness(rawGapPp, estProb) {
+  // 43% − 41% is 1.9999999999999962 points in floating point; it must count as 2
+  const gapPp = Math.round(rawGapPp * 1e9) / 1e9;
   // How far is our estimate from 50/50 (max uncertainty)?
   const distFromCenter = Math.abs(estProb - 0.5);
 
-  let level, kellyFraction, label;
+  // `reason`: why no more than kellyFraction is used
+  let level, kellyFraction, label, reason;
 
   if (gapPp >= 10 && distFromCenter > 0.2) {
     level = 'ROBUST';
     kellyFraction = MAX_KELLY_FRACTION;  // half-Kelly
     label = 'Robust edge - half Kelly';
+    reason = 'it is the most the app uses';
   } else if (gapPp >= 5) {
     level = 'SOLID';
     kellyFraction = 0.25; // quarter-Kelly
     label = 'Solid edge - quarter Kelly';
+    reason = gapPp >= 10 ? 'your estimate is between 30% and 70%' : 'the edge is under 10 points';
   } else if (gapPp >= 2) {
     level = 'MODERATE';
     kellyFraction = 0.25; // quarter-Kelly
     label = 'Moderate edge - quarter Kelly';
+    reason = 'the edge is small';
   } else {
     level = 'FRAGILE';
     kellyFraction = 0.125; // eighth-Kelly
     label = 'Fragile edge - eighth Kelly';
+    reason = 'the edge is very small';
   }
 
-  return { level, kellyFraction, label };
+  return { level, kellyFraction, label, reason };
 }
 
 // ─── Multi-Outcome Kelly ────────────────────────────────────────────
@@ -308,12 +354,11 @@ export function calculateMultiOutcomeKelly(outcomes, defaultFeeParams = null) {
  * @param {number} centerProb - Your center estimate
  * @param {string} side - 'YES' or 'NO'
  * @param {Object} settings - Kelly settings
- * @param {Object} feeParams - market.feeParams, passed to calculateKelly
- * @param {Object} [kellyOpts] - { cost, maxFraction }, passed to calculateKelly
- *   (the cost is the center size's; rows at other sizes would fill slightly differently)
+ * @param {Object} feeParams - market.feeParams
+ * @param {Object} [order] - { maxFraction, book, bookSide, spread }, passed to calculateKellyAtExecution
  * @returns {Array} Rows of sensitivity data
  */
-export function calculateSensitivityTable(marketPrice, centerProb, side = 'YES', settings = null, feeParams = null, kellyOpts = {}) {
+export function calculateSensitivityTable(marketPrice, centerProb, side = 'YES', settings = null, feeParams = null, order = {}) {
   const s = settings || getKellySettings();
   const rows = [];
 
@@ -327,7 +372,7 @@ export function calculateSensitivityTable(marketPrice, centerProb, side = 'YES',
   }
 
   for (const prob of steps) {
-    const kelly = calculateKelly(prob, marketPrice, side, feeParams, kellyOpts);
+    const { kelly } = calculateKellyAtExecution({ ...order, estProb: prob, side, marketPrice, feeParams, bankroll: s.bankroll });
     const dollars = kelly.valid && !kelly.noEdge
       ? Math.max(0, kelly.fractionalKelly * s.bankroll)
       : 0;
@@ -551,25 +596,24 @@ export function applyPortfolioConstraints(rawDollars, market, portfolio = null, 
 
   // 2. Max total exposure. A share without a price counts as $1 here (the
   // most it can be worth) and only here, never in the value or P&L shown.
-  if (portfolio?.hasPortfolio && portfolio.summary) {
-    const pricedExposure = portfolio.summary.totalValue || 0;
-    const unpriced = [...(portfolio.summary.unpriced ?? [])].sort((a, b) => b.shares - a.shares);
-    const unpricedExposure = unpriced.reduce((sum, h) => sum + h.shares, 0);
-    const currentExposure = pricedExposure + unpricedExposure;
-    const maxExposure = s.bankroll * (s.maxTotalExposure / 100);
-    const remaining = Math.max(0, maxExposure - currentExposure);
-    if (adjustedDollars > remaining) {
-      constraints.push({
-        type: 'MAX_EXPOSURE',
-        label: `Total exposure limit: $${remaining.toFixed(0)} remaining of $${maxExposure.toFixed(0)} max`
-          + (unpricedExposure > 0 ? `, counting ${unpricedNote(unpriced)}` : ''),
-        original: adjustedDollars,
-      });
-      if (remaining === 0 && pricedExposure < maxExposure) {
-        noBetReason = `Your $${maxExposure.toFixed(0)} exposure limit is reached, counting ${unpricedNote(unpriced)}.`;
-      }
-      adjustedDollars = remaining;
+  const summary = portfolio?.hasPortfolio ? portfolio.summary : null;
+  const pricedExposure = summary?.totalValue || 0;
+  const unpriced = [...(summary?.unpriced ?? [])].sort((a, b) => b.shares - a.shares);
+  const unpricedExposure = unpriced.reduce((sum, h) => sum + h.shares, 0);
+  const currentExposure = pricedExposure + unpricedExposure;
+  const maxExposure = s.bankroll * (s.maxTotalExposure / 100);
+  const remaining = Math.max(0, maxExposure - currentExposure);
+  if (adjustedDollars > remaining) {
+    constraints.push({
+      type: 'MAX_EXPOSURE',
+      label: `Total exposure limit: $${remaining.toFixed(0)} remaining of $${maxExposure.toFixed(0)} max`
+        + (unpricedExposure > 0 ? `, counting ${unpricedNote(unpriced)}` : ''),
+      original: adjustedDollars,
+    });
+    if (remaining === 0 && pricedExposure < maxExposure) {
+      noBetReason = `Your $${maxExposure.toFixed(0)} exposure limit is reached, counting ${unpricedNote(unpriced)}.`;
     }
+    adjustedDollars = remaining;
   }
 
   // 3. Correlation penalty

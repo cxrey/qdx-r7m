@@ -271,6 +271,20 @@ function ConstraintWarnings({ constraints }) {
   );
 }
 
+/** 0.25 → "1/4"; a fraction that isn't one over a whole number (or is 1) stays a decimal. */
+function fractionText(f) {
+  const n = 1 / f;
+  return f < 1 && Math.abs(n - Math.round(n)) < 1e-9 ? `1/${Math.round(n)}` : String(f);
+}
+
+/** Which Kelly fraction the bet uses, and why it isn't your setting. */
+function fractionNote(kelly, setting) {
+  const used = `${fractionText(kelly.fractionMultiplier)} Kelly used`;
+  return kelly.fractionMultiplier < setting
+    ? `${used} instead of your ${fractionText(setting)} because ${kelly.robustness.reason}.`
+    : `${used} (your setting).`;
+}
+
 // ── Final Sizing Output ──
 function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal }) {
   if (!kelly || kelly.noEdge) return null;
@@ -293,6 +307,7 @@ function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal
             <span className="text-sm text-gray-400">
               {pctBankroll.toFixed(1)}% of bankroll
             </span>
+            <span className="text-xs text-amber-300">{fractionNote(kelly, settings.defaultFraction)}</span>
           </div>
           <div className="text-xs text-gray-400 mb-2">
             ~{shares.toFixed(1)} shares at {(quote.cost * 100).toFixed(2)}c all-in
@@ -302,11 +317,9 @@ function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal
             {quote.bookExhausted && <span className="text-amber-400"> — larger than the visible book</span>}
           </div>
           <div className="text-[10px] text-gray-500 mb-3">
-            Full Kelly at this cost is {(kelly.fullKelly * 100).toFixed(1)}%
-            (${(kelly.fullKelly * settings.bankroll).toFixed(0)}); using {kelly.fractionMultiplier}×
-            {kelly.fractionMultiplier < settings.defaultFraction
-              ? ` (${kelly.robustness.label.toLowerCase()} — below your ${settings.defaultFraction}×)`
-              : ` (your setting)`}.
+            Full Kelly on these offers is ${(kelly.fullKelly * settings.bankroll).toFixed(0)}
+            {' '}({(kelly.fullKelly * 100).toFixed(1)}% of bankroll) at {(kelly.fullCost * 100).toFixed(2)}c all-in,
+            an edge of {kelly.fullGapPp.toFixed(1)}pp.
           </div>
           <ConstraintWarnings constraints={constrained} />
 
@@ -459,12 +472,13 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
 
   const sensitivity = useMemo(
     () => calculateSensitivityTable(marketPrice, estProb, side, settings, feeParams,
-      { cost: quote.cost, maxFraction: settings.defaultFraction }),
-    [marketPrice, estProb, side, settings, feeParams, quote.cost]
+      { maxFraction: settings.defaultFraction, book: bookData, bookSide, spread }),
+    [marketPrice, estProb, side, settings, feeParams, bookData, bookSide, spread]
   );
 
   const noSellers = quote.noSellers ? `Nobody is selling ${side === 'YES' ? 'Yes' : 'No'} shares: the order book has no offers.` : null;
-  const blocked = missingInput ?? noSellers;
+  const noBankroll = settings.bankroll > 0 ? null : 'Your bankroll is $0. Set it under Settings.';
+  const blocked = missingInput ?? noSellers ?? noBankroll;
 
   const betDollars = !blocked && kelly.valid && !kelly.noEdge
     ? kelly.fractionalKelly * settings.bankroll
@@ -551,6 +565,9 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
               <span className="text-[10px] text-gray-500">
                 ~${constrained.adjustedDollars.toFixed(0)} suggested
               </span>
+            )}
+            {!noBetReason && kelly.valid && !kelly.noEdge && constrained.adjustedDollars > 0 && (
+              <span className="text-[10px] text-gray-500">{fractionNote(kelly, settings.defaultFraction)}</span>
             )}
           </div>
           <span className="text-gray-600 text-xs">expand</span>

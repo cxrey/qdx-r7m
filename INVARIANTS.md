@@ -45,7 +45,7 @@ hold. A BROKEN test is inverted so that `npm test` stays green, and it turns red
 the behaviour is later fixed. To watch a broken invariant fail for real, by ID:
 
 ```bash
-SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"
+SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-13"
 ```
 
 ## Phase 2: findings by module
@@ -60,8 +60,8 @@ Tests: `01-kelly.test.js`, `01-kellyUi.test.js`
 | KEL-02 | A NO bet at P(YES)=x sizes like a YES bet at 1−x | `KellyEngine.js:75` | PROVED | Enumerated 197 slider values × 999 ticks |
 | KEL-03 | Estimate and price are numbers | `KellyEngine.js:70` | BROKEN | `NaN < 0` is false, so NaN passes validation and returns `valid: true` |
 | KEL-04 | `side` is exactly `YES` or `NO` | `KellyEngine.js:75` | BROKEN | Any other value, such as `yes`, is sized as NO |
-| KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | `KellyEngine.js:165-190` | BROKEN | With a thin top level the loop oscillates. It returns $677 sized at 66c; that order fills at 73c, where the same rule gives $89 |
-| KEL-06 | "No edge" means no size has an edge | `KellyEngine.js:181-183` | BROKEN | The loop tries the full size, finds no edge and stops, though the first $50 has a 20-point edge |
+| KEL-05 | The full bet maximises expected log growth on the actual offers, fees included. The suggested bet is that times the Kelly fraction, and never exceeds the shares on offer, the bankroll or the exposure limit | `KellyEngine.js:169-235`, `executionCost.js:13-85` | TESTED BUT NOT PROVED | Fixed. The full bet matches an independent brute-force search on 3,000 random books, to within a cent or a millionth of the bankroll, whichever is larger. The reduced bet was checked separately on 3,000 more. The thin-book example now gives a $376 full bet and suggests $94 (it was $677). This replaces the original assertion: see the note below the table |
+| KEL-06 | "No edge" means no size has an edge | `KellyEngine.js:216-219` | TESTED BUT NOT PROVED | Fixed with KEL-05. Only the cheapest offer decides whether there is an edge |
 | KEL-07 | The sensitivity table contains your own estimate | `KellyEngine.js:324` | BROKEN | Missing for estimates of 2% or less and 98% or more, all reachable on the slider |
 | KEL-08 | Later milestones fall on later dates | `KellyEngine.js:463-474` | BROKEN | With 100 days left, "75% of time elapsed" shows ~25 days from now and "90%" shows ~10. They should be 75 and 90 |
 | KEL-09 | Defaults match `engineConfig.js` | `KellyEngine.js:23-30`, `engineConfig.js:101-103` | TESTED BUT NOT PROVED | Equal today, but the values are duplicated, not imported |
@@ -91,6 +91,15 @@ Tests: `01-kelly.test.js`, `01-kellyUi.test.js`
 | KEL-33 | The journal tab renders whatever is stored | `CalibrationTracker.jsx:338-343` | BROKEN | A stored `{}` throws during render |
 | KEL-34 | A re-evaluated probability is in 0–100% | `CalibrationTracker.jsx:203-208` | BROKEN | 500 is stored as 5.0; `min` and `max` do not apply to typed values |
 | KEL-35 | A settled Gamma market has `closed: true` and prices of 0/1 or 0.5/0.5 | `KellyEngine.js:943-958` | COULD NOT TEST | Needs the live Gamma API, which is production data |
+
+**KEL-05's assertion was replaced (approved by the owner).** The original test required the
+suggested bet to equal the average-cost formula, (estimate − average cost) ÷ (1 − average cost) ×
+fraction, at that bet's own cost. That formula is right only when every share costs the same. With
+several prices on offer it treats an extra share as costing the average, when it really costs the
+dearest price reached. On the test's own book (25 shares at 40c, then 100,000 at 74c, estimate 75%,
+$10,000) only a $281 bet satisfied it, while a quarter of the best full bet of $376 is $94. The
+replacement compares the full bet with a brute-force search that shares no code with the app, and
+checks the fraction and the limits separately. The fraction is judged on the full bet's average cost.
 
 ### Module 2: fees, execution cost, yield
 
@@ -464,7 +473,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
-| KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | Yes | Size a bet against a thin best offer | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"` |
 | X-06 | The price is the midpoint, so price plus half the spread is the best offer | Yes | Until the order book loads, or if it fails to | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-06"` |
 | LIV-15 | No market resolves during a full refresh | Yes | A market resolves during a full refresh | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-15"` |
 | LIV-07 | Every loaded market has a live price | Yes | More than 5,000 markets loaded | Yes for the cap, no for showing "Live" | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-07"` |
@@ -481,7 +489,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | POR-05 | Entity names match whole words | Yes | Same; this is the cause of X-09 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-05"` |
 | POR-06 | Markets with nothing in common are uncorrelated | Yes | Same | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-06"` |
 | POR-23 | A mistaken manual entry can be corrected | Yes | Mistype a manual position | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-23"` |
-| KEL-06 | "No edge" means no size has an edge | Yes | Thin best offer; errs towards not betting | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-06"` |
 | POR-26 | No price is finer than 0.1c | Yes | Add a market priced finer than 0.1c | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-26"` |
 | CAC-04 | The spread in the table is recent | Yes | Scroll back to a market later | Yes: `batchFetchUtils.js:31-32` | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "CAC-04"` |
 | KEL-29 | All open sizers share saved settings | Yes | Change settings in a second browser tab | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-29"` |
@@ -671,14 +678,14 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 ## Totals
 
 - Modules checked: 14 of 14
-- Tests: 265 in 16 files
+- Tests: 266 in 16 files (KEL-05 has two)
 
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 71 |
-| BROKEN | 178 |
+| TESTED BUT NOT PROVED | 73 |
+| BROKEN | 176 |
 | COULD NOT TEST | 3 |
 | **Total** | **268** |
 
-Of the 178 BROKEN: 118 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 176 BROKEN: 116 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
