@@ -89,12 +89,23 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
     return fetchTimeframeHistory(tokenId, timeframe);
   }, [tokenId, timeframe]);
 
+  // Push the newest price of a newly downloaded history up to the parent
+  // (updates the table row). A cached one can be older than the live price.
+  const priceOnSuccess = useCallback((data, { cached }) => {
+    if (cached || !onLivePriceUpdate || !data?.history?.length) return;
+    const lastPrice = data.history[data.history.length - 1].p;
+    if (lastPrice == null) return;
+    const yesPrice = side === 'yes' ? lastPrice : 1 - lastPrice;
+    onLivePriceUpdate(market.id, yesPrice, 1 - yesPrice);
+  }, [side, market.id, onLivePriceUpdate]);
+
   const {
     data: priceData, loading: priceLoading, error: priceError, refetch: loadPriceHistory,
   } = useFetchWithCache({
     cacheKey: tokenId ? priceCacheKey(tokenId, timeframe) : null,
     cacheTtl: PRICE_CACHE_TTL,
     fetcher: priceFetcher,
+    onSuccess: priceOnSuccess,
     clobProtected: false,
   });
 
@@ -121,16 +132,6 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
     loadPriceHistory();
     loadOrderBook();
   }, [loadPriceHistory, loadOrderBook]);
-
-  // Push live prices from CLOB price history up to parent (updates table row)
-  useEffect(() => {
-    if (!onLivePriceUpdate || !priceData?.history?.length) return;
-    const lastPrice = priceData.history[priceData.history.length - 1].p;
-    if (lastPrice == null) return;
-    const yesPrice = side === 'yes' ? lastPrice : 1 - lastPrice;
-    const noPrice = 1 - yesPrice;
-    onLivePriceUpdate(market.id, yesPrice, noPrice);
-  }, [priceData, side, market.id, onLivePriceUpdate]);
 
   // ThetaCard measures the history against the YES theta, so it always gets
   // YES prices (with No selected, the NO history's complement)

@@ -378,7 +378,7 @@ The table's rows are keyed by position, not by market (`react-window`), so a row
 | UI-04 | A new filters object means the filters changed | `ResultsTable.jsx:183-187`, `DualRangeSlider.jsx:164-173` | BROKEN | Clicking into a filter box and out again closes the open market |
 | UI-05 | A price flash stays with its market | `usePriceFlash.js:25-48` | BROKEN | After a re-sort, the market now in that row flashes |
 | UI-06 | A row is redrawn when anything it shows changes | `MarketRow.jsx:383-413` | BROKEN | Changes to spread, fee, end date (yield), link or edge after fees alone are ignored, so the old value stays |
-| UI-07 | The last point of the price history is the newest price | `MarketDetailPanel.jsx:125-133,149-161` | BROKEN | The history can be up to 60 seconds old. Opening a market again puts its old price (50c) back over the live one (70c), in the table and everything calculated from it |
+| UI-07 | The last point of the price history is the newest price | `MarketDetailPanel.jsx:125-133,149-161` | TESTED BUT NOT PROVED | Fixed. Only a newly downloaded history can update the live price, never one from the 60-second cache. The live 70c stays |
 | UI-08 | The panel shows live prices | `MarketDetailPanel.jsx:153-161` | BROKEN | Once the history has loaded, the panel's "Share Price", yields and header stay at its last point while the table and the sizer move on |
 | UI-09 | No card ever fails | `App.jsx:424-434` | BROKEN | One error boundary covers the whole table, so a fault in one card replaces every market with an error message |
 | UI-10 | Odd data from the API does not crash the panel | `MarketDetailPanel.jsx`, all cards | TESTED BUT NOT PROVED | 1,000 random markets with missing or strange fields |
@@ -465,7 +465,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
 | KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | Yes | Size a bet against a thin best offer | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"` |
-| UI-07 | The last point of the price history is the newest price | Yes | Reopen a market within 60 seconds | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-07"` |
 | UI-01 | The "Add to Portfolio" form stays with the market it was opened for | Yes | The table re-sorts while the "Add" form is open | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-01"` |
 | X-08 | `totalValue` is what you hold | Yes | One failed portfolio refresh; the error is shown | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-08"` |
 | POR-11 | A failed refresh does not change what you hold | Yes | Same; this is the cause of X-08 | Possibly: clearing may be deliberate | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-11"` |
@@ -691,9 +690,9 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 56 |
-| BROKEN | 193 |
+| TESTED BUT NOT PROVED | 57 |
+| BROKEN | 192 |
 | COULD NOT TEST | 3 |
 | **Total** | **268** |
 
-Of the 193 BROKEN: 133 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 192 BROKEN: 132 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

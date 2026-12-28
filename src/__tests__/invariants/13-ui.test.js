@@ -139,7 +139,7 @@ describe('module 13: rows and panels belong to one market', () => {
 describe('module 13: the market panel', () => {
   const panel = (market, props = {}) => render(h(PortfolioProvider, { value: context(), details: null }, h(MarketDetailPanel, { market, ...props })));
 
-  broken('UI-07', 'opening a market never replaces a newer price with an older one', async () => {
+  tested('UI-07', 'opening a market never replaces a newer price with an older one', async () => {
     const push = vi.fn(); const id = `Hist${history}`;
     fetchPriceHistory.mockResolvedValue({ history: [{ t: 1, p: 0.5 }] });
     const first = panel(make(id, 0.5), { onLivePriceUpdate: push });

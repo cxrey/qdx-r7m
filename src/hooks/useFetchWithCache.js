@@ -29,7 +29,8 @@ export { cacheGet, cacheSet };
  * @param {string}   opts.cacheKey   — cache lookup key (null to skip caching)
  * @param {number}   opts.cacheTtl   — TTL in ms (default 60000)
  * @param {function} opts.fetcher    — async () => data. Throw to signal error.
- * @param {function} [opts.onSuccess] — (data) => void, called after fetch succeeds
+ * @param {function} [opts.onSuccess] — (data, { cached }) => void, called after fetch succeeds;
+ *   `cached` is true when the data came from the cache rather than a new download
  * @param {boolean}  [opts.clobProtected] — CLOB requests (default true): skipped while the CLOB
  *   rate-limit breaker is open, and a 429/403 opens it. Pass false for other APIs (e.g. the
  *   Data API's price history), whose rate limits shouldn't pause CLOB requests.
@@ -72,7 +73,7 @@ export function useFetchWithCache({
         setEntry({ key, data: cached });
         setError(null);
         setLoading(false); // supersedes any request still in flight
-        onSuccess?.(cached);
+        onSuccess?.(cached, { cached: true });
         return;
       }
     }
@@ -92,7 +93,7 @@ export function useFetchWithCache({
       if (result && key) cacheSet(key, result, cacheTtl);
       if (!isLatest()) return;
       setEntry({ key, data: result });
-      onSuccess?.(result);
+      onSuccess?.(result, { cached: false });
     } catch (err) {
       // An outdated request's rate limit is still real: record it either way
       const clobLimited = clobProtected && handleClobError(err);
