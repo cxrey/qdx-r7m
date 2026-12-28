@@ -263,7 +263,7 @@ export function processMarket(market) {
     analyzeResolution({ ...market, yesPrice, endDate: rawEndDate, end_date: rawEndDate, created_at: rawCreatedAt }));
 
   const flb = runEngine('flb', fail, market.id, () =>
-    analyzeFLB({ yesPrice, noPrice, spread, resolutionAnalysis, feeParams }));
+    analyzeFLB({ yesPrice, noPrice, spread, feeParams }));
 
   const theta = runEngine('theta', fail, market.id, () =>
     analyzeTheta({ yesPrice, noPrice, daysLeft, question, description, resolutionAnalysis }));

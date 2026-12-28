@@ -45,7 +45,7 @@ export function getAdjustedProbability(price, amplifier = 1.0) {
 
 export function analyzeFLB(market) {
   // feeParams: from resolveFeeParams (processMarket); absent → treated as fee-free
-  const { yesPrice, noPrice, spread, resolutionAnalysis, feeParams } = market;
+  const { yesPrice, noPrice, spread, feeParams } = market;
 
   if (yesPrice == null || noPrice == null) {
     return {
@@ -70,15 +70,10 @@ export function analyzeFLB(market) {
     };
   }
 
-  // Amplify FLB correction for multi-condition markets
-  let amplifier = 1.0;
-  const multiChar = resolutionAnalysis?.characteristics?.find((c) => c.type === 'MULTI_CONDITION');
-  if (multiChar && multiChar.conditionCount >= 2) {
-    amplifier = 1.0 + (multiChar.conditionCount - 1) * 0.3;
-  }
-
-  const adjustedYesProb = getAdjustedProbability(yesPrice, amplifier);
-  const adjustedNoProb = getAdjustedProbability(noPrice, amplifier);
+  // The number of conditions detected in the rules is deliberately not used:
+  // it is a label, and must not move the sizer's default estimate or bet.
+  const adjustedYesProb = getAdjustedProbability(yesPrice);
+  const adjustedNoProb = getAdjustedProbability(noPrice);
 
   // Edge = adjusted probability - market price
   // Positive edge means market is underpricing this outcome

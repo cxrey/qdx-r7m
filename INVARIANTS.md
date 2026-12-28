@@ -162,9 +162,9 @@ Tests: `04-market.test.js`
 |---|---|---|---|---|
 | PRO-01 | YES and NO corrections mirror each other | `FLBEngine.js:17-44` | PROVED | Enumerated 999 ticks × 1 to 40 conditions |
 | PRO-02 | A higher price never gets a lower adjusted probability | `FLBEngine.js:17-44` | PROVED | Enumerated 999 ticks, for single-condition markets |
-| PRO-03 | Each "and" in the rules is a separate condition | `ResolutionAnalyzer.js:77-81,129-147` | BROKEN | A one-condition market whose text uses "and" four times is given 4 conditions |
-| PRO-04 | The sizer's starting estimate reflects the market, not its wording | `FLBEngine.js:73-81`, `KellyCalculator.jsx:384-393` | BROKEN | The condition count multiplies the bias correction, which is the sizer's default estimate. One added sentence with five "and"s took the default bet from $58 to $143 on a $1,000 bankroll |
-| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | `FLBEngine.js:4-11,108` | BROKEN | The curve peaks at 2.8 points, so only markets with an inflated condition count reach it |
+| PRO-03 | Each "and" in the rules is a separate condition | `ResolutionAnalyzer.js:77-81,129-147` | TESTED BUT NOT PROVED | Fixed. "And" counts only in sentences that state a requirement ("must", "requires", "only if" and similar). "Both", "as well as" and similar phrases still count as 3 conditions. The count is a label and feeds no estimate (PRO-04) |
+| PRO-04 | The sizer's starting estimate reflects the market, not its wording | `FLBEngine.js:73-81`, `KellyCalculator.jsx:384-393` | TESTED BUT NOT PROVED | Fixed. The number of conditions no longer changes the bias correction, so it cannot move the default estimate, side or bet. The example bet stays at $58 |
+| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | `FLBEngine.js:4-11,108` | BROKEN | The curve peaks at 2.8 points. Before PRO-04 was fixed, markets with an inflated condition count reached it; now no market does, so the "FLB Opportunities Only" filter shows nothing |
 | PRO-06 | Odd or missing fields do not crash processing, and prices are finite or null | `processMarket.js:166-366` | TESTED BUT NOT PROVED | 3,000 markets with random damage |
 | PRO-07 | Volume is a readable number | `processMarket.js:207-208` | BROKEN | `n/a` becomes NaN. Every other number uses `safeNum` |
 | PRO-08 | Prices are between 0 and 1 | `processMarket.js:189-190` | BROKEN | 55 and 45 are accepted as prices |
@@ -465,8 +465,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
 | KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | Yes | Size a bet against a thin best offer | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"` |
-| PRO-04 | The sizer's starting estimate reflects the market, not its wording | Yes | Any market whose rules use "and" often | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-04"` |
-| PRO-03 | Each "and" in the rules is a separate condition | Yes | Same; this is the cause of PRO-04 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-03"` |
 | LIV-10 | A dead connection is noticed within 20 s | Yes | The connection dies without closing, for example on a network change | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-10"` |
 | UI-07 | The last point of the price history is the newest price | Yes | Reopen a market within 60 seconds | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-07"` |
 | UI-01 | The "Add to Portfolio" form stays with the market it was opened for | Yes | The table re-sorts while the "Add" form is open | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-01"` |
@@ -640,7 +638,7 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | PRO-20 | Volumes are whole dollars | Yes | Volume between two bands | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-20"` |
 | PRO-22 | The edge score is between 0 and 100 | Yes | A thin favourite with no end date | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-22"` |
 | PRO-23 | An unchanged base rate means an unchanged gap | Yes | A price moves, then base rates arrive again | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-23"` |
-| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | Yes | Every one-condition market | Possibly: a strict threshold | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-05"` |
+| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | Yes | Every market | Possibly: a strict threshold | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-05"` |
 | POR-22 | The table's row order matches the order of `positionSignals` | Yes | Sort the portfolio table | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-22"` |
 | POR-07 | A portfolio with positions has a value above zero | Yes | Every position is worth $0 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-07"` |
 | SPR-04 | A base rate edge is shown on the side it favours | Yes | A base-rate gap under 3c | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "SPR-04"` |
@@ -694,9 +692,9 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 53 |
-| BROKEN | 196 |
+| TESTED BUT NOT PROVED | 55 |
+| BROKEN | 194 |
 | COULD NOT TEST | 3 |
 | **Total** | **268** |
 
-Of the 196 BROKEN: 136 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 194 BROKEN: 134 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
