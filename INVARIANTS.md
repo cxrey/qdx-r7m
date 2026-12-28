@@ -292,7 +292,7 @@ Tests: `09-tradeFlow.test.js`
 | FLO-07 | The panel is never reused for another market | `TradeFlowPanel.jsx:76,154,175-179` | BROKEN | Market A's late reply is displayed under market B |
 | FLO-08 | `size` is in dollars | `TradeFlowPanel.jsx:102-105` | BROKEN | It is in shares, so a $10 trade of 1,000 shares passes the $1,000 filter and costs an extra request |
 | FLO-09 | 100 leaderboard traders are loaded | `TradeFlowEngine.js:88`, `TradeFlowPanel.jsx:399` | BROKEN | 50 are, but the text says "No top-100 leaderboard traders" |
-| FLO-10 | Saved wallet histories stay small | `TradeFlowEngine.js:111-135` | BROKEN | They expire after 24 hours but are never deleted. At about 74 KB each (simulated rows), some 67 traders fill the browser's 5 MB, after which positions and the bet journal can no longer be saved |
+| FLO-10 | Saved wallet histories stay small | `TradeFlowEngine.js:111-135` | TESTED BUT NOT PROVED | Fixed. Histories over 24 hours old are deleted when the app starts and before each save, and at most the 20 newest are kept: about 1.5 MB of the 5 MB. They are only a cache: deleted ones downloaded again from Polymarket came back identical. No other saved data is touched |
 | FLO-11 | The flow cache holds 500 markets for 5 minutes, least recently used out first | `TradeFlowEngine.js:718-762` | TESTED BUT NOT PROVED | One run at the limit |
 | FLO-12 | A failed request is not mistaken for "no trades" | `TradeFlowEngine.js:40-58` | TESTED BUT NOT PROVED | HTTP 500 compared with an empty list |
 
@@ -522,7 +522,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
-| FLO-10 | Saved wallet histories stay small | Yes | Open trade flow for many markets over time | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "FLO-10"` |
 | KEL-31 | A failed journal write is reported | Yes | Record a bet once storage is full | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-31"` |
 | POR-18 | Storage has room for another position | Yes | Add a position once storage is full | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-18"` |
 | KEL-17 | An open entry stays until resolved or deleted | Yes | Record a 201st bet | Yes for the cap; there is no notice | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-17"` |
@@ -677,9 +676,9 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 70 |
-| BROKEN | 179 |
+| TESTED BUT NOT PROVED | 71 |
+| BROKEN | 178 |
 | COULD NOT TEST | 3 |
 | **Total** | **268** |
 
-Of the 179 BROKEN: 119 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 178 BROKEN: 118 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

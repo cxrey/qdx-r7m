@@ -16,7 +16,7 @@ import { ALL_CATEGORIES } from './processMarket';
 import { analyzeFLB } from './FLBEngine';
 import { mergePendingPrice } from './utils/pendingPrices';
 import { buildIndexMap, diffPriceSnapshot, shouldRefilter, staleMarkChanged } from './utils/priceSnapshot';
-import { fetchLeaderboard, buildLeaderboardIndex } from './TradeFlowEngine';
+import { fetchLeaderboard, buildLeaderboardIndex, pruneWalletHistories } from './TradeFlowEngine';
 import { filterAndSort } from './utils/filterAndSort';
 import { produce } from 'immer';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -79,8 +79,10 @@ function App() {
     pricesDirtyRef.current = true;
   }, [pendingPriceUpdatesRef, pricesDirtyRef]);
 
-  // Fetch leaderboard on app load (once)
+  // Free the storage taken by old trader histories, and fetch the leaderboard,
+  // on app load (once)
   useEffect(() => {
+    pruneWalletHistories();
     fetchLeaderboard().then((data) => {
       if (data) {
         buildLeaderboardIndex(data);

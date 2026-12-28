@@ -130,7 +130,7 @@ describe('module 9: the panel', () => {
 });
 
 describe('module 9: storage and caches', () => {
-  broken('FLO-10', 'saved wallet histories never use up the space that positions and the journal need', async () => {
+  tested('FLO-10', 'saved wallet histories never use up the space that positions and the journal need', async () => {
     const activity = Array.from({ length: 100 }, (_, i) => ({
       ...row(i), title: 'Will Bitcoin close above $100,000 on December 31, 2026?', slug: 'will-bitcoin-close-above-100000-on-december-31-2026',
       event_slug: 'bitcoin-price-on-december-31-2026', condition_id: `0x${'a'.repeat(64)}`, token_id: '7'.repeat(77), transaction_hash: `0x${'b'.repeat(64)}`,
