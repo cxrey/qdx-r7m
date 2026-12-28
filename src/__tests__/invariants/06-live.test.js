@@ -157,7 +157,7 @@ describe('module 6: coverage and connection', () => {
     expect(get('m').closed).toBe(true);
   });
 
-  broken('LIV-10', 'a connection that stops answering PING is closed and replaced', () => {
+  tested('LIV-10', 'a connection that stops answering PING is closed and replaced', () => {
     vi.useFakeTimers();
     const { statuses } = openStream();
     vi.advanceTimersByTime(5 * 60_000); // five minutes, no PONG

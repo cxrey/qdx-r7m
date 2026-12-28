@@ -230,7 +230,7 @@ Tests: `06-live.test.js`
 | LIV-07 | Every loaded market has a live price | `WebSocketPriceStream.js:31,143-146` | BROKEN | Subscriptions stop at 10,000 tokens (5,000 markets) while the header says "Live". The rest, held markets included, wait for the 10-minute refresh |
 | LIV-08 | Nothing important arrives while the tab is hidden | `WebSocketPriceStream.js:178-200,280` | BROKEN | Messages are dropped. If the tab returns within 5 minutes, nothing asks for the missed prices |
 | LIV-09 | Markets do not resolve while the tab is hidden | `WebSocketPriceStream.js:280,300-302` | BROKEN | The settlement message is dropped and the market still looks open |
-| LIV-10 | A dead connection is noticed within 20 s | `WebSocketPriceStream.js:25-26,359-375` | BROKEN | The ping interval and the reply timeout are both 10 s. Each ping cancels the timeout just before it fires, so it never does. Also confirmed in real Chromium: 65 s, 6 unanswered pings, no close |
+| LIV-10 | A dead connection is noticed within 20 s | `WebSocketPriceStream.js:25-26,359-375` | TESTED BUT NOT PROVED | Fixed. The timeout now runs from the first unanswered ping, and the app no longer waits for a dead server to confirm the close (Chromium waits another 60 s for that). Confirmed in real Chromium: reported at 20 s, reconnected at 21 s |
 | LIV-11 | A connection that opens is a working one | `WebSocketPriceStream.js:80-82,388-406` | BROKEN | Opening resets the attempt count. A server that accepts and drops 100 times never triggers the polling fallback |
 | LIV-12 | Repeated failures to connect lead to polling | `WebSocketPriceStream.js:388-394` | TESTED BUT NOT PROVED | Error status after 10 retries |
 | LIV-13 | Subscriptions are not changed while they are being sent | `WebSocketPriceStream.js:163-175,227-259` | BROKEN | A market removed mid-send is subscribed again afterwards |
@@ -465,7 +465,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
 | KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | Yes | Size a bet against a thin best offer | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"` |
-| LIV-10 | A dead connection is noticed within 20 s | Yes | The connection dies without closing, for example on a network change | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-10"` |
 | UI-07 | The last point of the price history is the newest price | Yes | Reopen a market within 60 seconds | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-07"` |
 | UI-01 | The "Add to Portfolio" form stays with the market it was opened for | Yes | The table re-sorts while the "Add" form is open | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-01"` |
 | X-08 | `totalValue` is what you hold | Yes | One failed portfolio refresh; the error is shown | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-08"` |
@@ -692,9 +691,9 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 55 |
-| BROKEN | 194 |
+| TESTED BUT NOT PROVED | 56 |
+| BROKEN | 193 |
 | COULD NOT TEST | 3 |
 | **Total** | **268** |
 
-Of the 194 BROKEN: 134 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 193 BROKEN: 133 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

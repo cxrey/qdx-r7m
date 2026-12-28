@@ -364,11 +364,20 @@ export class WebSocketPriceStream {
           this._ws.send('PING');
         } catch { /* ignore */ }
 
-        // Set pong timeout — clear any existing first
-        if (this._pongTimer) clearTimeout(this._pongTimer);
+        // Time the first unanswered PING. A later PING must not restart the
+        // timer: the interval is as long as the timeout, so it would never fire.
+        if (this._pongTimer) return;
         this._pongTimer = setTimeout(() => {
           console.warn('[WS] Pong timeout — reconnecting');
-          if (this._ws) this._ws.close();
+          const ws = this._ws;
+          if (!ws) return;
+          // A dead peer never answers the closing handshake, and Chromium waits
+          // 60s for it before firing onclose. Handle the close now instead.
+          const handleClose = ws.onclose;
+          ws.onclose = null;
+          ws.onmessage = null;
+          ws.close();
+          handleClose?.({ code: 1006, reason: 'no PONG' });
         }, PONG_TIMEOUT);
       }
     }, PING_INTERVAL);
