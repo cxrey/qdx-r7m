@@ -21,6 +21,7 @@ import TradeFlowPanel from './TradeFlowPanel';
 import { formatVolume } from '../formatters';
 import { computeRoundTripCostPP, computeFeePP } from '../feeCalculator';
 import { usePortfolioDetails } from '../contexts/PortfolioContext';
+import { STALE_PRICE } from '../utils/quotePrice';
 
 // Code-split heavy components
 const KellyCalculator = lazy(() => import('./KellyCalculator'));
@@ -183,6 +184,7 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
               <span>Closes: <span className="text-gray-300">{market.endDate}</span></span>
               <span>Yes: <span style={{ color: CYAN }}>{displayYesPrice != null ? `${(displayYesPrice * 100).toFixed(1)}¢` : '—'}</span></span>
               <span>No: <span style={{ color: PINK }}>{displayNoPrice != null ? `${(displayNoPrice * 100).toFixed(1)}¢` : '—'}</span></span>
+              {market.priceStale && <span className="text-amber-400" title={STALE_PRICE}>price out of date</span>}
               <span>Volume: <span className="text-gray-300">{formatVolume(market.volume)}</span></span>
               <span>Time left: <span className="text-gray-300">{formatTimeRemaining(market.daysLeft)}</span></span>
             </div>

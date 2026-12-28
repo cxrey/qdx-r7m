@@ -15,7 +15,7 @@ import { useExecutionStyle } from './contexts/ExecutionContext';
 import { ALL_CATEGORIES } from './processMarket';
 import { analyzeFLB } from './FLBEngine';
 import { mergePendingPrice } from './utils/pendingPrices';
-import { buildIndexMap, diffPriceSnapshot, shouldRefilter } from './utils/priceSnapshot';
+import { buildIndexMap, diffPriceSnapshot, shouldRefilter, staleMarkChanged } from './utils/priceSnapshot';
 import { fetchLeaderboard, buildLeaderboardIndex } from './TradeFlowEngine';
 import { filterAndSort } from './utils/filterAndSort';
 import { produce } from 'immer';
@@ -177,6 +177,10 @@ function App() {
                 const m = draft[idx];
                 const newYes = update.yesPrice ?? m.yesPrice;
                 const newNo = update.noPrice ?? m.noPrice;
+                if (staleMarkChanged(m, update)) {
+                  m.priceStale = update.priceStale;
+                  changed = true;
+                }
                 if (newYes === m.yesPrice && newNo === m.noPrice) continue;
                 changed = true;
                 m.yesPrice = newYes;

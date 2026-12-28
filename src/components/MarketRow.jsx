@@ -13,6 +13,7 @@ import { ROW_HEIGHT, CYAN, PINK, AMBER } from '../uiConfig';
 import { formatVolume, formatPrice } from '../formatters';
 import { FEE_DISPLAY_YELLOW_PCT, FEE_DISPLAY_RED_PCT } from '../scoringConfig';
 import { marketYield, formatYield } from '../yieldUtils';
+import { STALE_PRICE } from '../utils/quotePrice';
 
 // Pre-warm: download + parse chunk during idle time so first expand is instant
 if (typeof window !== 'undefined') {
@@ -330,6 +331,7 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
           className={market.yesPrice != null && market.yesPrice > 0.5 ? 'text-[#00d4aa]' : 'text-gray-400'}
         >
           {formatPrice(market.yesPrice)}
+          {market.priceStale && <span className="ml-1 text-[9px] text-amber-400" title={STALE_PRICE}>old</span>}
         </div>
         <div
           ref={noPriceCellRef}
@@ -400,6 +402,7 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
   return (
     prev.yesPrice === next.yesPrice &&
     prev.noPrice === next.noPrice &&
+    prev.priceStale === next.priceStale &&
     prev.edgeScore === next.edgeScore &&
     prev.volume === next.volume &&
     prev.volume24hr === next.volume24hr &&

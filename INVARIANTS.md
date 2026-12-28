@@ -221,8 +221,8 @@ Tests: `06-live.test.js`
 
 | ID | Invariant relied on | Where | Label | Result |
 |---|---|---|---|---|
-| LIV-01 | A live price lies between bid and ask, and YES + NO = 1 | `WebSocketPriceStream.js:334-345`, `RefreshManager.js:584-609` | PROVED | Enumerated all 499,500 pairs bid ≤ ask on 0.001 ticks |
-| LIV-02 | The midpoint of any two-sided book is a fair price | `WebSocketPriceStream.js:334-345` | BROKEN | A 1c bid with a 99c offer moves a market that last traded at 5c to 50c. Portfolio values and P&L use that price |
+| LIV-01 | A live price lies between bid and ask, and YES + NO = 1 | `WebSocketPriceStream.js:334-345`, `RefreshManager.js:584-609` | PROVED | Enumerated all 499,500 pairs bid ≤ ask on 0.001 ticks. Quotes more than 10c apart no longer set the price (LIV-02) |
+| LIV-02 | The midpoint of any two-sided book is a fair price | `WebSocketPriceStream.js:334-345` | TESTED BUT NOT PROVED | Fixed. When the bid and offer are more than 10c apart, the last traded price is used. If no trade is known, the last good price stays, is marked out of date, and the sizer shows no bet |
 | LIV-03 | Quotes arrive in time order | `PriceUpdateBatcher.js:32-34` | BROKEN | The timestamp is carried but never compared, so an older quote overwrites a newer one |
 | LIV-04 | The batcher keeps the latest quote per token and loses none | `PriceUpdateBatcher.js:15-46` | TESTED BUT NOT PROVED | 500 random runs |
 | LIV-05 | Polled prices are numbers | `RefreshManager.js:364-372`, `pendingPrices.js:6-14` | BROKEN | Unreadable text becomes NaN and is applied as a price change |
@@ -421,7 +421,7 @@ Tests: `15-cross.test.js`. Each row sets what one module guarantees against what
 | X-13 | Processing assigns a category | The filter offers every category | `processMarket.js:50`, `FilterPanel.jsx` | TESTED BUT NOT PROVED | 3,000 random markets |
 | X-14 | An HTTP 200 error reply is a complete, empty crawl (API-03) | A complete crawl is the whole catalog | `api.js`, `RefreshManager.js:652-656` | BROKEN | End to end: every loaded market is removed |
 | X-15 | A lookup by ID returns whatever market the server sent (API-09) | It is the market that was asked for | `api.js:266-273`, `KellyEngine.js:976-988` | BROKEN | A reply for another, settled market resolves the journal entry |
-| X-16 | A live price is the midpoint of any two-sided book (LIV-02) | A live price is what a holding is worth | `WebSocketPriceStream.js:334-345`, `usePortfolio.js:185-189` | BROKEN | One 1c bid and one 99c offer turn a $50 holding into $500. `MarketDetailPanel.jsx:149-152` warns against exactly this |
+| X-16 | A live price is the midpoint of any two-sided book (LIV-02) | A live price is what a holding is worth | `WebSocketPriceStream.js:334-345`, `usePortfolio.js:185-189` | TESTED BUT NOT PROVED | Fixed with LIV-02. The holding stays at $50 |
 | X-17 | Order sizes are in shares | Total depth can be compared across markets | `VolumeEfficiencyCard.jsx:108-121`, `VolumeEfficiencyEngine.js:126-134` | BROKEN | Two books holding $600 each get different adjustments, because one is priced at 1c and the other at 50c |
 | X-18 | Past markets are filed with one category list | Open markets are looked up with the same list | `BaseRateEngine.js:231,295`, `processMarket.js:29-48` | BROKEN | 3 of 8 sample questions differ. World Cup markets are filed under Other and looked up under Sports |
 
@@ -465,8 +465,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
 | KEL-05 | The returned size can be filled at the cost it was sized with (the fill loop converges in 4 steps) | Yes | Size a bet against a thin best offer | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-05"` |
-| X-16 | A live price is what a holding is worth | Yes | Hold a market with a very wide book | No: the comment at `MarketDetailPanel.jsx:150-152` warns against it | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-16"` |
-| LIV-02 | The midpoint of any two-sided book is a fair price | Yes | Same; this is the cause of X-16 | No: same comment | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-02"` |
 | EXE-03 | Book and quoted price are from the same moment | Yes | Leave a market open while its price moves; ↻ fixes it | Possibly: books are loaded on request | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "EXE-03"` |
 | EXE-02 | A buy is priced from the asks | Yes | A market with offers but no bids | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "EXE-02"` |
 | EXE-01 | A book with no sellers cannot fill a buy | Yes | A market with bids but no offers | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "EXE-01"` |
@@ -682,9 +680,9 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 65 |
-| BROKEN | 184 |
+| TESTED BUT NOT PROVED | 67 |
+| BROKEN | 182 |
 | COULD NOT TEST | 3 |
 | **Total** | **268** |
 
-Of the 184 BROKEN: 124 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 182 BROKEN: 122 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.

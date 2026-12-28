@@ -67,6 +67,13 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refres
         pricesDirtyRef.current = true;
       },
 
+      onPriceStale: (stale) => {
+        for (const [marketId, priceStale] of stale) {
+          mergePendingPrice(pendingPriceUpdatesRef.current, marketId, { priceStale });
+        }
+        pricesDirtyRef.current = true;
+      },
+
       onNewMarkets: (newMarkets) => {
         const prev = marketsRef.current;
         const existingIds = new Set(prev.map((m) => m.id));

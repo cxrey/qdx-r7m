@@ -83,7 +83,7 @@ describe('module 6: quotes to prices', () => {
     expect(bad).toBe(0);
   });
 
-  broken('LIV-02', 'the midpoint of a two-sided book is a fair price, however wide the book', () => {
+  tested('LIV-02', 'the midpoint of a two-sided book is a fair price, however wide the book', () => {
     // Last traded near 5c. Someone leaves a 1c bid and a 99c offer.
     const { mgr, socket, get } = manager([mkt('thin', 0.05)]);
     socket.message(quote('thin-y', 0.01, 0.99));

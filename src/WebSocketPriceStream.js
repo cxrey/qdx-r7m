@@ -12,7 +12,7 @@
  *   Unsubscribe: { operation: "unsubscribe", assets_ids: [...] }
  *   Heartbeat: send text "PING" every 10s, expect text "PONG"
  *   Events: price_change, last_trade_price, book, tick_size_change — always
- *           (we use price_change; trade prints are ignored);
+ *           (we use price_change, and last_trade_price for wide quotes);
  *           best_bid_ask, new_market, market_resolved — ONLY when
  *           custom_feature_enabled: true is sent (we rely on new_market for
  *           Tier-2 discovery and market_resolved for resolution callbacks).
@@ -36,12 +36,14 @@ export class WebSocketPriceStream {
   /**
    * @param {object} opts
    * @param {function} opts.onPriceChange  — (assetId, {price, bestBid, bestAsk, timestamp}) => void
+   * @param {function} [opts.onTrade]      — (assetId, price) => void
    * @param {function} opts.onResolution   — (winningAssetId, {winningOutcome, assetIds, timestamp}) => void
    * @param {function} opts.onNewMarket    — (data) => void
    * @param {function} opts.onStatusChange — ('connecting'|'connected'|'disconnected'|'error') => void
    */
-  constructor({ onPriceChange, onResolution, onNewMarket, onStatusChange }) {
+  constructor({ onPriceChange, onTrade, onResolution, onNewMarket, onStatusChange }) {
     this._onPriceChange = onPriceChange;
+    this._onTrade = onTrade || (() => {});
     this._onResolution = onResolution;
     this._onNewMarket = onNewMarket;
     this._onStatusChange = onStatusChange || (() => {});
@@ -303,10 +305,13 @@ export class WebSocketPriceStream {
         case 'new_market':
           if (this._onNewMarket) this._onNewMarket(evt);
           break;
-        // book, tick_size_change, last_trade_price — ignored. Trade prints
-        // are a different measure than the bid/ask mid and would make the
-        // displayed price flip between the two; a trade that moves the
-        // touch also produces a price_change carrying the new best bid/ask.
+        case 'last_trade_price':
+          // Not a price change: trade prints are a different measure than the
+          // bid/ask mid, and the displayed price would flip between the two.
+          // They only stand in for a mid that is too wide to use.
+          if (evt.asset_id) this._onTrade(evt.asset_id, evt.price);
+          break;
+        // book, tick_size_change — ignored
       }
     }
   }

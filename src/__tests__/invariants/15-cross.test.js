@@ -231,7 +231,7 @@ describe('server replies into stored and displayed data', () => {
     expect(getJournalEntries()[0].resolved).toBe(false);
   });
 
-  broken('X-16', 'one far-off order does not change what a holding is worth', async () => {
+  tested('X-16', 'one far-off order does not change what a holding is worth', async () => {
     localStorage.setItem(WALLET, '0x' + 'a'.repeat(40));
     dataApiGet.mockResolvedValue({ ok: true, hasMore: false, rows: [{ token_id: 'thin-yes', condition_id: 'c-thin', current_size: 1000, avg_price: 0.05 }] });
     const { mgr, state } = refresher([make('thin', 0.05)]);

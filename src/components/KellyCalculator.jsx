@@ -24,6 +24,7 @@ import {
 
 const MIN_KELLY_FRACTION = 0.05;
 import { allInCost } from '../executionCost';
+import { STALE_PRICE } from '../utils/quotePrice';
 
 const CYAN = '#00d4aa';
 const PINK = '#ff4d6a';
@@ -424,7 +425,9 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
 
   // Market price for selected side (null = no price: nothing is sized against it)
   const marketPrice = (side === 'YES' ? market.yesPrice : market.noPrice) ?? null;
-  const missingInput = marketPrice == null ? 'This market has no current price.' : portfolio?.noBetReason ?? null;
+  const missingInput = marketPrice == null ? 'This market has no current price.'
+    : market.priceStale ? STALE_PRICE
+      : portfolio?.noBetReason ?? null;
 
   // The slider represents the probability of the SELECTED side happening.
   // Internally, calculateKelly expects estProb = probability of YES (the event).

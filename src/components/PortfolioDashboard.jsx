@@ -7,6 +7,7 @@ import CorrelationMatrix from './CorrelationMatrix';
 import ClusterCard from './ClusterCard';
 import CalibrationTracker from './CalibrationTracker';
 import { formatPrice } from '../formatters';
+import { STALE_PRICE } from '../utils/quotePrice';
 
 const CYAN = '#00d4aa';
 const PINK = '#ff4d6a';
@@ -308,7 +309,10 @@ function PositionsTable({ positions, signals, sortBy, onSortChange, onExpandMark
                   <div className="col-span-4 text-amber-400">price unavailable</div>
                 ) : (
                   <>
-                    <div className="text-gray-300">{formatPrice(pos.currentPrice)}</div>
+                    <div className="text-gray-300">
+                      {formatPrice(pos.currentPrice)}
+                      {pos.market?.priceStale && <span className="ml-1 text-[9px] text-amber-400" title={STALE_PRICE}>old</span>}
+                    </div>
                     <div className={pos.unrealizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}>
                       {pos.unrealizedPnl >= 0 ? '+' : ''}{formatValue(pos.unrealizedPnl || 0)}
                     </div>
