@@ -41,7 +41,10 @@ const REASONS = [...new Set(Object.values(col.drops).flatMap(Object.keys))].map(
 const robust = (r) => [['Much coarser groups', r.coarseGroups], ['Equal weight per market', r.perMarket], ['Sports only', r.sports], ['Everything but sports', r.nonSports], ['Prices from 1% to 99%', r.prices1to99], ['Volume by t0 known exactly', r.knownVolumeOnly]].map(([n, a]) => acc(n, a));
 
 const T = {
-  headline: () => table(ACC, [acc('**Scheduled end, all horizons (decides)**', R.primary.pooled), ...H.map(([n, k]) => acc(`${n} before`, R.primary[k])), acc('**Actual close, all horizons**', R.actualClose.pooled), ...H.map(([n, k]) => acc(`${n} before`, R.actualClose[k]))]),
+  headline: () => table(ACC, [acc('**A. All prices**', R.primary.pooled), ...H.map(([n, k]) => acc(`${n} before`, R.primary[k])), acc('**B. Only markets trading both ways**', R.primaryTraded.pooled), ...H.map(([n, k]) => acc(`${n} before`, R.primaryTraded[k]))]),
+  headlineClose: () => table(ACC, [acc('**A. All prices**', R.actualClose.pooled), ...H.map(([n, k]) => acc(`${n} before`, R.actualClose[k])), acc('**B. Only markets trading both ways**', R.actualCloseTraded.pooled), ...H.map(([n, k]) => acc(`${n} before`, R.actualCloseTraded[k]))]),
+  registered: () => table(ACC, [acc('As registered: archived midpoints', R.registered.primary.pooled), acc('… of which trading both ways', R.fault.end.tradedAtMid), acc('… of which not', R.fault.end.notTradedAtMid), acc('Midpoint over 5c from the last trade', R.fault.end.wideAtMid), acc('… the same markets at the last trade', R.fault.end.wideAtLast), acc('All other markets', R.fault.end.narrow), acc('**A. Repaired: all prices**', R.primary.pooled)]),
+  registeredFavourite: () => ranges(R.registered.favourite, "Favourite's archived midpoint"),
   sample: () => table(['Period', 'Closes at', 'Horizon', 'Markets', 'Groups', 'Paid 50/50', 'Median real lead, days'], ['train', 'test'].flatMap((p) => ['end', 'closed'].flatMap((a) => [1, 7, 30].map((h) => { const s = R.sample[`${p}|${a}|${h}`]; return [p === 'train' ? 'Older (fitting)' : 'Newer (test)', a === 'end' ? 'scheduled end' : 'actual close', `${h} day${h > 1 ? 's' : ''}`, int(s.markets), int(s.groups), int(s.voids), s.medianLead.toFixed(1)]; }))), 3),
   drops: () => table(['Reason', 'Market-horizons left out'], REASONS.map(([w, n]) => [w, int(n)])),
   ranges: () => ranges(R.ranges.all),
@@ -56,8 +59,10 @@ const T = {
   category: () => table(ACC, Object.entries(R.byCategory).sort((a, b) => b[1].groups - a[1].groups).map(([n, a]) => acc(n, a))),
   older: () => table(ACC, [acc('Scheduled end, all horizons', R.older.pooled), ...H.map(([n, k]) => acc(`${n} before`, R.older[k])), acc('Actual close, all horizons', R.older.close), acc(`Newer markets, curve multiplied by ${R.rescaled.k.toFixed(2)}`, R.rescaled.test)]),
   betting: () => bets(R.betting),
+  bettingTraded: () => bets(R.bettingTraded),
   bettingClose: () => bets(R.bettingClose),
-  bettingHorizon: () => table(['Base scenario', 'Bets', 'Groups', 'App expects', 'Return on stake (95% interval)'], [['Scheduled end', R.betting.base], ['Actual close', R.bettingClose.base]].flatMap(([n, b]) => H.map(([t, k]) => { const p = b[k]; return p ? [`${n}, ${t}`, int(p.bets), int(p.groups), `${sign(100 * p.claimedRoi, 2)}%`, roi(p)] : [`${n}, ${t}`, '0', '0', '–', 'no bets']; }))),
+  bettingTradedClose: () => bets(R.bettingTradedClose),
+  bettingHorizon: () => table(['Base scenario', 'Bets', 'Groups', 'App expects', 'Return on stake (95% interval)'], [['Scheduled end', R.betting.base], ['… trading both ways', R.bettingTraded.base], ['Actual close', R.bettingClose.base], ['… trading both ways', R.bettingTradedClose.base]].flatMap(([n, b]) => H.map(([t, k]) => { const p = b[k]; return p ? [`${n}, ${t}`, int(p.bets), int(p.groups), `${sign(100 * p.claimedRoi, 2)}%`, roi(p)] : [`${n}, ${t}`, '0', '0', '–', 'no bets']; }))),
   spread: () => table(['Price distance from 0% or 100%, points', 'Volume by t0, shares', 'Used: older markets', 'Same method, newer markets', 'Order books today, $50 buy, median', 'Books today'], R.costModel.flat().map((c) => [c.pointsFrom0or100.replace('-', '–'), c.volume.replace('-', '–'), `${(100 * c.fitted.half).toFixed(2)}c${c.fitted.pooled ? ' ‡' : ''}`, `${(100 * c.newerPeriod.half).toFixed(2)}c`, c.live50.median == null ? '–' : `${(100 * c.live50.median).toFixed(2)}c`, int(c.live50.n)]), 2),
 };
 

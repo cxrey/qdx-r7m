@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA } from './lib.mjs';
 import { defaultBet, resolveFeeParams } from './app.mjs';
 import { getFeeParams } from '../../src/feeCalculator.js';
-import { accuracy, betting, byPrice, favouriteSide, verdict, weigh, BINS, FAV_BINS } from './analysis.mjs';
+import { accuracy, betting, bothAgree, byPrice, favouriteSide, marketPrice, verdict, weigh, BINS, FAV_BINS } from './analysis.mjs';
 
 // ── Load ────────────────────────────────────────────────────────────
 const [head, ...lines] = gunzipSync(readFileSync(path.join(DATA, 'observations.csv.gz'))).toString().trim().split('\n');
@@ -19,11 +19,14 @@ const num = (s) => (s === '' ? null : Number(s));
 const all = lines.map((l) => {
   const r = Object.fromEntries((l.match(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)).slice(0, names.length).map((c, i) => [names[i], c.replace(/,$/, '').replace(/^"|"$/g, '').replaceAll('""', '"')]));
   return {
-    id: r.id, period: r.period, anchor: r.anchor, h: +r.h, t0: +r.t0, lead: +r.lead_days, p: +r.price, y: +r.outcome, vol: num(r.volume_by_t0),
+    id: r.id, period: r.period, anchor: r.anchor, h: +r.h, t0: +r.t0, lead: +r.lead_days, mid: +r.price, last: num(r.last_trade), lastAge: num(r.last_trade_age_h), y: +r.outcome, vol: num(r.volume_by_t0),
     hs: num(r.half_spread), pairs: +r.spread_pairs, group: r.group, broad: r.broad_group, cat: r.category,
     fees: r.fees_enabled === '1', rate: num(r.fee_rate), exp: num(r.fee_exponent), early: +r.closed_days_early,
   };
 });
+
+// The price the app would use (Deviation 3), and whether the market was trading both ways
+for (const o of all) { const m = marketPrice(o.mid, o.last); o.p = m.price; o.wide = m.wide; o.traded = o.hs != null; }
 
 // ── Half-spread table, fitted on the older period (§8.1) ────────────
 const TAIL = [0.02, 0.05, 0.10, 0.20, 0.35, 0.51], VOL = [50_000, 250_000, Infinity];
@@ -52,7 +55,8 @@ const table = spreadTable(all.filter((o) => o.period === 'train'));
 const half = (o) => table[tailOf(o.p)][volOf(o.vol)].half;
 
 // ── The app's estimate ──────────────────────────────────────────────
-for (const o of all) o.e = defaultBet({ yesPrice: o.p, spread: 0, feeParams: null }).estYes;
+const estimate = (p) => defaultBet({ yesPrice: p, spread: 0, feeParams: null }).estYes;
+for (const o of all) o.e = estimate(o.p);
 const pick = (period, anchor, f = () => true) => all.filter((o) => o.period === period && o.anchor === anchor && o.y !== 0.5 && f(o));
 const test = pick('test', 'end'), testClose = pick('test', 'closed'), train = pick('train', 'end');
 
@@ -66,6 +70,27 @@ const views = (rows) => ({
 });
 S.primary = () => views(test);
 S.actualClose = () => views(testClose);
+const traded = (rows) => rows.filter((o) => o.traded);
+S.primaryTraded = () => views(traded(test));
+S.actualCloseTraded = () => views(traded(testClose));
+
+// The test as first registered: archived midpoints taken at face value (Deviation 3)
+const atMid = (rows) => rows.map((o) => ({ ...o, p: o.mid, e: estimate(o.mid) }));
+S.registered = () => ({ primary: views(atMid(test)), actualClose: views(atMid(testClose)), favourite: byPrice(atMid(test).map(favouriteSide), FAV_BINS) });
+S.registeredBetting = () => Object.fromEntries([['end', 'scheduledEnd'], ['closed', 'actualClose']].map(([a, name]) => [name, betting(placeBets(atMid(withVoids(a)).map((o) => ({ ...o, wide: false })), SCENARIOS.base))]));
+
+// Where the registered gain came from
+S.fault = () => Object.fromEntries([['end', test], ['closed', testClose]].map(([a, rows]) => {
+  const wide = rows.filter((o) => o.wide), narrow = rows.filter((o) => !o.wide);
+  const avg = (r, f) => { const w = weigh(r), W = w.reduce((x, y) => x + y, 0); return r.reduce((s, o, i) => s + w[i] * f(o), 0) / W; };
+  const long = wide.map((o) => (o.mid <= 0.5 ? o : { ...o, mid: 1 - o.mid, p: 1 - o.p, y: 1 - o.y })); // the side the midpoint calls unlikely
+  return [a, {
+    tradedAtMid: accuracy(atMid(traded(rows))), notTradedAtMid: accuracy(atMid(rows.filter((o) => !o.traded))), notTraded: accuracy(rows.filter((o) => !o.traded)),
+    wideAtMid: accuracy(atMid(wide)), wideAtLast: accuracy(wide), narrow: accuracy(narrow),
+    wideShare: wide.length / rows.length, noLastTrade: rows.filter((o) => o.last == null).length, medianLastAgeHours: med(rows.filter((o) => o.last != null).map((o) => o.lastAge)),
+    unlikelySide: { n: long.length, midpoint: avg(long, (o) => o.mid), lastTrade: avg(long, (o) => o.p), happened: avg(long, (o) => o.y) },
+  }];
+}));
 const robust = (rows) => ({
   coarseGroups: accuracy(rows, { group: 'broad', weightBy: 'group' }),
   perMarket: accuracy(rows, { perMarket: true }),
@@ -116,6 +141,7 @@ const SCENARIOS = {
 function placeBets(rows, { spread, fee }) {
   const bets = [];
   for (const o of rows) {
+    if (o.wide) continue; // the real offer is far above the price, so the app finds no edge
     const b = defaultBet({ yesPrice: o.p, spread: spread(o), feeParams: fee(o) });
     if (!(b.dollars > 0)) continue;
     const win = b.side === 'YES' ? o.y : 1 - o.y;
@@ -131,6 +157,8 @@ const bettingViews = (rows) => Object.fromEntries(Object.entries(SCENARIOS).map(
 const withVoids = (anchor) => all.filter((o) => o.period === 'test' && o.anchor === anchor);
 S.betting = () => bettingViews(withVoids('end'));
 S.bettingClose = () => bettingViews(withVoids('closed'));
+S.bettingTraded = () => bettingViews(traded(withVoids('end')));
+S.bettingTradedClose = () => bettingViews(traded(withVoids('closed')));
 
 // ── Cost model and its checks ───────────────────────────────────────
 const newerTable = () => spreadTable(all.filter((o) => o.period === 'test'));
@@ -164,8 +192,10 @@ if (process.send) {
     if (!(name in done)) throw new Error(`section ${name} is missing`);
     R[name] = done[name];
   }
-  R.verdict = verdict(R.primary.pooled, R.actualClose.pooled);
-  R.verdictByHorizon = Object.fromEntries(['h1', 'h7', 'h30'].map((h) => [h, verdict(R.primary[h], R.actualClose[h])]));
+  // Deviation 3: (A) every observation, (B) only markets trading both ways; both must agree
+  const v = (h) => { const a = verdict(R.primary[h], R.actualClose[h]), b = verdict(R.primaryTraded[h], R.actualCloseTraded[h]); return { all: a, traded: b, final: bothAgree(a, b), registered: verdict(R.registered.primary[h], R.registered.actualClose[h]) }; };
+  R.verdict = v('pooled');
+  R.verdictByHorizon = Object.fromEntries(['h1', 'h7', 'h30'].map((h) => [h, v(h)]));
   writeFileSync(path.join(DATA, 'results.json'), JSON.stringify(R, (_, v) => (typeof v === 'number' ? +v.toPrecision(7) : v), 1));
   console.log('VERDICT:', R.verdict);
 }

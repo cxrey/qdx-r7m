@@ -1,6 +1,7 @@
 // Step 4: from the trade list, for each observation (METHOD.md §2, §8):
 //   volTo  shares traded by t0 = final volume − shares traded after t0
 //   hs     half-spread from taker buys paired with taker sells in the 24 h before t0
+//   last   the last trade at or before t0: { p: YES price, t: time } (Deviation 3)
 // Trades come newest first, so paging stops as soon as every observation is settled.
 // Output: raw/trades.jsonl. Resumable.
 import path from 'node:path';
@@ -31,7 +32,7 @@ export function halfSpread(trades) {
 }
 
 async function measure(m, times) {
-  const st = times.map((t0) => ({ t0, after: 0, nAfter: 0, win: [], end: null }));
+  const st = times.map((t0) => ({ t0, after: 0, nAfter: 0, win: [], last: null, end: null }));
   let cursor = null, pages = 0, total = 0, all = false;
   const open = () => st.filter((s) => !s.end);
   while (open().length) {
@@ -42,7 +43,8 @@ async function measure(m, times) {
       const yes = r.outcome_index === 0;
       for (const s of st) {
         if (r.timestamp > s.t0) { s.after += r.size; s.nAfter++; }
-        else if (r.timestamp > s.t0 - DAY && s.win.length < ENOUGH) s.win.push({ t: r.timestamp, p: yes ? r.price : 1 - r.price, d: (r.side === 'BUY') === yes ? 1 : -1 });
+        else s.last ??= { p: +(yes ? r.price : 1 - r.price).toFixed(6), t: r.timestamp }; // newest first
+        if (r.timestamp <= s.t0 && r.timestamp > s.t0 - DAY && s.win.length < ENOUGH) s.win.push({ t: r.timestamp, p: yes ? r.price : 1 - r.price, d: (r.side === 'BUY') === yes ? 1 : -1 });
       }
     }
     const oldest = x.data.at(-1)?.timestamp ?? -Infinity;
@@ -56,13 +58,15 @@ async function measure(m, times) {
   }
   return {
     id: m.id, pages, total: all ? total : null,
-    at: st.map((s) => ({ t0: s.t0, end: s.end, volTo: s.end === 'assumed' ? null : m.vol - s.after, ...(s.end === 'known' ? halfSpread(s.win) : { hs: null, n: 0 }) })),
+    at: st.map((s) => ({ t0: s.t0, end: s.end, volTo: s.end === 'assumed' ? null : m.vol - s.after, last: s.last, ...(s.end === 'known' ? halfSpread(s.win) : { hs: null, n: 0 }) })),
   };
 }
 
 if (process.argv[1]?.endsWith('04-trades.mjs')) {
   const byId = new Map((await readJsonl(path.join(RAW, 'sample.jsonl'))).map((m) => [m.id, m]));
-  const have = new Map((await readJsonl(OUT)).map((r) => [r.id, new Set(r.at.map((a) => a.t0))]));
+  // A stored time counts as done unless it qualifies on volume and was stored before `last` was recorded
+  const done = (a) => a.end !== 'known' || a.volTo < MIN_VOLUME || 'last' in a;
+  const have = new Map((await readJsonl(OUT)).map((r) => [r.id, new Set(r.at.filter(done).map((a) => a.t0))]));
   const latest = new Map((await readJsonl(path.join(RAW, 'prices.jsonl'))).map((r) => [r.id, r])); // last row per market
   const todo = [...latest.values()]
     .map((r) => ({ m: byId.get(r.id), times: [...new Set(r.obs.filter((o) => !o.why).map((o) => o.t0))] }))

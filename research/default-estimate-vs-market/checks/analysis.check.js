@@ -1,8 +1,9 @@
 // The statistics must give the right answer on made-up markets where the truth is known.
 import { describe, it, expect } from 'vitest';
-import { accuracy, betting, byPrice, rng, verdict, weigh, BINS } from '../analysis.mjs';
+import { accuracy, betting, bothAgree, byPrice, marketPrice, rng, verdict, weigh, BINS } from '../analysis.mjs';
 import { getAdjustedProbability } from '../app.mjs';
 import { halfSpread } from '../04-trades.mjs';
+import { isWideQuote } from '../../../src/utils/quotePrice.js';
 
 /** Markets whose true chance is price + k × curve. `perGroup` of them share one outcome. */
 function world(k, { groups = 6000, perGroup = 1, seed = 1 } = {}) {
@@ -14,6 +15,29 @@ function world(k, { groups = 6000, perGroup = 1, seed = 1 } = {}) {
   }
   return obs;
 }
+
+describe('the repaired price (Deviation 3)', () => {
+  it('leaves every quote alone that the app accepts, when the last trade was at the bid or the offer', () => {
+    for (let b = 1; b < 99; b++) for (let a = b + 1; a < 100; a++) {
+      if (isWideQuote(b / 100, a / 100)) continue;
+      for (const last of [b / 100, a / 100]) expect(marketPrice((a + b) / 200, last).wide).toBe(false);
+    }
+  });
+  it('replaces the midpoint of every quote the app rejects', () => {
+    for (let b = 1; b < 99; b++) for (let a = b + 1; a < 100; a++) {
+      if (!isWideQuote(b / 100, a / 100)) continue;
+      expect(marketPrice((a + b) / 200, b / 100)).toEqual({ price: b / 100, wide: true });
+    }
+  });
+  it('keeps the midpoint when no usable trade is known', () => {
+    for (const last of [null, 0, 1, NaN]) expect(marketPrice(0.25, last)).toEqual({ price: 0.25, wide: false });
+  });
+  it('gives a verdict only when both readings agree', () => {
+    expect(bothAgree('BEAT THE MARKET', 'BEAT THE MARKET')).toBe('BEAT THE MARKET');
+    expect(bothAgree('BEAT THE MARKET', 'NOT ENOUGH DATA TO TELL')).toBe('NOT ENOUGH DATA TO TELL');
+    expect(bothAgree('BEAT THE MARKET', 'DO NOT BEAT THE MARKET')).toBe('NOT ENOUGH DATA TO TELL');
+  });
+});
 
 describe('verdict on made-up markets', () => {
   it('curve exactly right → beats the market', () => {

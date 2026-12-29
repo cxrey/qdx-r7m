@@ -89,6 +89,19 @@ export function verdict(primary, closeAnchor) {
   return 'NOT ENOUGH DATA TO TELL';
 }
 
+/** Deviation 3: a verdict other than "not enough data" needs both readings to give it. */
+export const bothAgree = (a, b) => (a === b ? a : 'NOT ENOUGH DATA TO TELL');
+
+/**
+ * Deviation 3: the price the app would use. It takes the last trade when bid and offer are more
+ * than 10c apart (src/utils/quotePrice.js). Widths are not archived, so the quote is taken to be
+ * wide when the midpoint is more than 5c from the last trade.
+ */
+export function marketPrice(mid, last) {
+  const wide = last > 0 && last < 1 && Math.abs(mid - last) > 0.05 + 1e-9;
+  return { price: wide ? last : mid, wide };
+}
+
 export const BINS = [0, .01, .03, .05, .10, .15, .20, .30, .40, .60, .70, .80, .85, .90, .95, .97, .99, 1.0000001];
 export const FAV_BINS = [.5, .6, .7, .8, .85, .9, .95, .97, .99, 1.0000001];
 
