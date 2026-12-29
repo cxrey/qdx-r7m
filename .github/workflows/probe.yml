@@ -16,7 +16,7 @@ jobs:
           echo /usr/local/bin >> $GITHUB_PATH
       - run: python3 .github/probe/literal.py mac "Install on a Mac with Apple Silicon" /tmp
       - name: the README, from an empty home folder
-        run: cd /; ls ~ | grep qdx; zsh /tmp/install.zsh
+        run: cd /; if ls ~ | grep qdx; then exit 1; fi; zsh /tmp/install.zsh
       - name: in Safari
         continue-on-error: true
         run: |
