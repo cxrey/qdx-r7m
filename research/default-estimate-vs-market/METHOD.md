@@ -175,6 +175,39 @@ size of surprises (a side priced at 80% or more that lost).
    horizons (rates 100%/100%/100%). The older period is unchanged.
 2. **Spread window.** The trades used for a half-spread stop after the 1,000 latest ones
    before t0 if the 24-hour window holds more.
+3. **Prices that were not prices (2026-12-29, after the first result was seen).** This one was
+   made with results in view, so it is spelled out in full.
+
+   *What was seen.* The rule in §6, applied as written, said BEAT (gain +4.87 per 10,000,
+   interval +3.28 to +6.35). Seven days before the scheduled end, outcomes priced at 20-30%
+   happened 10.5% of the time, which is hard to believe. Many of them were football markets
+   ("Any Other Score") whose archived price was about 25% while every trade was at 1-3%. The
+   archive stores the midpoint of whatever quotes exist, and an almost empty book (1c bid, 49c
+   offer) has a midpoint near 25%. Such midpoints are pulled towards 50%, which makes long shots
+   look overpriced: the same direction as the app's curve. Split by trading, the gain was
+   +10.57 where no buy and sell happened close together in the 24 hours before t0, and -1.18
+   (-4.15 to +1.91) where they did.
+
+   *Why it has to be repaired.* The app does not accept those midpoints. When bid and offer are
+   more than 10c apart it uses the last traded price (`src/utils/quotePrice.js`, INVARIANTS.md
+   LIV-02), as Polymarket's site does. So the registered test compared the app with prices that
+   neither the app nor the site would show.
+
+   *The repair, fixed before it was calculated.*
+   - Quote widths are not archived; the last trade before t0 is. **If the archived midpoint is
+     more than 5c from the last trade, the quote is taken to be wide and the price is the last
+     trade; otherwise the price is the midpoint.** 5c is not tuned: a trade at either end of a
+     quote 10c wide is 5c from its midpoint. On 1,032 markets open today this flags 24 of 33
+     quotes over 10c wide and 15 of 999 narrower ones. If the last trade was not reached (over
+     15,000 trades after t0) the midpoint stays.
+   - The verdict rule of §6 is applied twice: (A) to every observation at the repaired price,
+     and (B) only where a taker buy and a taker sell happened within 30 minutes of each other in
+     the 24 hours before t0. BEAT or DO NOT BEAT needs both to say so; anything else is NOT
+     ENOUGH DATA TO TELL. (A) had not been seen when this was written; (B) had.
+   - Betting: no bet where the quote is taken to be wide, because the offer is then far above the
+     price and the app finds no edge. A further scenario bets only in group (B), where the cost
+     estimate rests on that market's own trades.
+   - Every table uses the repaired price. The registered result is reported next to it.
 
 ## Correction
 
