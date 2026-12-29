@@ -1,0 +1,94 @@
+# TEMPORARY: exact messages and installer behaviour for the README. Removed before merging.
+name: Probe
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { os: [macos-latest, macos-15-intel] } }
+    steps:
+      - name: official Node.js installer
+        run: |
+          curl -fsSO https://nodejs.org/dist/v26.15.1/node-v26.15.1.pkg
+          sudo installer -pkg node-v26.15.1.pkg -target /
+          file /usr/local/bin/node
+          echo /usr/local/bin >> $GITHUB_PATH
+      - name: clone, install
+        run: |
+          which node; node -v; npm -v; uname -m; node -p process.arch; git --version
+          cd ~ && git clone https://github.com/cxrey/qdx-r7m.git && cd qdx-r7m && npm ci
+      - name: servers
+        run: |
+          cd ~/qdx-r7m
+          npm run dev > /tmp/a.log 2>&1 &
+          sleep 8; cat /tmp/a.log
+          lsof -nP -iTCP:5173 -sTCP:LISTEN || true
+          for h in localhost 127.0.0.1 '[::1]'; do curl -s -o /dev/null -w "$h %{http_code}\n" http://$h:5173/ || true; done
+          (npm run dev > /tmp/b.log 2>&1 &) ; sleep 5; cat /tmp/b.log
+          npm run build > /dev/null 2>&1; (npm run preview > /tmp/c.log 2>&1 &) ; sleep 4; cat /tmp/c.log
+          mkdir /tmp/pw && cd /tmp/pw && npm i playwright-core@1 > /dev/null 2>&1
+          cat > t.cjs <<'J'
+          const { chromium } = require('playwright-core');
+          (async () => { const b = await chromium.launch({ channel: 'chrome' }); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+            await p.goto('http://localhost:5173/'); await p.waitForSelector('text=Last refresh', { timeout: 90000 }); await p.waitForTimeout(8000);
+            console.log((await p.locator('header').innerText()).replace(/\n/g, ' | ')); console.log('rows', await p.locator('.market-row').count()); await b.close(); })().catch(e => { console.log('BROWSER', e.message); });
+          J
+          node t.cjs
+      - name: wrong processor type (x64 Node.js, arm64 packages)
+        if: matrix.os == 'macos-latest'
+        run: |
+          cd /tmp && curl -fsSO https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-x64.tar.gz && tar xf node-v26.15.1-darwin-x64.tar.gz
+          export PATH=/tmp/node-v26.15.1-darwin-x64/bin:$PATH; node -p process.arch; cd ~/qdx-r7m; (npm run dev 2>&1 & sleep 12; kill %1) | head -40 || true
+      - name: missing commands
+        run: zsh -c 'PATH=/usr/sbin; npm -v; node -v; gitx' || true
+  windows:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { include: [{ os: windows-latest, msi: x64 }, { os: windows-11-arm, msi: arm64 }] } }
+    defaults: { run: { shell: cmd } }
+    steps:
+      - name: official Node.js installer
+        run: |
+          curl -fsSO https://nodejs.org/dist/v26.15.1/node-v26.15.1-${{ matrix.msi }}.msi
+          start /wait msiexec /i node-v26.15.1-${{ matrix.msi }}.msi /qn /norestart
+          echo msiexec exit %ERRORLEVEL%
+          reg query "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment" /v Path
+          dir "C:\Program Files\nodejs"
+          echo C:\Program Files\nodejs>> %GITHUB_PATH%
+      - run: where node & node -v & node -p process.arch & git --version & ver
+      - run: cd "%USERPROFILE%" && git clone https://github.com/cxrey/qdx-r7m.git
+      - run: cd "%USERPROFILE%\qdx-r7m" && npm ci
+      - name: servers
+        run: |
+          cd "%USERPROFILE%\qdx-r7m"
+          start "a" /min cmd /c "npm run dev > %TEMP%\a.log 2>&1"
+          ping -n 10 127.0.0.1 > nul
+          type %TEMP%\a.log
+          netstat -ano | findstr 5173
+          curl -s -o nul -w "localhost %%{http_code}\n" http://localhost:5173/
+          curl -s -o nul -w "127 %%{http_code}\n" http://127.0.0.1:5173/
+          start "b" /min cmd /c "npm run dev > %TEMP%\b.log 2>&1"
+          ping -n 6 127.0.0.1 > nul
+          type %TEMP%\b.log
+          mkdir %TEMP%\pw & cd %TEMP%\pw & call npm i playwright-core@1 > nul 2>&1
+          > t.cjs echo const { chromium } = require('playwright-core'); (async () =^> { const b = await chromium.launch({ channel: 'msedge' }); const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); await p.goto('http://localhost:5173/'); await p.waitForSelector('text=Last refresh', { timeout: 90000 }); await p.waitForTimeout(8000); console.log((await p.locator('header').innerText()).replace(/\s+/g, ' ')); console.log('rows', await p.locator('.market-row').count()); await b.close(); })().catch(e =^> console.log('BROWSER', e.message));
+          node t.cjs
+      - name: npm ci while the app runs
+        continue-on-error: true
+        run: cd "%USERPROFILE%\qdx-r7m" && npm ci
+      - name: missing commands, one per line
+        continue-on-error: true
+        run: |
+          set "PATH=C:\Windows\System32"
+          git --version
+          node -v
+          npm -v
+          exit /b 0
+      - name: PowerShell with scripts disabled
+        continue-on-error: true
+        run: |
+          powershell -NoProfile -ExecutionPolicy Restricted -Command "npm -v"
+          exit /b 0
