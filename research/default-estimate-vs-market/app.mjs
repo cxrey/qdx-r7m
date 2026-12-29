@@ -1,6 +1,7 @@
 // The app's own code, run outside the browser. Run with tsx (the app's imports have no
 // file extensions). Only the two helpers that KellyCalculator.jsx does not export are
-// copied here; checks/sizer.check.js compares them with the rendered component.
+// copied here, as they were at commit 6868c8a: the app has no default estimate any more.
+// checks/sizer.check.js compares them with the component rendered at that commit.
 import { analyzeFLB, getAdjustedProbability } from '../../src/FLBEngine.js';
 import { calculateKellyAtExecution, applyPortfolioConstraints, getKellySettings } from '../../src/KellyEngine.js';
 import { allInCost } from '../../src/executionCost.js';

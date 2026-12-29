@@ -786,6 +786,14 @@ Checks: the study's own tests, then an independent re-calculation in Python (nee
 npx vitest run --config research/default-estimate-vs-market/checks/vitest.config.js
 ```
 
+After this study the default estimate and the default bet were taken out of the app; the correction table is kept
+for research only. One check, `sizer.check.js`, compares the study's bet with the sizer's default bet, so it needs
+the app as it was studied, commit `6868c8a`. There, the command above runs it too:
+
+```bash
+git worktree add ../app-as-studied 6868c8a && cd ../app-as-studied && npm ci
+```
+
 ```bash
 python3 research/default-estimate-vs-market/checks/crosscheck.py
 ```
