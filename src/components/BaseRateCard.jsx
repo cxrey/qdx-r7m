@@ -7,11 +7,9 @@ const AMBER = '#f59e0b';
 
 function ConfidenceBadge({ level }) {
   const map = {
-    VERY_HIGH: { label: 'Very High', cls: 'bg-emerald-900/60 text-emerald-300' },
     HIGH: { label: 'High', cls: 'bg-emerald-900/60 text-emerald-300' },
     MEDIUM: { label: 'Medium', cls: 'bg-yellow-900/60 text-yellow-300' },
     LOW: { label: 'Low', cls: 'bg-gray-800 text-gray-400' },
-    CONFLICTED: { label: 'Conflicted', cls: 'bg-red-900/60 text-red-300' },
     UNKNOWN: { label: '—', cls: 'bg-gray-800 text-gray-500' },
   };
   const { label, cls } = map[level] || map.UNKNOWN;
@@ -79,10 +77,10 @@ export function BaseRateCell({ baseRate }) {
   );
 }
 
-export default function BaseRateCard({ baseRate, flb }) {
+export default function BaseRateCard({ baseRate }) {
   if (!baseRate) return null;
 
-  const edgeConfidence = getBaseRateEdgeConfidence(baseRate, flb);
+  const edgeConfidence = getBaseRateEdgeConfidence(baseRate);
   const maxBar = Math.max(baseRate.marketPrice, baseRate.baseRate, 0.01);
 
   return (

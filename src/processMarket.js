@@ -1,7 +1,6 @@
 import { analyzeConjunction, conjunctionEdgeBonus } from './ConjunctionEngine';
 import { computeEffectiveFeeRate, computeFeePP, computeRoundTripCostPP, isFeeFree, resolveFeeParams, FEE_PARAM_SLUGS, FEETYPE_TO_FEE_SLUG } from './feeCalculator';
 import { MS_PER_DAY } from './engineConfig';
-import { analyzeFLB } from './FLBEngine';
 import { isWideQuote, tradedPrice } from './utils/quotePrice';
 import { analyzeTheta } from './ThetaEngine';
 import { analyzeResolution } from './ResolutionAnalyzer';
@@ -10,7 +9,6 @@ import { analyzeBaseRate } from './BaseRateEngine';
 import {
   VOLUME_BANDS, PRICE_MIDRANGE, PRICE_LONGSHOT, PRICE_DEFAULT_SCORE, PRICE_EXTREME_THRESHOLD,
   DAYS_LEFT_BANDS, DAYS_LEFT_DEFAULT_SCORE, SPREAD_BANDS,
-  FLB_BIAS_OPPORTUNITY_SCORE, FLB_MODERATE_EDGE_SCORE,
   THETA_HIGH_THRESHOLD, THETA_HIGH_SCORE, THETA_MODERATE_THRESHOLD, THETA_MODERATE_SCORE,
   THETA_CRUSH_ZONE_SCORE, THETA_DEAD_MONEY_PENALTY,
   RESOLUTION_STRICT_THRESHOLD, RESOLUTION_STRICT_PRICE_MIN, RESOLUTION_STRICT_SCORE,
@@ -19,9 +17,6 @@ import {
   VOLUME_EFFICIENCY_SCORES,
   BASE_RATE_GAP_LARGE, BASE_RATE_GAP_SMALL,
   BASE_RATE_NARRATIVE_PREMIUM_SCORE, BASE_RATE_NARRATIVE_DISCOUNT_SCORE, BASE_RATE_DEFAULT_SCORE,
-  FEE_IMPACT_HIGH_THRESHOLD, FEE_IMPACT_HIGH_PENALTY,
-  FEE_IMPACT_MODERATE_THRESHOLD, FEE_IMPACT_MODERATE_PENALTY,
-  FEE_IMPACT_LOW_THRESHOLD, FEE_IMPACT_LOW_PENALTY,
   FEE_FREE_BONUS,
   MAX_EDGE_SCORE,
 } from './scoringConfig';
@@ -146,6 +141,16 @@ function extractFeeCategoryFromTags(tags) {
   return null;
 }
 
+/** What a market's two sides are called, e.g. ["Over", "Under"], or null. */
+function outcomeNames(market) {
+  try {
+    const names = decodeIdList(market.outcomes);
+    return names.length === 2 ? names : null;
+  } catch {
+    return null; // missing or malformed: the app says Yes and No
+  }
+}
+
 const _loggedSlugs = new Set();
 let _feeFallbackLogged = false;
 
@@ -263,9 +268,6 @@ export function processMarket(market) {
   const resolutionAnalysis = runEngine('resolution', fail, market.id, () =>
     analyzeResolution({ ...market, yesPrice, endDate: rawEndDate, end_date: rawEndDate, created_at: rawCreatedAt }));
 
-  const flb = runEngine('flb', fail, market.id, () =>
-    analyzeFLB({ yesPrice, noPrice, spread, feeParams }));
-
   const theta = runEngine('theta', fail, market.id, () =>
     analyzeTheta({ yesPrice, noPrice, daysLeft, question, description, resolutionAnalysis }));
 
@@ -292,15 +294,14 @@ export function processMarket(market) {
   const acceptingOrders = typeof market.acceptingOrders === 'boolean' ? market.acceptingOrders : null;
   const openInterest = safeNum(market.events?.[0]?.openInterest);
 
-  // Fee calculations — computed before edgeScore so the fee penalty/bonus applies on first pass
+  // Fee calculations — computed before edgeScore so the fee-free bonus applies on first pass
   const effectiveTakerFee = computeEffectiveFeeRate(yesPrice, feeParams);
   const takerFeePP = computeFeePP(yesPrice, feeParams);
   const feeFree = isFeeFree(feeParams);
 
   const edgeScore = runEngine('edgeScore', fail, market.id, () => calculateEdgeScore({
-    volume, yesPrice, noPrice, daysLeft, spread, flb, theta,
-    resolutionAnalysis, volumeEfficiency, baseRate, conjunction,
-    takerFeePP, feeFree,
+    volume, yesPrice, noPrice, daysLeft, spread, theta,
+    resolutionAnalysis, volumeEfficiency, baseRate, conjunction, feeFree,
   }), 0);
 
   // Theta break-even: how many days of theta needed to overcome round-trip costs
@@ -318,6 +319,7 @@ export function processMarket(market) {
     question,
     slug,
     description,
+    outcomes: outcomeNames(market),
     yesPrice,
     noPrice,
     volume,
@@ -329,7 +331,6 @@ export function processMarket(market) {
     category,
     edgeScore,
     spread,
-    flb,
     theta,
     resolutionAnalysis,
     volumeEfficiency,
@@ -369,9 +370,8 @@ export function processMarket(market) {
 }
 
 export function calculateEdgeScore(market) {
-  const { volume, yesPrice, noPrice, daysLeft, spread, flb, theta,
-          resolutionAnalysis, volumeEfficiency, baseRate, conjunction,
-          takerFeePP, feeFree } = market;
+  const { volume, yesPrice, noPrice, daysLeft, spread, theta,
+          resolutionAnalysis, volumeEfficiency, baseRate, conjunction, feeFree } = market;
 
   let score = 0;
 
@@ -410,12 +410,6 @@ export function calculateEdgeScore(market) {
     }
   }
 
-  // FLB bonus
-  if (flb) {
-    if (flb.isBiasOpportunity) score += FLB_BIAS_OPPORTUNITY_SCORE;
-    else if (flb.isModerateEdge) score += FLB_MODERATE_EDGE_SCORE;
-  }
-
   // Theta bonus
   if (theta) {
     const absDailyTheta = Math.abs(theta.bestTheta) * 100;
@@ -452,17 +446,8 @@ export function calculateEdgeScore(market) {
     score += conjunctionEdgeBonus(conjunction);
   }
 
-  // Fee impact penalty/bonus
-  const rawEdgeDecimal = flb?.bestEdge || 0;
-  const rawEdgePP = rawEdgeDecimal * 100;
-  if (takerFeePP > 0 && rawEdgePP > 0) {
-    const feeImpact = takerFeePP / rawEdgePP;
-    if (feeImpact > FEE_IMPACT_HIGH_THRESHOLD) score += FEE_IMPACT_HIGH_PENALTY;
-    else if (feeImpact > FEE_IMPACT_MODERATE_THRESHOLD) score += FEE_IMPACT_MODERATE_PENALTY;
-    else if (feeImpact > FEE_IMPACT_LOW_THRESHOLD) score += FEE_IMPACT_LOW_PENALTY;
-  } else if (feeFree) {
-    score += FEE_FREE_BONUS;
-  }
+  // Fee-free bonus
+  if (feeFree) score += FEE_FREE_BONUS;
 
   return Math.min(MAX_EDGE_SCORE, score);
 }

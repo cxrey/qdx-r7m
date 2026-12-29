@@ -44,6 +44,12 @@ const around = (price) => ({ bids: [{ price: price - 0.005, size: 100000 }], ask
 const settle = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 const tick = async (id, yes) => { ctl.pending.current.set(id, { yesPrice: yes, noPrice: 1 - yes }); await settle(1100); };
 const header = async () => (await screen.findByText('Position Sizer (Kelly)', {}, { timeout: 5000 })).parentElement.textContent;
+/** Enter an estimate for Yes in the open market's sizer, then collapse it again. */
+const enterEstimate = (pct) => {
+  fireEvent.click(screen.getByText('Position Sizer (Kelly)'));
+  fireEvent.change(document.querySelector('input[type="range"][min="1"][max="99"]'), { target: { value: String(pct) } });
+  fireEvent.click(screen.getByText('Position Sizer (Kelly)'));
+};
 const reload = async () => { fireEvent.click(screen.getByTitle('Refresh')); await settle(); };
 const openApp = async (market) => {
   ctl.markets = [market];
@@ -72,6 +78,7 @@ describe('the open market in the App', () => {
     const alice = make(0.85);
     ctl.fetchOrderBook.mockResolvedValue(around(0.85));
     await openApp(alice);
+    enterEstimate(90);
     const before = await header();
     expect(before).toMatch(/\$\d+ suggested/);
 
@@ -85,6 +92,7 @@ describe('the open market in the App', () => {
     const fresh = make(0.7);
     ctl.fetchOrderBook.mockResolvedValue(around(0.7));
     await openApp(fresh);
+    enterEstimate(90);
     expect(moved).toBe(await header());
     expect(moved).not.toBe(before);
     expect(moved).not.toContain('no bet');
@@ -94,6 +102,7 @@ describe('the open market in the App', () => {
     let resolve;
     ctl.fetchOrderBook.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
     await openApp(make(0.85));
+    enterEstimate(90);
     expect(await header()).toContain('no bet: The order book is loading.');
     await act(async () => { resolve(null); });
     expect(await header()).toContain('no bet: The order book could not be loaded, or this market has none.');
@@ -109,6 +118,7 @@ describe('the open market in the App', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     ctl.fetchOrderBook.mockResolvedValue(around(0.85));
     await openApp(make(0.85));
+    enterEstimate(90);
     vi.setSystemTime(Date.now() + 59_000);
     await settle(1100);
     expect(await header()).toMatch(/\$\d+ suggested/);

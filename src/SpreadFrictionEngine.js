@@ -282,21 +282,6 @@ export function calculateEdgeSurvival(market, spreadData) {
   const takerFee = (price) => computeFeePP(price, feeParams) / 100;
   const edges = [];
 
-  // FLB edge — one-way entry (half spread + taker fee), held to resolution.
-  // flb.takerFeePP is already computed at the best side's price.
-  if (market.flb?.bestEdge != null) {
-    const raw = market.flb.bestEdge;
-    const fee = (market.flb.takerFeePP ?? 0) / 100;
-    const net = raw - halfSpread - fee;
-    edges.push({
-      source: 'FLB',
-      rawEdge: raw,
-      netEdge: net,
-      survives: net > 0,
-      side: market.flb.bestSide || 'N/A',
-    });
-  }
-
   // Base rate gap — one-way entry on the suggested side
   if (market.baseRate?.absGapCents != null && market.baseRate.absGapCents > 0) {
     const raw = market.baseRate.absGapCents / 100; // convert cents to fraction

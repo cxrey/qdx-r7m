@@ -16,7 +16,6 @@ const DEFAULT_FILTERS = {
   sortBy: 'edgeScore',
   sortAsc: false,
   perPage: 50,
-  flbOnly: false,
   minTheta: 0,
   hideDeadMoney: false,
   resolutionTypes: [],
@@ -196,15 +195,14 @@ describe('filterAndSort', () => {
 
   // ── Boolean toggles ──
 
-  it('flbOnly filters to FLB opportunities', () => {
+  it('there is no filter on the price correction any more', () => {
     const markets = [
       mkMarket({ id: 'a', flb: { isBiasOpportunity: true, bestEdge: 0.1 } }),
       mkMarket({ id: 'b', flb: null }),
       mkMarket({ id: 'c', flb: { isBiasOpportunity: false } }),
     ];
-    const result = run({ markets, filters: { flbOnly: true } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('a');
+    const result = run({ markets, filters: { flbOnly: true, positiveEdgeAfterFees: true } });
+    expect(result).toHaveLength(3);
   });
 
   it('hideDeadMoney filters theta DEAD_MONEY zones', () => {
@@ -455,15 +453,14 @@ describe('filterAndSort', () => {
     expect(result[0].id).toBe('b');
   });
 
-  it('sorts by flbEdge', () => {
+  it('there is no sort on the price correction any more: the order stays as it was', () => {
     const markets = [
       mkMarket({ id: 'a', flb: { bestEdge: 0.05 } }),
       mkMarket({ id: 'b', flb: { bestEdge: 0.15 } }),
       mkMarket({ id: 'c', flb: null }),
     ];
     const result = run({ markets, filters: { sortBy: 'flbEdge', sortAsc: false } });
-    expect(result[0].id).toBe('b');
-    expect(result[2].id).toBe('c'); // null → 0
+    expect(result.map((m) => m.id)).toEqual(['a', 'b', 'c']);
   });
 
   it('sorts by theta (absolute value)', () => {

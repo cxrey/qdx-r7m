@@ -314,23 +314,12 @@ describe('calculateEdgeSurvival', () => {
     expect(result.killedEdges).toBe(0);
   });
 
-  it('FLB edge survives when raw edge > halfSpread', () => {
-    const market = { flb: { bestEdge: 0.10, bestSide: 'YES' } };
-    const spread = { absoluteSpread: 0.04 }; // halfSpread = 0.02
-    const result = calculateEdgeSurvival(market, spread);
-    expect(result.edges.length).toBe(1);
-    expect(result.edges[0].source).toBe('FLB');
-    expect(result.edges[0].survives).toBe(true);
-    expect(result.edges[0].netEdge).toBeCloseTo(0.08, 4);
-    expect(result.survivingEdges).toBe(1);
-  });
-
-  it('FLB edge killed when raw edge < halfSpread', () => {
-    const market = { flb: { bestEdge: 0.01, bestSide: 'YES' } };
-    const spread = { absoluteSpread: 0.06 }; // halfSpread = 0.03
-    const result = calculateEdgeSurvival(market, spread);
-    expect(result.edges[0].survives).toBe(false);
-    expect(result.killedEdges).toBe(1);
+  it('the price correction is not an edge, whatever its size, spread or fee', () => {
+    for (const flb of [{ bestEdge: 0.10, bestSide: 'YES' }, { bestEdge: 0.01, bestSide: 'YES' }, { bestEdge: 0.03, bestSide: 'YES', takerFeePP: 1.75 }]) {
+      for (const absoluteSpread of [0.02, 0.04, 0.06]) {
+        expect(calculateEdgeSurvival({ flb }, { absoluteSpread })).toEqual({ edges: [], survivingEdges: 0, killedEdges: 0 });
+      }
+    }
   });
 
   it('base rate edge converted from cents to fraction', () => {
@@ -339,21 +328,6 @@ describe('calculateEdgeSurvival', () => {
     const result = calculateEdgeSurvival(market, spread);
     expect(result.edges[0].rawEdge).toBeCloseTo(0.10, 4);
     expect(result.edges[0].side).toBe('NO');
-  });
-
-  it('FLB edge subtracts the taker fee on top of half spread', () => {
-    // 0.03 raw − 0.01 half spread − 0.0175 fee (crypto @50¢) = 0.0025
-    const market = { flb: { bestEdge: 0.03, bestSide: 'YES', takerFeePP: 1.75 } };
-    const result = calculateEdgeSurvival(market, { absoluteSpread: 0.02 });
-    expect(result.edges[0].netEdge).toBeCloseTo(0.0025, 6);
-    expect(result.edges[0].survives).toBe(true);
-
-    // Same edge with a 2.5pp fee is killed
-    const killed = calculateEdgeSurvival(
-      { flb: { bestEdge: 0.03, bestSide: 'YES', takerFeePP: 2.5 } },
-      { absoluteSpread: 0.02 },
-    );
-    expect(killed.edges[0].survives).toBe(false);
   });
 
   it('base rate edge subtracts the fee at the suggested side price', () => {
@@ -405,17 +379,16 @@ describe('calculateEdgeSurvival', () => {
   it('counts multiple edges correctly', () => {
     const market = {
       yesPrice: 0.5, noPrice: 0.5, daysLeft: 1,
-      flb: { bestEdge: 0.10 },
+      flb: { bestEdge: 0.10 }, // not counted
       baseRate: { absGapCents: 5, gapType: 'VALUE' },
       theta: { bestTheta: 0.01 },
     };
     const spread = { absoluteSpread: 0.06 }; // halfSpread = 0.03
     const result = calculateEdgeSurvival(market, spread);
-    expect(result.edges.length).toBe(3);
-    // FLB: 0.10 − 0.03 = 0.07 survives
+    expect(result.edges.length).toBe(2);
     // BaseRate: 0.05 − 0.03 = 0.02 survives
     // Theta: 0.01 × 1 day − 0.06 round trip = −0.05 killed
-    expect(result.survivingEdges).toBe(2);
+    expect(result.survivingEdges).toBe(1);
     expect(result.killedEdges).toBe(1);
   });
 });

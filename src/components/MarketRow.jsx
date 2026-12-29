@@ -11,6 +11,7 @@ import { ConjunctionCell } from './ConjunctionCard';
 import { FlowCell } from './TradeFlowPanel';
 import { ROW_HEIGHT, CYAN, PINK, AMBER } from '../uiConfig';
 import { formatVolume, formatPrice } from '../formatters';
+import { computeMakerRebatePP } from '../feeCalculator';
 import { FEE_DISPLAY_YELLOW_PCT, FEE_DISPLAY_RED_PCT } from '../scoringConfig';
 import { marketYield, formatYield } from '../yieldUtils';
 import { STALE_PRICE } from '../utils/quotePrice';
@@ -39,8 +40,9 @@ function FeeCell({ market }) {
   if (market.effectiveTakerFee == null || market.effectiveTakerFee === 0) {
     return <span className="text-gray-600 text-xs">&mdash;</span>;
   }
-  if (isMaker && market.flb?.makerRebatePP > 0) {
-    return <span className="text-emerald-400 text-xs">+{market.flb.makerRebatePP.toFixed(1)}pp</span>;
+  const makerRebatePP = isMaker ? computeMakerRebatePP(market.yesPrice, market.feeParams) : 0;
+  if (makerRebatePP > 0) {
+    return <span className="text-emerald-400 text-xs">+{makerRebatePP.toFixed(1)}pp</span>;
   }
   const pct = market.effectiveTakerFee * 100;
   let colorClass = 'text-emerald-400';
@@ -57,32 +59,6 @@ function YieldCell({ market }) {
     + `+${(y.simpleReturn * 100).toFixed(1)}% in ${y.days.toFixed(1)} days if ${y.side} wins — `
     + `about a ${((1 - y.price) * 100).toFixed(0)}% chance it doesn't, at this price.`;
   return <span className="text-xs text-gray-400" title={title}>{formatYield(y.annualized)}</span>;
-}
-
-function FLBEdgeCell({ flb }) {
-  const { isMaker } = useExecutionStyle();
-  if (!flb || flb.bestEdge == null) return <span className="text-gray-600 text-xs">--</span>;
-  const netEdge = isMaker ? flb.netEdgeMaker : flb.netEdgeTaker;
-  const edgePp = (netEdge ?? flb.bestEdgeAfterSpread) * 100;
-  const rawPp = flb.bestEdge * 100;
-  let colorClass = 'text-gray-500';
-  if (edgePp > 3) colorClass = 'text-emerald-400';
-  else if (edgePp > 1.5) colorClass = 'text-yellow-400';
-  else if (edgePp <= 0) colorClass = 'text-red-400';
-
-  if (flb.spreadKillsEdge && !isMaker) {
-    return (
-      <span className="text-gray-500 text-xs line-through" title="Spread eats edge">
-        {rawPp.toFixed(1)}pp
-      </span>
-    );
-  }
-
-  return (
-    <span className={`text-xs font-semibold ${colorClass}`}>
-      {edgePp.toFixed(1)}pp
-    </span>
-  );
 }
 
 function ThetaCell({ theta }) {
@@ -103,19 +79,6 @@ function ThetaCell({ theta }) {
       {sign}{cents.toFixed(1)}&cent;/d
     </span>
   );
-}
-
-function FLBSideCell({ flb }) {
-  if (!flb || flb.recommendation === 'NO_EDGE' || flb.recommendation === 'SPREAD_EATS_EDGE') {
-    return <span className="text-gray-600 text-xs">--</span>;
-  }
-  if (flb.bestSide === 'YES') {
-    return <span className="text-xs font-semibold" style={{ color: CYAN }}>Buy Yes</span>;
-  }
-  if (flb.bestSide === 'NO') {
-    return <span className="text-xs font-semibold" style={{ color: PINK }}>Buy No</span>;
-  }
-  return <span className="text-gray-600 text-xs">--</span>;
 }
 
 // ── Add to Portfolio Popover ──
@@ -373,9 +336,6 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
         <div className="truncate text-xs text-gray-500">{market.category || '\u2014'}</div>
         <div><EdgeBadge score={market.edgeScore} failures={market._engineFailures} /></div>
         <div>
-          <FLBEdgeCell flb={market.flb} />
-        </div>
-        <div>
           <ThetaCell theta={market.theta} />
         </div>
         <div>
@@ -395,9 +355,6 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
         </div>
         <div>
           <ConjunctionCell conjunction={market.conjunction} />
-        </div>
-        <div className="hidden md:block">
-          <FLBSideCell flb={market.flb} />
         </div>
         <div className="hidden md:block">
           <FlowCell flowData={cachedFlow} />
@@ -434,8 +391,6 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
     prev.daysLeft === next.daysLeft &&
     prev.category === next.category &&
     prev.question === next.question &&
-    prev.flb?.bestEdge === next.flb?.bestEdge &&
-    prev.flb?.bestSide === next.flb?.bestSide &&
     prev.theta?.bestTheta === next.theta?.bestTheta &&
     prev.resolutionAnalysis?.strictness?.score === next.resolutionAnalysis?.strictness?.score &&
     prev.volumeEfficiency?.priority === next.volumeEfficiency?.priority &&

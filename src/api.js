@@ -276,6 +276,23 @@ export async function fetchMarketById(id, signal) {
 }
 
 /**
+ * Fetch, of up to 100 markets given by Gamma ID, those that have closed, with
+ * their tags. Unlike the lookups below it throws on failure, so "none of them
+ * has closed" can be told from "could not ask".
+ */
+export async function fetchClosedMarkets(ids, signal) {
+  const valid = ids.filter((id) => /^\d+$/.test(id)); // Gamma refuses the whole request over one bad ID
+  if (valid.length === 0) return [];
+  const query = valid.map((id) => `id=${id}`).join('&');
+  // Without `limit` Gamma returns 20 markets at most
+  const res = await fetch(`${GAMMA_API}/markets?closed=true&include_tag=true&limit=100&${query}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const markets = await res.json();
+  if (!Array.isArray(markets)) throw new Error('unexpected reply');
+  return markets;
+}
+
+/**
  * Fetch markets/events by slug. Tries events first, then markets,
  * then truncated slug variants, then text search as last resort.
  */

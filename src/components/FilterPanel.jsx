@@ -8,7 +8,6 @@ import { useExecutionStyle } from '../contexts/ExecutionContext';
 
 const SORT_OPTIONS = [
   { value: 'edgeScore', label: 'Edge Score' },
-  { value: 'flbEdge', label: 'FLB Edge' },
   { value: 'theta', label: 'Daily Theta' },
   { value: 'strictness', label: 'Strictness Score' },
   { value: 'impliedDailyRate', label: 'Implied Daily Rate' },
@@ -123,17 +122,6 @@ export default function FilterPanel({ filters, setFilters, categories, hasPortfo
           </button>
         </div>
       </div>
-
-      {/* Positive Edge After Fees Filter */}
-      <label className="flex items-center gap-2 mb-4 text-sm cursor-pointer select-none">
-        <input
-          type="checkbox"
-          checked={filters.positiveEdgeAfterFees || false}
-          onChange={(e) => update('positiveEdgeAfterFees', e.target.checked)}
-          className="accent-emerald-400"
-        />
-        <span className="text-gray-300">Positive edge after fees only</span>
-      </label>
 
       {/* Volume Range */}
       <DualRangeSlider

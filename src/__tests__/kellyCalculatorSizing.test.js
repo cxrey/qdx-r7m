@@ -4,15 +4,11 @@ import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { createElement as h } from 'react';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import KellyCalculator from '../components/KellyCalculator';
-import { analyzeFLB } from '../FLBEngine';
 
 beforeEach(() => localStorage.clear()); // default Kelly settings: $1,000 bankroll
 afterEach(cleanup);
 
-const at = (yesPrice) => {
-  const m = { id: 'm', question: 'Will it?', yesPrice, noPrice: 1 - yesPrice, spread: 0 };
-  return { ...m, flb: analyzeFLB(m) };
-};
+const at = (yesPrice) => ({ id: 'm', question: 'Will it?', yesPrice, noPrice: 1 - yesPrice, spread: 0 });
 const open = (props) => {
   const view = render(h(KellyCalculator, props));
   fireEvent.click(screen.getByText('expand'));
@@ -21,12 +17,12 @@ const open = (props) => {
 const slider = () => Number(screen.getByRole('slider').value);
 const setEstimate = (pct) => fireEvent.change(screen.getByRole('slider'), { target: { value: String(pct) } });
 
-describe('the starting estimate follows the price', () => {
+describe('the slider starts at the market price and follows it', () => {
   it('in a sizer that is already open, a price move alone does not create an edge', () => {
     const { update } = open({ market: at(0.85) });
-    expect(slider()).toBeCloseTo(87.2, 6); // 85c + the model's 2.2 points
+    expect(slider()).toBeCloseTo(85, 6);
     update({ market: at(0.7) });
-    expect(slider()).toBeCloseTo(70.5, 6); // it stayed at 87.2: a $143 bet nobody had a view on
+    expect(slider()).toBeCloseTo(70, 6); // it once stayed where it was: a $143 bet nobody had a view on
   });
 
   it('an estimate you entered stays yours when the price moves', () => {
@@ -36,11 +32,11 @@ describe('the starting estimate follows the price', () => {
     expect(slider()).toBe(90);
   });
 
-  it('changing side goes back to the model\'s estimate for that side', () => {
+  it('changing side converts your estimate: 90% for Yes is 10% for No', () => {
     open({ market: at(0.85) });
     setEstimate(90);
     fireEvent.click(screen.getByText(/^Buy No/));
-    expect(slider()).toBeCloseTo(12.8, 6);
+    expect(slider()).toBeCloseTo(10, 6);
   });
 });
 

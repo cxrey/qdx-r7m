@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 
 afterEach(() => { vi.restoreAllMocks(); });
 import { processMarket, calculateEdgeScore, enrichWithBaseRate, ALL_CATEGORIES } from '../processMarket';
-import { analyzeFLB } from '../FLBEngine';
+import { analyzeTheta } from '../ThetaEngine';
 import { analyzeBaseRate } from '../BaseRateEngine';
 
 // Mock all engine modules — processMarket.js is pure computation; we test the
@@ -10,9 +10,6 @@ import { analyzeBaseRate } from '../BaseRateEngine';
 vi.mock('../ConjunctionEngine', () => ({
   analyzeConjunction: vi.fn(() => null),
   conjunctionEdgeBonus: vi.fn(() => 0),
-}));
-vi.mock('../FLBEngine', () => ({
-  analyzeFLB: vi.fn(() => null),
 }));
 vi.mock('../ThetaEngine', () => ({
   analyzeTheta: vi.fn(() => null),
@@ -55,7 +52,6 @@ function makeScoreInput(overrides = {}) {
     noPrice: 0.50,
     daysLeft: 30,
     spread: 0.005,
-    flb: null,
     theta: null,
     resolutionAnalysis: null,
     volumeEfficiency: null,
@@ -210,9 +206,16 @@ describe('processMarket', () => {
   });
 
   it('tracks engine failures in _engineFailures', () => {
-    analyzeFLB.mockImplementationOnce(() => { throw new Error('boom'); });
+    analyzeTheta.mockImplementationOnce(() => { throw new Error('boom'); });
     const m = processMarket(makeRawMarket());
-    expect(m._engineFailures).toContain('flb');
+    expect(m._engineFailures).toContain('theta');
+  });
+
+  it('keeps the names of the two outcomes, and copes without them', () => {
+    const names = (outcomes) => processMarket(makeRawMarket({ outcomes })).outcomes;
+    expect(names('["Over","Under"]')).toEqual(['Over', 'Under']);
+    expect(names(['76ers', 'Kings'])).toEqual(['76ers', 'Kings']);
+    for (const bad of [undefined, null, '', 'not json', '["One"]', '{"a":1}', 5]) expect(names(bad)).toBeNull();
   });
 
   it('sets baseRate to null (injected later by consumers)', () => {
@@ -266,7 +269,7 @@ describe('processMarket', () => {
     const expectedKeys = [
       'id', 'question', 'slug', 'description', 'yesPrice', 'noPrice',
       'volume', 'volume24hr', 'daysLeft', 'endDate', 'category', 'edgeScore',
-      'spread', 'flb', 'theta', 'resolutionAnalysis', 'volumeEfficiency',
+      'spread', 'theta', 'resolutionAnalysis', 'volumeEfficiency',
       'baseRate', 'conjunction', 'conditionId', 'clobTokenIds', 'version', 'active',
       'closed', 'gammaBestBid', 'gammaBestAsk', 'gammaSpread',
       'oneDayPriceChange', 'lastTradePrice',
@@ -487,17 +490,17 @@ describe('calculateEdgeScore', () => {
     expect(base - priceOnly).toBe(25);
   });
 
-  // --- FLB ---
-  it('FLB bias opportunity → +15', () => {
+  // --- The price correction (research only) ---
+  it('a "bias opportunity" from the price correction adds nothing', () => {
     const base = calculateEdgeScore(makeScoreInput({ volume: 0, yesPrice: null, daysLeft: null, spread: null }));
     const withFlb = calculateEdgeScore(makeScoreInput({ volume: 0, yesPrice: null, daysLeft: null, spread: null, flb: { isBiasOpportunity: true } }));
-    expect(withFlb - base).toBe(15);
+    expect(withFlb - base).toBe(0);
   });
 
-  it('FLB moderate edge → +8', () => {
+  it('a "moderate edge" from the price correction adds nothing', () => {
     const base = calculateEdgeScore(makeScoreInput({ volume: 0, yesPrice: null, daysLeft: null, spread: null }));
     const withFlb = calculateEdgeScore(makeScoreInput({ volume: 0, yesPrice: null, daysLeft: null, spread: null, flb: { isModerateEdge: true } }));
-    expect(withFlb - base).toBe(8);
+    expect(withFlb - base).toBe(0);
   });
 
   // --- Theta ---
@@ -588,7 +591,6 @@ describe('calculateEdgeScore', () => {
       noPrice: 0.50,
       daysLeft: 30,        // +25
       spread: 0.001,       // +25 (< 2% of 0.50 mid)
-      flb: { isBiasOpportunity: true }, // +15
       theta: { bestTheta: 0.006, zones: ['THETA_CRUSH_ZONE'] }, // +10 +8
       volumeEfficiency: { priority: 'SWEET_SPOT' }, // +15
     }));
@@ -598,7 +600,7 @@ describe('calculateEdgeScore', () => {
   it('returns 0 when all inputs are null/empty', () => {
     const score = calculateEdgeScore(makeScoreInput({
       volume: 0, yesPrice: null, noPrice: null, daysLeft: null,
-      spread: null, flb: null, theta: null,
+      spread: null, theta: null,
       resolutionAnalysis: null, volumeEfficiency: null,
       baseRate: null, conjunction: null,
     }));
@@ -621,7 +623,6 @@ describe('enrichWithBaseRate', () => {
     edgeScore: 50,
     baseRate: null,
     _engineFailures: [],
-    flb: null,
     theta: null,
     resolutionAnalysis: null,
     volumeEfficiency: null,

@@ -46,8 +46,6 @@ import { computeBaseRates } from '../../BaseRateEngine';
 import { allInCost } from '../../executionCost';
 import { processMarket, ALL_CATEGORIES } from '../../processMarket';
 import { parseGammaMarkets } from '../../schemas';
-import { filterAndSort } from '../../utils/filterAndSort';
-import { DEFAULT_FILTERS } from '../../filterDefaults';
 import { makeMarket } from '../helpers/marketFixtures';
 
 const WALLET = 'polymarket-portfolio-wallet';
@@ -79,20 +77,34 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('live prices into analysis and sizing', () => {
-  tested('X-01', 'after a price move, the suggested bet is the one a fresh load would suggest', async () => {
-    ctl.markets = [make('Alice', 0.85)];
+  tested('X-01', 'after a price move, the sizer starts at the price, and gives the bet for an estimate, that a fresh load would', async () => {
+    // Its own market: books are cached per market across tests
+    ctl.fetchOrderBook.mockResolvedValue({ bids: [{ price: '0.69', size: '100000' }], asks: [{ price: '0.71', size: '100000' }] });
+    /** Where the slider starts, and the bet suggested once 80% is entered. */
+    const sizer = async () => {
+      fireEvent.click(rowOf('Will Carol win?').firstChild);
+      fireEvent.click(await screen.findByText('Position Sizer (Kelly)', {}, { timeout: 5000 }));
+      const slider = document.querySelector('input[type="range"][min="1"][max="99"]');
+      const start = Number(slider.value);
+      fireEvent.change(slider, { target: { value: '80' } });
+      fireEvent.click(screen.getByText('Position Sizer (Kelly)'));
+      await settle();
+      return { start, bet: await suggested() };
+    };
+    ctl.markets = [make('Carol', 0.85)];
     render(h(App));
     await settle();
-    await tick('Alice', 0.7);
-    given(rowOf('Will Alice win?').textContent.includes('70.0¢'), 'the table shows the new price');
-    fireEvent.click(rowOf('Will Alice win?').firstChild);
-    const moved = await suggested();
+    await tick('Carol', 0.7);
+    given(rowOf('Will Carol win?').textContent.includes('70.0¢'), 'the table shows the new price');
+    const moved = await sizer();
+    expect(moved.start).toBeCloseTo(70, 6);
+    expect(moved.bet).toBeGreaterThan(0);
     cleanup();
-    ctl.markets = [make('Alice', 0.7)];
+    localStorage.clear();
+    ctl.markets = [make('Carol', 0.7)];
     render(h(App));
     await settle();
-    fireEvent.click(rowOf('Will Alice win?').firstChild);
-    expect({ moved }).toEqual({ moved: await suggested() });
+    expect(moved).toEqual(await sizer());
   });
 
   broken('X-02', 'after a price move, every figure in the row is calculated from the new price', async () => {
@@ -120,14 +132,6 @@ describe('live prices into analysis and sizing', () => {
     expect(rowOf('Will Linked win?').textContent).toContain('70.0¢');
   });
 
-  broken('X-04', 'a market that has just resolved is no longer listed as having an edge', () => {
-    const open = make('Alice', 0.85);
-    given(open.flb.netEdgeTaker > 0, 'it had an edge');
-    // What App's price tick and useAutoRefresh's onResolution do to the object
-    const resolved = { ...open, yesPrice: 1, noPrice: 0, closed: true, active: false };
-    const shown = filterAndSort({ markets: [resolved], filters: { ...DEFAULT_FILTERS, positiveEdgeAfterFees: true }, searchLower: '', lookupState: { isLookupActive: false, fetchedMarkets: [], foundInLoadedId: null }, portfolio: { hasPortfolio: false } });
-    expect(shown).toEqual([]);
-  });
 });
 
 describe('order book into cost figures', () => {

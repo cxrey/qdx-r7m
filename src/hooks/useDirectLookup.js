@@ -139,7 +139,6 @@ export function useDirectLookup(rawMarkets, baseRatesRef) {
           category: 'Other',
           edgeScore: 0,
           spread: null,
-          flb: null,
           theta: null,
           resolutionAnalysis: null,
           volumeEfficiency: null,

@@ -61,11 +61,11 @@ describe('module 12: which markets are shown', () => {
     expect(run(list, { conjunctionTypes: ['NONE', 'ALL_OF'] })).toHaveLength(2);
   });
 
-  tested('FIL-07', 'every sort option orders any mix of present and missing values (16 of 18 options, 300 random lists each)', () => {
+  tested('FIL-07', 'every sort option orders any mix of present and missing values (15 of 17 options, 300 random lists each)', () => {
     const r = rng(7); const opt = (v) => (r() < 0.3 ? null : v);
     const value = {
       edgeScore: (x) => x.edgeScore ?? 0, volume: (x) => x.volume ?? 0, volume24hr: (x) => x.volume24hr ?? 0, daysLeft: (x) => x.daysLeft ?? 0,
-      yesPrice: (x) => x.yesPrice ?? 0, noPrice: (x) => x.noPrice ?? 0, flbEdge: (x) => x.flb?.bestEdge ?? 0, theta: (x) => Math.abs(x.theta?.bestTheta ?? 0),
+      yesPrice: (x) => x.yesPrice ?? 0, noPrice: (x) => x.noPrice ?? 0, theta: (x) => Math.abs(x.theta?.bestTheta ?? 0),
       strictness: (x) => x.resolutionAnalysis?.strictness?.score ?? 0, baseRateGap: (x) => x.baseRate?.absGapCents ?? 0,
       conjunctionGap: (x) => Math.abs(x.conjunction?.gapPp ?? 0), fee: (x) => x.effectiveTakerFee ?? 0,
       impliedDailyRate: (x) => x.resolutionAnalysis?.temporal?.metrics?.impliedDailyRate ?? 0, effectiveVolume: (x) => x.volumeEfficiency?.effectiveVolume ?? 0,
@@ -74,7 +74,7 @@ describe('module 12: which markets are shown', () => {
     for (let t = 0; t < 300; t++) {
       const list = Array.from({ length: 30 }, (_, i) => m(String(i), {
         edgeScore: opt(Math.floor(r() * 100)), volume: 10_000 + r() * 1e6, volume24hr: opt(r() * 1e5), yesPrice: opt(r()), noPrice: opt(r()), daysLeft: opt(r() * 300),
-        flb: opt({ bestEdge: r() - 0.5 }), theta: opt({ bestTheta: r() - 0.5 }), resolutionAnalysis: opt({ strictness: { score: r() * 100 }, temporal: opt({ metrics: { impliedDailyRate: opt(r()) } }) }),
+        theta: opt({ bestTheta: r() - 0.5 }), resolutionAnalysis: opt({ strictness: { score: r() * 100 }, temporal: opt({ metrics: { impliedDailyRate: opt(r()) } }) }),
         volumeEfficiency: opt({ effectiveVolume: opt(r() * 1e6), recencyMultiplier: opt(r() * 2), estimatedEdge: r() * 0.1, priority: ['SWEET_SPOT', 'OPPORTUNITY', 'MARGINAL', 'EFFICIENT', 'LOW_LIQUIDITY'][Math.floor(r() * 5)] }),
         baseRate: opt({ absGapCents: r() * 50 }), conjunction: opt({ gapPp: r() * 50 - 25 }), effectiveTakerFee: opt(r()),
       }));
@@ -143,10 +143,22 @@ describe('module 12: controls', () => {
     expect(wrong).toEqual([]);
   });
 
-  broken('FIL-14', 'the Reset button appears whenever a filter is on', () => {
-    render(h(ExecutionProvider, null, h(FilterPanel, { filters: { ...DEFAULT_FILTERS, positiveEdgeAfterFees: true }, setFilters: () => {}, categories: [], hasPortfolio: false })));
-    given(screen.getByLabelText('Positive edge after fees only').checked, 'the filter is on');
-    expect(screen.queryByText('Reset filters')).not.toBeNull();
+  tested('FIL-14', 'the Reset button appears whenever a filter is on (every tick box and button of the panel)', () => {
+    const panel = (filters, setFilters = () => {}) => render(h(ExecutionProvider, null, h(FilterPanel, { filters, setFilters, categories: ['Politics'], hasPortfolio: true })));
+    const controls = (c) => [...c.querySelectorAll('input[type="checkbox"], button')];
+    const count = controls(panel(DEFAULT_FILTERS).container).length; cleanup();
+    let changed = 0;
+    for (let i = 0; i < count; i++) {
+      let next = DEFAULT_FILTERS;
+      const { container } = panel(DEFAULT_FILTERS, (f) => { next = typeof f === 'function' ? f(next) : f; });
+      fireEvent.click(controls(container)[i]); cleanup();
+      if (JSON.stringify(next) === JSON.stringify(DEFAULT_FILTERS)) continue; // execution style, or already selected
+      changed++;
+      panel(next);
+      expect(screen.queryByText('Reset filters')).not.toBeNull();
+      cleanup();
+    }
+    given(changed > 15, 'the controls change the filters');
   });
 
   tested('FIL-15', 'the debounced value is always the last one typed, 300 ms after typing stops (2,000 random runs)', () => {

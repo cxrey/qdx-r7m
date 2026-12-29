@@ -64,7 +64,6 @@ export function makeProcessedMarket(overrides = {}) {
     daysLeft: 30,
     category: 'Other',
     edgeScore: 50,
-    flb: null,
     theta: null,
     resolutionAnalysis: null,
     volumeEfficiency: null,

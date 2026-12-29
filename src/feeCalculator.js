@@ -130,7 +130,7 @@ export function resolveFeeParams({ gammaCategory = null, feesEnabled = false, fe
 
 /**
  * A market is fee-free when fees are disabled OR its rate is zero.
- * Single definition used by processMarket, FLB, and the UI.
+ * Single definition used by processMarket and the UI.
  */
 export function isFeeFree(feeParams) {
   return !feeParams?.enabled || !(feeParams.feeRate > 0);
@@ -158,7 +158,7 @@ export function computeEffectiveFeeRate(price, feeParams) {
 
 /**
  * Fee cost in probability points (¢ per share) — for subtracting from
- * FLB edges and theta break-evens, which are denominated per share.
+ * edges and theta break-evens, which are denominated per share.
  *
  * feePP = feeRate × (p(1−p))^exponent × 100.
  * Pinned to the docs' worked example: crypto at 50¢ → 0.07 × 0.25 × 100

@@ -9,7 +9,6 @@ import { annualizedYield, daysToResolution, formatYield } from '../yieldUtils';
 import PriceChart from './PriceChart';
 import DepthChart from './DepthChart';
 import OrderBookTable from './OrderBookTable';
-import FLBCard from './FLBCard';
 import ThetaCard from './ThetaCard';
 import ResolutionCard from './ResolutionCard';
 import VolumeEfficiencyCard from './VolumeEfficiencyCard';
@@ -392,9 +391,6 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
             </div>
           </div>
 
-          {/* FLB Analysis */}
-          <FLBCard flb={market.flb} yesPrice={market.yesPrice} noPrice={market.noPrice} />
-
           {/* Theta Time Decay */}
           <ThetaCard theta={market.theta} market={market} priceHistory={yesPriceHistory} />
 
@@ -413,7 +409,7 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
           )}
 
           {/* Base Rate Analysis */}
-          <BaseRateCard baseRate={market.baseRate} flb={market.flb} />
+          <BaseRateCard baseRate={market.baseRate} />
 
           {/* Resolution Analysis */}
           <ResolutionCard resolution={market.resolutionAnalysis} yesPrice={market.yesPrice} />
@@ -509,8 +505,6 @@ function TradingCostsCard({ market }) {
   }
 
   const rt = computeRoundTripCostPP(market.yesPrice, market.spread, market.feeParams);
-  const rawEdgePP = market.flb?.bestEdge != null ? market.flb.bestEdge * 100 : null;
-  const netAfterCosts = rawEdgePP != null ? rawEdgePP - rt.totalCostPP : null;
 
   return (
     <div className="rounded-lg border border-[#1f2937] p-4" style={{ background: '#111827' }}>
@@ -532,20 +526,6 @@ function TradingCostsCard({ market }) {
           <span className="text-gray-400 font-semibold">Total Cost</span>
           <span className="text-gray-200 font-semibold">{rt.totalCostPP.toFixed(2)}pp</span>
         </div>
-        {rawEdgePP != null && (
-          <>
-            <div className="flex justify-between">
-              <span className="text-gray-500">Edge</span>
-              <span className="text-gray-300">{rawEdgePP.toFixed(2)}pp</span>
-            </div>
-            <div className="flex justify-between font-semibold">
-              <span className="text-gray-400">Net After Costs</span>
-              <span style={{ color: netAfterCosts > 0 ? '#00d4aa' : '#ef4444' }}>
-                {netAfterCosts.toFixed(2)}pp
-              </span>
-            </div>
-          </>
-        )}
       </div>
       {market.takerFeePP > 0 && (
         <div className="mt-2 text-xs text-gray-500">

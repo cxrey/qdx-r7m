@@ -410,21 +410,8 @@ export function analyzeMultiOutcome(markets, baseRates) {
   };
 }
 
-// ─── Edge confidence (cross-system) ───
-export function getBaseRateEdgeConfidence(baseRateAnalysis, flbAnalysis) {
+// ─── Confidence shown on the base rate card ───
+export function getBaseRateEdgeConfidence(baseRateAnalysis) {
   if (!baseRateAnalysis) return 'UNKNOWN';
-
-  // Both FLB and base rate agree on direction → higher confidence
-  if (flbAnalysis && baseRateAnalysis.suggestion) {
-    const flbSays = flbAnalysis.bestSide === 'YES' ? 'BUY_YES' : flbAnalysis.bestSide === 'NO' ? 'BUY_NO' : null;
-    if (flbSays === baseRateAnalysis.suggestion) {
-      return baseRateAnalysis.confidence === 'HIGH' ? 'VERY_HIGH' : 'HIGH';
-    }
-    // Disagreement
-    if (flbSays && flbSays !== baseRateAnalysis.suggestion) {
-      return 'CONFLICTED';
-    }
-  }
-
   return baseRateAnalysis.confidence;
 }

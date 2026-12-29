@@ -172,8 +172,8 @@ Tests: `04-market.test.js`
 | PRO-01 | YES and NO corrections mirror each other | `FLBEngine.js:17-44` | PROVED | Enumerated 999 ticks × 1 to 40 conditions |
 | PRO-02 | A higher price never gets a lower adjusted probability | `FLBEngine.js:17-44` | PROVED | Enumerated 999 ticks, for single-condition markets |
 | PRO-03 | Each "and" in the rules is a separate condition | `ResolutionAnalyzer.js:77-81,129-147` | TESTED BUT NOT PROVED | Fixed. "And" counts only in sentences that state a requirement ("must", "requires", "only if" and similar). "Both", "as well as" and similar phrases still count as 3 conditions. The count is a label and feeds no estimate (PRO-04) |
-| PRO-04 | The sizer's starting estimate reflects the market, not its wording | `FLBEngine.js:73-81`, `KellyCalculator.jsx:384-393` | TESTED BUT NOT PROVED | Fixed. The number of conditions no longer changes the bias correction, so it cannot move the default estimate, side or bet. The example bet stays at $58 |
-| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | `FLBEngine.js:4-11,108` | BROKEN | The curve peaks at 2.8 points. Before PRO-04 was fixed, markets with an inflated condition count reached it; now no market does, so the "FLB Opportunities Only" filter could only empty the list. Its checkbox is now hidden |
+| PRO-04 | The sizer's bet depends on your estimate and the market, not on how the rules are worded | `KellyCalculator.jsx` | TESTED BUT NOT PROVED | Fixed. There is no default bet any more. Six entered estimates give the same bets for two wordings of the same rules |
+| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | `FLBEngine.js:4-11,108` | BROKEN | The curve peaks at 2.8 points. Nothing in the app reads the level any more: the correction is kept for research only |
 | PRO-06 | Odd or missing fields do not crash processing, and prices are finite or null | `processMarket.js:166-366` | TESTED BUT NOT PROVED | 3,000 markets with random damage |
 | PRO-07 | Volume is a readable number | `processMarket.js:207-208` | BROKEN | `n/a` becomes NaN. Every other number uses `safeNum` |
 | PRO-08 | Prices are between 0 and 1 | `processMarket.js:189-190` | BROKEN | 55 and 45 are accepted as prices |
@@ -330,7 +330,7 @@ Tests: `10-analysis.test.js`
 | ANA-16 | A closed market has a settled price | `BaseRateEngine.js:274-280` | BROKEN | Prices of `["0","0"]` count as "No" |
 | ANA-17 | A base rate is between 0 and 1, and the gap is price minus rate | `BaseRateEngine.js:286-380` | TESTED BUT NOT PROVED | 2,000 random histories |
 | ANA-18 | More volume never means more expected edge | `VolumeEfficiencyEngine.js:27-68,113-196` | TESTED BUT NOT PROVED | $1 to $1bn in steps of about 1.2%, and every tick at 37 volumes |
-| ANA-19 | The agreement label is right for every input | `BaseRateEngine.js:414-430` | PROVED | Enumerated all 27 combinations of suggestion, side and confidence |
+| ANA-19 | The confidence on the base rate card is the base rate's own | `BaseRateEngine.js` | PROVED | Enumerated all 27 combinations of suggestion, confidence and price-correction side. The correction no longer raises or lowers it |
 
 ### Module 11: batch fetching and caches
 
@@ -362,14 +362,14 @@ Tests: `12-filters.test.js`
 | FIL-04 | Every filter in the panel does something | `FilterPanel.jsx:425-453` | BROKEN | "Flow Direction", "Leaderboard Active" and "Relevant Expert Active" are never read. Neither is "Show portfolio fit" |
 | FIL-05 | Every sort option sorts | `filterAndSort.js:161-162` | BROKEN | "Wallet Flow Imbalance" reads `_flowImbalance`, which nothing sets |
 | FIL-06 | Conjunction types can be combined | `filterAndSort.js:104-110` | BROKEN | "None" overrides the other ticked types |
-| FIL-07 | Sorting is right with missing values | `filterAndSort.js:130-174` | TESTED BUT NOT PROVED | 16 of the 18 options, both directions, 300 random lists |
+| FIL-07 | Sorting is right with missing values | `filterAndSort.js:130-174` | TESTED BUT NOT PROVED | 15 of the 17 options, both directions, 300 random lists |
 | FIL-08 | Lower-casing the search text does not change what it matches | `App.jsx:247`, `filterAndSort.js:41` | BROKEN | "İstanbul" does not find "İstanbul", because its lower-case form has an extra character |
 | FIL-09 | Any text can be searched for | `filterAndSort.js:40-42` | TESTED BUT NOT PROVED | 50,000 random strings |
 | FIL-10 | A slider is always moved by mouse or touch | `DualRangeSlider.jsx:210-240,261-266` | BROKEN | With the arrow keys the box shows the new value but the filter is never applied |
 | FIL-11 | The lower thumb stays below the upper one | `DualRangeSlider.jsx:201-221` | BROKEN | Dragged past it while both are at the same value, it stays there and no longer matches its box |
 | FIL-12 | Leaving a box reports a change only if there was one | `DualRangeSlider.jsx:164-173` | BROKEN | It always does. The table then treats the filters as new and closes the open market (see module 13) |
 | FIL-13 | The volume box shows the volume in use | `formatters.js:48-53`, `DualRangeSlider.jsx:52-63` | BROKEN | At 268 of 1,001 positions it shows a rounded one, for example "$10K" for $9,800 |
-| FIL-14 | Every filter has a default | `filterDefaults.js:5-37`, `FilterPanel.jsx:69-71,131` | BROKEN | "Positive edge after fees only" does not, so "Reset filters" does not appear when it is the only one on |
+| FIL-14 | "Reset filters" appears whenever a filter is on | `filterDefaults.js`, `FilterPanel.jsx` | TESTED BUT NOT PROVED | Fixed. The only filter without a default, "Positive edge after fees only", is gone. The test turns on every tick box and button of the panel, one at a time |
 | FIL-15 | The debounced value is the last one typed | `useDebounce.js:3-12` | TESTED BUT NOT PROVED | 2,000 random runs |
 | FIL-16 | Rounding does not reach the next unit | `formatters.js:6-11` | BROKEN | $999,990 is shown as "$1000.0K" |
 | FIL-17 | A formatted volume is close to the real one | `formatters.js:6-11` | TESTED BUT NOT PROVED | Within 5% for 200,000 random amounts |
@@ -387,7 +387,7 @@ The table's rows are keyed by position, not by market (`react-window`), so a row
 | UI-03 | A second pasted link opens a fresh panel | `ResultsTable.jsx:341-348` | TESTED BUT NOT PROVED | The table closes the first panel before opening the second, so its estimate is not carried over |
 | UI-04 | A new filters object means the filters changed | `ResultsTable.jsx:192-198`, `DualRangeSlider.jsx:164-173` | TESTED BUT NOT PROVED | Fixed with UI-02. The open market closes only when the content of a filter changes. Clicking into a filter box and out again leaves it open |
 | UI-05 | A price flash stays with its market | `usePriceFlash.js:25-48` | BROKEN | After a re-sort, the market now in that row flashes |
-| UI-06 | A row is redrawn when anything it shows changes | `MarketRow.jsx:383-413` | BROKEN | Changes to spread, fee, end date (yield), link or edge after fees alone are ignored, so the old value stays |
+| UI-06 | A row is redrawn when anything it shows changes | `MarketRow.jsx:383-413` | BROKEN | Changes to spread, fee, end date (yield) or link alone are ignored, so the old value stays |
 | UI-07 | The last point of the price history is the newest price | `MarketDetailPanel.jsx:125-133,149-161` | TESTED BUT NOT PROVED | Fixed. Only a newly downloaded history can update the price, never one from the 60-second cache. The live 70c stays. On live data a newly downloaded history was minutes old too (it showed 32.5c while Polymarket had 19.5c), so it now counts only for a market without a live price: `livePriceWins.test.js` |
 | UI-08 | The panel shows live prices | `MarketDetailPanel.jsx:153-161` | BROKEN | Once the history has loaded, the panel's "Share Price", yields and header stay at its last point while the table and the sizer move on |
 | UI-09 | No card ever fails | `App.jsx:424-434` | BROKEN | One error boundary covers the whole table, so a fault in one card replaces every market with an error message |
@@ -416,10 +416,9 @@ Tests: `15-cross.test.js`. Each row sets what one module guarantees against what
 
 | ID | The sender guarantees | The receiver assumes | Where | Label | Result |
 |---|---|---|---|---|---|
-| X-01 | `App.jsx:169-186` changes only `yesPrice` and `noPrice` when a price moves | The sizer's starting estimate (`flb.adjusted*Prob`) belongs to the current price | `KellyCalculator.jsx:388-393`, `ResultsTable.jsx:368-377` | TESTED BUT NOT PROVED | Fixed. The estimate is recalculated with each price move, and follows the price in an open sizer until you move the slider. From 85c to 70c the sizer suggests $2 (it was $143), the same as a fresh load. A check in a real browser showed that the table did not pass live prices on to its rows, so an open sizer never saw them. `ResultsTable.jsx` now does (`liveTableRows.test.js`) |
+| X-01 | `App.jsx` changes only `yesPrice` and `noPrice` when a price moves | The sizer starts at the current price | `KellyCalculator.jsx`, `ResultsTable.jsx` | TESTED BUT NOT PROVED | Fixed. The slider follows the price in an open sizer until you enter an estimate. After a move from 85c to 70c it starts at 70%, and an entered 80% gives the bet a fresh load gives |
 | X-02 | Same as X-01 | Edge score, fair-price gap, theta and fee shown in a row belong to the price in that row | `MarketRow.jsx`, `App.jsx:169-186` | BROKEN | After a move from 85c to 50c the row shows the new price next to the old gap and theta |
 | X-03 | `App.jsx` applied price updates only to markets in the catalog | A market opened from a link gets live prices like any other | `App.jsx:196-202`, `useDirectLookup.js:117` | TESTED BUT NOT PROVED | Fixed. The markets on screen, one opened from a link included, are always subscribed, and their prices are applied to the link's market too: `onScreenMarketsLive.test.js`. On live data the app had kept 86.5c while Polymarket was at 55c |
-| X-04 | A resolution sets `closed` and the final prices, nothing else | A market with `netEdgeTaker > 0` can still be traded | `useAutoRefresh.js:87-98`, `filterAndSort.js` | BROKEN | The resolved market stays in the "positive edge after fees" list until the next full refresh |
 | X-05 | The panel passes the order book of the selected side | The book is the Yes book | `MarketDetailPanel.jsx:382`, `SpreadFrictionCard.jsx:81-88` | BROKEN | With "No" selected, "Buy Yes" shows 81c where it costs 21c. The labels are swapped; the sizer is not affected because it is told the side |
 | X-06 | `spread` is the best offer minus the best bid; the price can be a last trade outside the middle | The price is the midpoint, so price plus half the spread is the best offer | `processMarket.js:219-220`, `executionCost.js:39-42` | BROKEN | Price 30c, bid 20c, offer 60c: the estimated cost is 50c although the 60c offer is known |
 | X-07 | `spread` comes from the real bid and ask when both are known | `spread` is an estimate from the overround | `processMarket.js:219-222`, `SpreadFrictionCard.jsx:45-55` | BROKEN | A real 2c spread is shown as "~2.0c, estimated from overround" |
@@ -443,7 +442,7 @@ missed. These hand-offs were already tested in Phase 2:
 |---|---|
 | Fees and order book into sizing | FEE-01, FEE-02, EXE-01 to EXE-07, KEL-05 |
 | Server replies into processing | PRO-07 to PRO-10, PRO-15, API-05 |
-| Rules analysis into the bias correction and the default bet | PRO-03, PRO-04 |
+| Rules analysis into the sizer | PRO-03, PRO-04 |
 | Price history into the table and the sizer | UI-07, UI-08, API-15, KEL-22, CAC-10 |
 | Full refresh into the live catalog | LIV-14 to LIV-19 |
 | Live prices into rows | UI-05, UI-06 |
@@ -483,7 +482,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | X-05 | The book is the Yes book | Yes | Select "No" in the panel | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-05"` |
 | KEL-13 | "Max Position" limits the position | Yes | Bet again on a market already held | Possibly: a comment says "any single bet", the label says "Max Position" | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "KEL-13"` |
 | POR-14 | A holding is in the wallet or entered by hand, not both | Yes | Enter by hand a position the wallet also holds | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-14"` |
-| X-04 | A market with `netEdgeTaker > 0` can still be traded | Yes | Any market that resolves while listed | No: the comment at `useAutoRefresh.js:88` says the opposite | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-04"` |
 | X-09 | A correlation above 0.5 is real | Yes | Hold any market with a matching letter sequence | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "X-09"` |
 | POR-05 | Entity names match whole words | Yes | Same; this is the cause of X-09 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-05"` |
 | POR-06 | Markets with nothing in common are uncorrelated | Yes | Same | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-06"` |
@@ -626,7 +624,7 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | PRO-20 | Volumes are whole dollars | Yes | Volume between two bands | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-20"` |
 | PRO-22 | The edge score is between 0 and 100 | Yes | A thin favourite with no end date | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-22"` |
 | PRO-23 | An unchanged base rate means an unchanged gap | Yes | A price moves, then base rates arrive again | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-23"` |
-| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | Yes | Every market | Possibly: a strict threshold | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-05"` |
+| PRO-05 | A normal market can reach the 3-point "bias opportunity" level | No | The app no longer uses the correction | Possibly: a strict threshold | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "PRO-05"` |
 | POR-22 | The table's row order matches the order of `positionSignals` | Yes | Sort the portfolio table | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-22"` |
 | POR-07 | A portfolio with positions has a value above zero | Yes | Every position is worth $0 | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "POR-07"` |
 | SPR-04 | A base rate edge is shown on the side it favours | Yes | A base-rate gap under 3c | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "SPR-04"` |
@@ -647,7 +645,6 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 | FIL-04 | Every filter in the panel does something | Yes | Use any of the four controls | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "FIL-04"` |
 | FIL-05 | Every sort option sorts | Yes | Sort by "Wallet Flow Imbalance" | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "FIL-05"` |
 | FIL-06 | Conjunction types can be combined | Yes | Tick "None" with another type | Possibly | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "FIL-06"` |
-| FIL-14 | Every filter has a default | Yes | Only "positive edge after fees" is on | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "FIL-14"` |
 | FIL-11 | The lower thumb stays below the upper one | Yes | Drag one thumb past the other | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "FIL-11"` |
 | FIL-08 | Lower-casing the search text does not change what it matches | Yes | Search for text with a Turkish İ | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "FIL-08"` |
 | UI-12 | The search box is empty before a paste | Yes | Paste into a search box that has text | Possibly: paste starts a new search | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "UI-12"` |
@@ -675,14 +672,100 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 ## Totals
 
 - Modules checked: 14 of 14
-- Tests: 267 in 16 files (KEL-05 has two)
+- Tests: 266 in 16 files (KEL-05 has two)
 
 | Label | Count |
 |---|---|
 | PROVED | 16 |
-| TESTED BUT NOT PROVED | 78 |
-| BROKEN | 172 |
+| TESTED BUT NOT PROVED | 79 |
+| BROKEN | 170 |
 | COULD NOT TEST | 3 |
-| **Total** | **269** |
+| **Total** | **268** |
 
-Of the 172 BROKEN: 112 can be caused by ordinary use, 44 need unusual conditions, 10 cannot be caused today and 6 affect developers only.
+Of the 170 BROKEN: 109 can be caused by ordinary use, 44 need unusual conditions, 11 cannot be caused today and 6 affect developers only.
+
+## Tests changed when the price correction left the app
+
+The owner decided that the price correction in `src/FLBEngine.js` must not affect anything in the app, that the
+sizer starts at the market price, and that it suggests no bet until an estimate is entered. A study of resolved
+markets had found too little data to say whether the correction beats the market
+(`research/default-estimate-vs-market/REPORT.md`). The owner approved changing the tests that required the correction
+or a default bet. This is every existing test that was changed or removed.
+
+"Listed" means it was in the list of 28 the owner approved. "Also found" means it turned up while making the
+change and conflicts for the same reason, which the owner had approved in advance.
+
+### An estimate is entered first; what is checked is unchanged
+
+There is no default bet any more, so these need an estimate before a bet can be shown. Each got that one step.
+
+| Test file | Test | |
+|---|---|---|
+| `kellyCalculatorHeader` | shows the bet size after limits, the same number the expanded view recommends | Listed |
+| `kellyCalculatorHeader` | without a portfolio, shows the unconstrained Kelly size | Listed |
+| `unpricedHoldings` | rules out a bet, by name, when it uses up the limit | Listed |
+| `unpricedHoldings` | without a wallet, bets are sized as before | Listed |
+| `wideQuotes` | suggests nothing while the price is marked out of date, and says why | Listed |
+| `sizerOrderBook` | a price move, then a reloaded book, gives the bet a fresh load would suggest | Listed |
+| `sizerOrderBook` | no bet while the book loads, when it fails, and when there is none | Listed |
+| `sizerOrderBook` | no bet once the book is more than 60 seconds old, until it is reloaded | Listed |
+
+Two more tests in `unpricedHoldings` ("is not blamed when priced holdings alone reach the limit" and "while loading,
+after a failed refresh, and until one succeeds") use the same helper, so they enter an estimate too.
+
+### The expected result changed
+
+| Test file | Test (new name if renamed) | Before | Now | Reason | |
+|---|---|---|---|---|---|
+| `kellyCalculatorSizing` | in a sizer that is already open, a price move alone does not create an edge | Slider at 87.2%, then 70.5% | 85%, then 70% | It starts at the market price | Listed |
+| `kellyCalculatorSizing` | changing side converts your estimate: 90% for Yes is 10% for No | 12.8%, the correction's value for No | 10% | Changing side converts the entered estimate | Listed |
+| `invariants/04-market` | PRO-04 | The default bet is the same for both wordings | No default bet, and the same entered estimates give the same bets for both wordings | There is no default bet | Listed |
+| `processMarket` | a "bias opportunity" from the price correction adds nothing | +15 to the edge score | 0 | The correction must not affect scores | Listed |
+| `processMarket` | a "moderate edge" from the price correction adds nothing | +8 | 0 | Same | Listed |
+| `processMarket` | tracks engine failures in _engineFailures | The correction fails | Theta fails | The correction no longer runs. The check is the same | Listed |
+| `processMarket` | includes all expected fields | `flb` is a field | It is not in the list | Same | Listed |
+| `feePipeline.integration` | feesEnabled=false produces zero fee fields and a consistent fee-free flag | Also reads the correction's copy of the flag | Reads the market's flag only | Same | Listed |
+| `baseRateEngine` | a price correction that points the same way does not raise the confidence | VERY_HIGH | HIGH | The correction must not affect the base rate's confidence | Listed |
+| `baseRateEngine` | a price correction that points the other way does not lower it | CONFLICTED | HIGH | Same | Listed |
+| `invariants/10-analysis` | ANA-19 | Agreement with the correction raises the label, a clash changes it | The label is the base rate's own, for all 27 combinations | Same | Listed |
+| `spreadFrictionEngine` | counts multiple edges correctly | 3 edges, 2 survive | 2 edges, 1 survives | The correction is not an edge | Listed |
+| `filterAndSort` | there is no filter on the price correction any more | The filter keeps 1 of 3 markets | All 3 stay | The filter is gone | Listed |
+| `filterAndSort` | there is no sort on the price correction any more: the order stays as it was | Sorted by the correction | The order does not change | The sort option is gone | Listed |
+| `invariants/12-filters` | FIL-07 | 16 of 18 sort options | 15 of 17 | Same | Listed |
+| `invariants/12-filters` | FIL-14 | BROKEN, shown with "Positive edge after fees only" | TESTED, for every tick box and button of the panel | The filter it used is gone, and with it the fault | Also found |
+| `invariants/13-ui` | UI-06 | Five kinds of change, "edge after fees" one of them | The other four | That column is gone. Still BROKEN | Also found |
+| `invariants/15-cross` | X-01 | The default bet after a price move is the one a fresh load gives | The slider's start, and the bet for an entered 80%, are | With no default bet the old test compared 0 with 0 | Also found |
+| `filterPanel` | does not offer "FLB Opportunities Only": the price correction is for research only | The filter is off by default | The filter does not exist | The filter is gone | Also found |
+| `feePipeline.integration` | filterAndSort fee sort in maker mode sorts by negated rebate | Compared the correction's copy of the rebate | Compares the rebate itself, and requires a difference | The sort no longer reads the correction. The old test would have compared 0 with 0 | Also found |
+| `flbEngine` | any number of detected conditions gives the same price correction, side and edge (research only) | Read the correction from the processed market | Calculates it directly | The market no longer carries it, so the old test would have compared nothing | Also found |
+| `liveTableRows` | an open sizer gets the new price, and its starting estimate follows it (X-01) | Within 5 points of 70% | Exactly 70% | It starts at the market price | Also found |
+
+### Removed
+
+| Test file | Test | Reason | |
+|---|---|---|---|
+| `spreadFrictionEngine` | FLB edge survives when raw edge > halfSpread | The correction is not an edge. One new test replaces these three: it is never listed, whatever its size, the spread or the fee | Listed |
+| `spreadFrictionEngine` | FLB edge killed when raw edge < halfSpread | Same | Listed |
+| `spreadFrictionEngine` | FLB edge subtracts the taker fee on top of half spread | Same. The fee is still tested on the base rate edge and on theta | Listed |
+| `feePipeline.integration` | FLB result includes fee-adjusted net edges | Markets no longer carry the correction's result | Listed |
+| `invariants/15-cross` | X-04 (BROKEN): a market that has just resolved is no longer listed as having an edge | The "Positive edge after fees only" filter is gone, so nothing can be listed by it | Listed |
+| `feePipeline.integration` | positiveEdgeAfterFees filter removes markets with non-positive net edge | The filter is gone | Also found |
+
+Made-up data only: the unused `flb` value was taken out of `helpers/marketFixtures.js`, `processMarket` (including
+"caps at 100" and "returns 0 when all inputs are null/empty", which check the same as before) and `filterAndSort`,
+and out of the benchmark's made-up markets.
+
+One check outside this suite, `research/default-estimate-vs-market/checks/sizer.check.js`, compares the study's bet
+with the sizer's default bet. It now runs only on the commit that was studied, as the report's section 7 explains.
+
+### The replacement tests
+
+These were written before the code and seen to fail first. The new files were not part of the audit above.
+
+| Test file | What it covers |
+|---|---|
+| `correctionTable` | Nothing in the app imports the correction, and it changes no score, sort, filter, alert or card |
+| `ownEstimate` | The sizer: start, no bet without an estimate, sides, fees, and when an estimate is saved |
+| `estimates` | What is stored, every version kept, outcomes, and existing or damaged data left alone |
+| `estimateScoring` | Squared errors, groups and the interval |
+| `estimatesPage` | The page and the recording of outcomes in the running app |

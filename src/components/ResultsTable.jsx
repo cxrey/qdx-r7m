@@ -37,7 +37,7 @@ function updateSpreadCache(ref, marketId, value) {
 }
 
 // Single source of truth for grid column layout
-const GRID_COLS = '1fr 55px 55px 80px 75px 45px 60px 80px 45px 60px 70px 75px 60px 58px 58px 45px 50px 65px 75px';
+const GRID_COLS = '1fr 55px 55px 80px 75px 45px 60px 80px 45px 70px 75px 60px 58px 58px 45px 50px 75px';
 
 // Row component for react-window v2
 // In v2, rowProps are spread directly as component props (not wrapped in `data`)
@@ -451,7 +451,6 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
         <div title="Annualized yield of the favourite (80¢+) held to resolution, if it wins (bought at ~the ask, fees included)">Yield/yr</div>
         <div>Category</div>
         <div>Edge</div>
-        <div>FLB Edge</div>
         <div>Theta</div>
         <div>Rules</div>
         <div>V-P</div>
@@ -459,7 +458,6 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
         <div>Spread</div>
         <div>Fee</div>
         <div>Conj</div>
-        <div className="hidden md:block">FLB Side</div>
         <div className="hidden md:block">Flow</div>
       </div>
 

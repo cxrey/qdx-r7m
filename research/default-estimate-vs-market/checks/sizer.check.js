@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The study's bet for a market must be the one the real sizer component shows.
+// Runs only on commit 6868c8a, the app that was studied: the sizer has no default bet any more (REPORT.md, section 7).
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { createElement as h } from 'react';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';

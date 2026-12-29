@@ -83,13 +83,27 @@ Tests the batch fetch algorithms that coordinate CLOB requests across spread, fl
 Tests the market processing pipeline and base rate statistical analysis.
 
 **What's covered:**
-- `processMarket`: price extraction, category inference, edge score calculation, days-left computation, engine integration wiring (FLB, theta, resolution, volume efficiency, base rate, conjunction)
+- `processMarket`: price extraction, category inference, edge score calculation, days-left computation, engine integration wiring (theta, resolution, volume efficiency, base rate, conjunction)
 - `computeBaseRates`: YES/NO resolution counting, price bucket distribution, ambiguous resolution filtering
 - `analyzeBaseRate`: weighted average from 4 sources (catPrice×3, category×2, price×2, duration×1), gap classification (NARRATIVE_PREMIUM, NARRATIVE_DISCOUNT, FAIR), null guards for insufficient data
-- `getBaseRateEdgeConfidence`: FLB agreement/conflict detection, confidence passthrough
+- `getBaseRateEdgeConfidence`: confidence passthrough
 - `fetchResolvedMarkets`: localStorage cache (24h TTL), concurrent page fetching, exponential backoff with Retry-After header, abort handling
 
 **Mock pattern:** All engine modules mocked via `vi.mock()` — processMarket tests wiring, not engine internals. Base rate engine tests mock `fetch` and `localStorage` for network tests, use real `computeBaseRates`/`analyzeBaseRate` for pure computation tests.
+
+### Your Estimates (`estimates.test.js`, `estimateScoring.test.js`, `ownEstimate.test.js`, `estimatesPage.test.js`, `correctionTable.test.js`)
+
+Tests the estimates you enter: how they are saved, how they are scored, and that nothing else sets them.
+
+**What's covered:**
+- Every version of an estimate is kept, as the probability of Yes, with the market price of its moment
+- Only the last version before the scheduled end is scored; 50/50 outcomes and late estimates are left out
+- Existing and unreadable saved data is never overwritten
+- Squared errors, grouping of related markets, and how often the 95% interval misses the truth in simulated markets
+- The sizer: no bet without an estimate, changing side converts it, fees shown and counted
+- The price correction in `FLBEngine.js` is not imported by the app and changes nothing in it
+
+**Mock pattern:** Real `localStorage` (jsdom) and real components; only the network calls in `../api` are mocked.
 
 ### UI Logic (`filterAndSort.test.js`, `dualRangeSlider.test.js`)
 

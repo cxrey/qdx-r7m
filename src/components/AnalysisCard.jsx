@@ -2,7 +2,7 @@
  * AnalysisCard — shared shell for all analysis card components.
  *
  * Usage:
- *   <AnalysisCard title="FLB Analysis" badge={<span>...</span>} emptyWhen={!data} emptyMessage="No data">
+ *   <AnalysisCard title="Theta Analysis" badge={<span>...</span>} emptyWhen={!data} emptyMessage="No data">
  *     {card body}
  *   </AnalysisCard>
  */

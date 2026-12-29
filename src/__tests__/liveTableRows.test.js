@@ -17,14 +17,13 @@ import ResultsTable from '../components/ResultsTable';
 import { PortfolioProvider } from '../contexts/PortfolioContext';
 import { DEFAULT_FILTERS } from '../filterDefaults';
 import { processMarket } from '../processMarket';
-import { analyzeFLB } from '../FLBEngine';
 import { makeMarket } from './helpers/marketFixtures';
 
 const portfolio = { hasPortfolio: false, isMarketHeld: () => false, getHeldPosition: () => null, addManualPosition: () => {} };
 const fixed = { lookupState: { isLookupActive: false, fetchedMarkets: [], foundInLoadedId: null, lookupLoading: false }, filters: DEFAULT_FILTERS, leaderboardReady: false, onLivePriceUpdate: () => {} };
 const make = (id, yes) => processMarket(makeMarket({ id, question: `Will ${id} win?`, clobTokenIds: [`${id}-yes`, `${id}-no`], outcomePrices: JSON.stringify([yes, 1 - yes]) }));
 // What App's price tick does to a market
-const moveTo = (m, yesPrice) => { const next = { ...m, yesPrice, noPrice: 1 - yesPrice }; return { ...next, flb: analyzeFLB(next) }; };
+const moveTo = (m, yesPrice) => ({ ...m, yesPrice, noPrice: 1 - yesPrice });
 const table = (markets, priceFlashes = {}) => h(PortfolioProvider, { value: portfolio, details: null }, h(ResultsTable, { ...fixed, markets, priceFlashes }));
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 const row = (id) => screen.getByText(`Will ${id} win?`, { selector: 'a' }).closest('.market-row');
@@ -66,6 +65,6 @@ describe('a live price reaches the rows on screen', () => {
     expect(before).toBeGreaterThan(80);
     view.rerender(table([moveTo(a, 0.7), b])); await settle();
     expect(screen.getByText(/Buy Yes @ 70\.0c/)).toBeTruthy();
-    expect(Math.abs(Number(slider().value) - 70)).toBeLessThan(5);
+    expect(Number(slider().value)).toBeCloseTo(70, 6);
   });
 });

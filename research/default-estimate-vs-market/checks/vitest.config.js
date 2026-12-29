@@ -5,5 +5,10 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  test: { include: ['research/default-estimate-vs-market/checks/*.check.js'], testTimeout: 30_000 }, // the sizer check renders 544 sizers
+  test: {
+    // sizer.check.js compares the study's bet with the sizer's default bet. The app has had none since, so it
+    // only runs on the commit that was studied: see section 7 of REPORT.md.
+    include: ['research/default-estimate-vs-market/checks/analysis.check.js'],
+    testTimeout: 30_000,
+  },
 });

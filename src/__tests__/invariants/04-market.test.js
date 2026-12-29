@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Invariant audit, module 4: market processing and scoring. See INVARIANTS.md.
  * Uses the real engines (unlike processMarket.test.js, which mocks them).
@@ -5,12 +6,14 @@
 import process from 'node:process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { createElement as h } from 'react';
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, cleanup, fireEvent } from '@testing-library/react';
 import { proved, tested, broken, TICKS, rng } from '../helpers/invariant';
 import { processMarket, calculateEdgeScore, enrichWithBaseRate, tradingAssetIds } from '../../processMarket';
 import { analyzeFLB, getAdjustedProbability } from '../../FLBEngine';
 import { inferCategory as inferShared } from '../../categoryPatterns';
-import { calculateKelly } from '../../KellyEngine';
+import KellyCalculator from '../../components/KellyCalculator';
 import * as engineConfig from '../../engineConfig';
 
 const DAY = 86_400_000;
@@ -24,10 +27,11 @@ const raw = (over = {}) => ({
 });
 
 beforeEach(() => {
+  localStorage.clear();
   vi.useFakeTimers({ now: NOW });
   for (const m of ['warn', 'debug', 'info']) vi.spyOn(console, m).mockImplementation(() => {});
 });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('module 4: favourite-longshot correction', () => {
   proved('PRO-01', 'YES and NO corrections mirror each other: adj(p) + adj(1−p) = 1, at every 0.001 tick for 1 to 40 conditions', () => {
@@ -52,16 +56,27 @@ describe('module 4: favourite-longshot correction', () => {
     expect(resolutionAnalysis.conditionCount).toBeLessThanOrEqual(1);
   });
 
-  tested('PRO-04', 'the sizer\'s default bet does not depend on how many times the rules say "and"', () => {
-    // KellyCalculator opens at flb.bestSide with flb.adjusted*Prob as the estimate (modelEstimate)
-    const defaultBet = (description) => {
-      const m = processMarket(raw({ description }));
-      const k = calculateKelly(1 - m.flb.adjustedNoProb, m.gammaBestBid ? 1 - m.gammaBestBid : m.noPrice, m.flb.bestSide, m.feeParams);
-      return k.noEdge ? 0 : Math.round(1000 * k.fractionalKelly);
-    };
+  tested('PRO-04', 'the sizer has no default bet, and the same entered estimate gives the same bet however many times the rules say "and"', () => {
     const plain = 'Resolves YES if the bridge opens to traffic by the end date.';
     const wordy = plain + ' Cars and trucks and buses and bikes and pedestrians and trams all count.';
-    expect(defaultBet(wordy)).toBe(defaultBet(plain));
+    /** What the sizer shows before an estimate is entered, and for each estimate entered. */
+    const shown = (description) => {
+      const { container, getByText, getByRole, unmount } = render(h(KellyCalculator, { market: processMarket(raw({ description })) }));
+      const bets = [container.textContent];
+      fireEvent.click(getByText('expand'));
+      for (const pct of [1, 5, 15, 30, 60, 99]) {
+        fireEvent.change(getByRole('slider'), { target: { value: String(pct) } });
+        bets.push(container.querySelector('.text-2xl')?.textContent ?? 'no bet');
+      }
+      unmount();
+      return bets;
+    };
+    const bets = shown(plain);
+    expect(bets[0]).toContain('Enter your own estimate to get a bet size.');
+    expect(bets[0]).not.toContain('suggested');
+    expect(bets[1]).toBe('no bet');
+    expect(new Set(bets.slice(4)).size).toBeGreaterThan(1); // real, different sizes
+    expect(shown(wordy)).toEqual(bets);
   });
 
   broken('PRO-05', 'a single-condition market can reach the 3-point "bias opportunity" threshold', () => {

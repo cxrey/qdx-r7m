@@ -26,6 +26,8 @@ const MIN_KELLY_FRACTION = 0.05;
 import { allInCost } from '../executionCost';
 import { STALE_PRICE } from '../utils/quotePrice';
 import { formatPrice } from '../formatters';
+import { isLate, marketEstimate, sideLabel } from '../estimates';
+import { useSavedEstimate } from '../hooks/useSavedEstimate';
 
 const CYAN = '#00d4aa';
 const PINK = '#ff4d6a';
@@ -64,11 +66,11 @@ function NoEdgeCard({ kelly, cost }) {
 }
 
 // ── No suggested bet: something needed to size one is missing or out of date ──
-function NoBetCard({ reason }) {
+function NoBetCard({ reasons }) {
   return (
     <div className="rounded-lg border border-amber-700/50 p-4" style={{ background: 'rgba(245, 158, 11, 0.06)' }}>
       <div className="text-sm font-semibold text-amber-300 mb-1">No Suggested Bet</div>
-      <div className="text-xs text-gray-400">{reason}</div>
+      {reasons.map((reason) => <div key={reason} className="text-xs text-gray-400">{reason}</div>)}
     </div>
   );
 }
@@ -311,9 +313,7 @@ function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal
           </div>
           <div className="text-xs text-gray-400 mb-2">
             ~{shares.toFixed(1)} shares at {(quote.cost * 100).toFixed(2)}c all-in
-            <span className="text-gray-500">
-              {' '}({(quote.fillPrice * 100).toFixed(2)}c fill{quote.fee > 0 ? ` + ${(quote.fee * 100).toFixed(2)}c fee` : ''}, {SOURCE_LABEL[quote.source]})
-            </span>
+            <span className="text-gray-500">{' '}({costParts(quote)})</span>
             {quote.bookExhausted && <span className="text-amber-400"> — larger than the visible book</span>}
           </div>
           <div className="text-[10px] text-gray-500 mb-3">
@@ -406,22 +406,43 @@ function SettingsField({ label, value, onChange, min, max, step }) {
 // ── MAIN COMPONENT ──
 // ══════════════════════════════════════════════════════════════
 
-// Default estimate for a side: the FLB-adjusted probability (the app's own
-// model of what the price implies), else the price itself — i.e. no edge until
-// you enter a view. (It used to default to price + 5pp, so every market opened
-// showing an edge nobody had claimed.)
-function modelEstimate(market, side) {
-  const adjusted = side === 'YES' ? market.flb?.adjustedYesProb : market.flb?.adjustedNoProb;
-  const price = side === 'YES' ? market.yesPrice : market.noPrice;
-  const p = Number.isFinite(adjusted) ? adjusted : (price ?? 0.5);
-  return Math.max(0.01, Math.min(0.99, p));
-}
+const ENTER_ESTIMATE = 'Enter your own estimate to get a bet size.';
 
 const SOURCE_LABEL = {
   book: 'from the order book',
   estimate: 'estimated: mid + half the spread',
   quote: 'at the quoted price — no book or spread loaded',
 };
+
+/** What a share's cost is made of: "41.00c fill + 1.69c fee, from the order book". */
+function costParts(quote) {
+  const fee = quote.fee > 0 ? ` + ${(quote.fee * 100).toFixed(2)}c fee` : ', no fee';
+  return `${(quote.fillPrice * 100).toFixed(2)}c fill${fee}, ${SOURCE_LABEL[quote.source]}`;
+}
+
+/** What happened to the estimate just entered, or the last one saved earlier. */
+function SavedEstimate({ saved, market, side }) {
+  const last = saved.record?.versions.at(-1);
+  if (saved.failed) {
+    return (
+      <div className="text-[10px] text-amber-400 mt-1">
+        Not saved: this browser refused to store your estimate, so it will not be scored. Its storage may be full or turned off.
+      </div>
+    );
+  }
+  if (!last || saved.record.marketId !== market.id) return null;
+  const forSide = (yes) => (yes == null ? 'unknown' : `${((side === 'YES' ? yes : 1 - yes) * 100).toFixed(1)}%`);
+  const count = saved.record.versions.length;
+  return (
+    <div className="text-[10px] text-gray-500 mt-1">
+      {saved.now ? 'Saved' : 'Your last saved estimate'}: {forSide(last.yes)} for {sideLabel(market, side)}, when the market said {forSide(marketEstimate(last))}
+      {' '}({new Date(last.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}{count > 1 ? `; ${count} versions kept` : ''}).
+      {isLate(last, saved.record.outcome) && (
+        <span className="text-amber-400"> It came after the scheduled end or after the market closed, so it will not be scored.</span>
+      )}
+    </div>
+  );
+}
 
 /** `bookProblem`: why the order book can't be used right now (text), or null if it can. */
 export default function KellyCalculator({ market, portfolio, bookData = null, bookSide = 'YES', bookProblem = null }) {
@@ -430,13 +451,8 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
   const [settings, setSettings] = useState(getKellySettings);
   const [journalSaved, setJournalSaved] = useState(false);
 
-  // Side toggle: YES or NO
-  const defaultSide = (() => {
-    if (market.flb?.bestSide === 'YES' || market.flb?.bestSide === 'NO') return market.flb.bestSide;
-    if (market.yesPrice != null && market.yesPrice < 0.5) return 'YES';
-    return 'NO';
-  })();
-  const [side, setSide] = useState(defaultSide);
+  const [side, setSide] = useState('YES');
+  const sideName = sideLabel(market, side);
 
   // Market price for selected side (null = no price: nothing is sized against it)
   const marketPrice = (side === 'YES' ? market.yesPrice : market.noPrice) ?? null;
@@ -444,15 +460,34 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     : market.priceStale ? STALE_PRICE
       : portfolio?.noBetReason ?? bookProblem;
 
-  // The slider represents the probability of the SELECTED side happening.
-  // Internally, calculateKelly expects estProb = probability of YES (the event).
-  // Until you move the slider it follows the model's estimate for the current
-  // price; a price move on its own must not look like an edge.
-  const [ownEstimate, setOwnEstimate] = useState(null);
-  const sideProb = ownEstimate ?? modelEstimate(market, side);
+  // Your estimate as the probability of YES, in percent; null until you enter
+  // one. The slider shows it for the selected side, so switching sides converts
+  // it. Until you enter one the slider follows the market price: the app has no
+  // estimate of its own.
+  const [yesPct, setYesPct] = useState(null);
+  const saved = useSavedEstimate(market.id);
+  const sideProb = yesPct == null ? (marketPrice ?? 0.5) : (side === 'YES' ? yesPct : 100 - yesPct) / 100;
 
-  // Convert slider value to YES probability for the engine
+  // The engine expects the probability of YES
   const estProb = side === 'YES' ? sideProb : (1 - sideProb);
+
+  const handleEstimate = (e) => {
+    const pct = parseFloat(e.target.value);
+    const yes = side === 'YES' ? pct : 100 - pct;
+    setYesPct(yes);
+    saved.enter(market, yes / 100, side, e.nativeEvent.type === 'input');
+  };
+  // React's onChange fires on every step of a drag; the browser's own "change"
+  // event only when the slider is let go, and not if it is back where it began
+  const { rest } = saved;
+  const sliderRef = useCallback((slider) => {
+    slider?.addEventListener('change', rest);
+    window.addEventListener('pointerup', rest);
+    return () => {
+      slider?.removeEventListener('change', rest);
+      window.removeEventListener('pointerup', rest);
+    };
+  }, [rest]);
 
   // Fee context resolved once in processMarket — without it, calculateKelly
   // treats every market as fee-free and oversizes bets on fee-enabled categories.
@@ -480,7 +515,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
   const noBankroll = settings.bankroll > 0 ? null : 'Your bankroll is $0. Set it under Settings.';
   const blocked = missingInput ?? noSellers ?? noBankroll;
 
-  const betDollars = !blocked && kelly.valid && !kelly.noEdge
+  const betDollars = yesPct != null && !blocked && kelly.valid && !kelly.noEdge
     ? kelly.fractionalKelly * settings.bankroll
     : 0;
 
@@ -488,15 +523,14 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     () => applyPortfolioConstraints(betDollars, market, portfolio, settings, side),
     [betDollars, market, portfolio, settings, side]
   );
-  const noBetReason = blocked ?? constrained.noBetReason;
+  const noBetReasons = [yesPct == null ? ENTER_ESTIMATE : null, blocked ?? constrained.noBetReason].filter(Boolean);
+  const canBet = noBetReasons.length === 0;
 
   // The cost of the size actually suggested (limits can make it smaller,
-  // and a smaller order fills at least as well)
+  // and a smaller order fills at least as well); of one share without a bet
   const execQuote = useMemo(
-    () => constrained.adjustedDollars > 0
-      ? allInCost({ side, dollars: constrained.adjustedDollars, price: marketPrice, spread, book: bookData, bookSide, feeParams })
-      : quote,
-    [constrained.adjustedDollars, side, marketPrice, spread, bookData, bookSide, feeParams, quote]
+    () => allInCost({ side, dollars: constrained.adjustedDollars, price: marketPrice, spread, book: bookData, bookSide, feeParams }),
+    [constrained.adjustedDollars, side, marketPrice, spread, bookData, bookSide, feeParams]
   );
 
   const scenarios = useMemo(
@@ -543,11 +577,12 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     }
   }, [market, side, estProb, marketPrice, constrained, kelly, settings, execQuote]);
 
-  // Handle side change — reset estimate to the model's for that side
+  // The estimate stays: it is now shown for the other side. Nothing new is saved.
+  const { flush } = saved;
   const handleSideChange = useCallback((newSide) => {
+    flush();
     setSide(newSide);
-    setOwnEstimate(null);
-  }, []);
+  }, [flush]);
 
   if (collapsed) {
     return (
@@ -558,15 +593,15 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
         >
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-gray-400 uppercase">Position Sizer (Kelly)</span>
-            {noBetReason && <span className="text-[10px] text-amber-400">no bet: {noBetReason}</span>}
-            {!noBetReason && kelly.valid && !kelly.noEdge && (
+            {noBetReasons.map((reason) => <span key={reason} className="text-[10px] text-amber-400">no bet: {reason}</span>)}
+            {canBet && kelly.valid && !kelly.noEdge && (
               // The constrained size — the same number the expanded view
               // recommends (max-position cap and portfolio limits applied)
               <span className="text-[10px] text-gray-500">
                 ~${constrained.adjustedDollars.toFixed(0)} suggested
               </span>
             )}
-            {!noBetReason && kelly.valid && !kelly.noEdge && constrained.adjustedDollars > 0 && (
+            {canBet && kelly.valid && !kelly.noEdge && constrained.adjustedDollars > 0 && (
               <span className="text-[10px] text-gray-500">{fractionNote(kelly, settings.defaultFraction)}</span>
             )}
           </div>
@@ -617,7 +652,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
             }`}
             style={side === 'YES' ? { borderColor: CYAN, background: 'rgba(0,212,170,0.1)', color: CYAN } : {}}
           >
-            Buy Yes @ {market.yesPrice != null ? `${(market.yesPrice * 100).toFixed(1)}c` : '--'}
+            Buy {sideLabel(market, 'YES')} @ {market.yesPrice != null ? `${(market.yesPrice * 100).toFixed(1)}c` : '--'}
           </button>
           <button
             onClick={() => handleSideChange('NO')}
@@ -626,7 +661,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
             }`}
             style={side === 'NO' ? { borderColor: PINK, background: 'rgba(255,77,106,0.1)', color: PINK } : {}}
           >
-            Buy No @ {market.noPrice != null ? `${(market.noPrice * 100).toFixed(1)}c` : '--'}
+            Buy {sideLabel(market, 'NO')} @ {market.noPrice != null ? `${(market.noPrice * 100).toFixed(1)}c` : '--'}
           </button>
         </div>
 
@@ -634,19 +669,24 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="text-xs text-gray-400">
-              Your probability estimate for <span className="text-gray-200 font-medium">{side === 'YES' ? 'YES' : 'NO'}</span>
+              Your probability estimate for <span className="text-gray-200 font-medium">{sideName.replace(/^(Yes|No)/, side)}</span>
             </label>
-            <span className="text-sm font-bold" style={{ color: CYAN }}>
-              {(sideProb * 100).toFixed(1)}%
+            <span className="flex items-baseline gap-1.5">
+              {yesPct == null && <span className="text-[10px] text-gray-500">not entered — showing the market price</span>}
+              <span className={`text-sm font-bold ${yesPct == null ? 'text-gray-500' : ''}`} style={yesPct == null ? {} : { color: CYAN }}>
+                {yesPct == null && marketPrice == null ? '--' : `${(sideProb * 100).toFixed(1)}%`}
+              </span>
             </span>
           </div>
           <input
+            ref={sliderRef}
             type="range"
             min={1}
             max={99}
             step={0.5}
             value={sideProb * 100}
-            onChange={(e) => setOwnEstimate(parseFloat(e.target.value) / 100)}
+            onChange={handleEstimate}
+            onBlur={flush}
             className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
             style={{
               background: `linear-gradient(to right, ${CYAN} ${sideProb * 100}%, #374151 ${sideProb * 100}%)`,
@@ -657,17 +697,23 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
             <span>Market: {marketPrice != null ? `${(marketPrice * 100).toFixed(1)}%` : '--'}</span>
             <span>99%</span>
           </div>
+          <SavedEstimate saved={saved} market={market} side={side} />
+          {marketPrice != null && !market.priceStale && !execQuote.noSellers && (
+            <div className="text-xs text-gray-400 mt-2">
+              Buying {sideName} costs {(execQuote.cost * 100).toFixed(2)}c a share <span className="text-gray-500">({costParts(execQuote)})</span>.
+            </div>
+          )}
         </div>
 
-        {noBetReason && <NoBetCard reason={noBetReason} />}
+        {!canBet && <NoBetCard reasons={noBetReasons} />}
 
         {/* NO EDGE state */}
-        {!noBetReason && kelly.valid && kelly.noEdge && (
+        {canBet && kelly.valid && kelly.noEdge && (
           <NoEdgeCard kelly={kelly} cost={quote.cost} />
         )}
 
         {/* Only show remaining sections if there IS an edge */}
-        {!noBetReason && kelly.valid && !kelly.noEdge && (
+        {canBet && kelly.valid && !kelly.noEdge && (
           <>
             {/* 2. SENSITIVITY TABLE */}
             <SensitivityTableView rows={sensitivity} side={side} sideProb={sideProb} />
@@ -710,7 +756,7 @@ export function KellySizeLink({ market }) {
   if (!market.yesPrice && !market.noPrice) return null;
 
   // Quick check: is there any possible edge?
-  const hasAnyAnalysis = market.flb || market.baseRate || market.volumeEfficiency;
+  const hasAnyAnalysis = market.baseRate || market.volumeEfficiency;
   if (!hasAnyAnalysis) return null;
 
   return (
