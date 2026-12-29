@@ -185,7 +185,7 @@ The last line in Terminal should now contain `qdx-r7m`.
 npm ci
 ```
 
-This takes from a few seconds to a few minutes. You should see a line like `added 280 packages`.
+This takes from a few seconds to a few minutes. You should see a line like `added 281 packages`.
 
 You will also see warnings about "deprecated" packages, "vulnerabilities" and "install-scripts". You can go on. Do not run the commands that these warnings suggest, such as `npm audit fix`. They change the app's files, and later updates can fail.
 
@@ -240,7 +240,7 @@ To stop the app, click the Terminal window and press **Control + C**.
 
 ## Install on a Windows PC
 
-You need about 30 minutes, an internet connection, and Windows 10 or 11. You do these steps once.
+You need about 30 minutes, an internet connection, and Windows 11. Windows 10 should work too, but it was not tested. You do these steps once.
 
 ### Windows step 1: Open Command Prompt
 
@@ -267,7 +267,7 @@ echo %PROCESSOR_ARCHITECTURE%
 ```
 
 - **`AMD64`** is the usual answer, for Intel processors too. Choose **x64** when a download page asks.
-- **`ARM64`** means that your PC has an ARM processor. Choose **ARM64** when a download page asks.
+- **`ARM64`** means that your PC has an ARM processor. Choose **ARM64** when a download page asks. The app was tested once on such a PC, in December 2026.
 
 ### Windows step 3: Install Git
 
@@ -807,7 +807,7 @@ src/
   hooks/           loading, refreshing, and saved state
   contexts/        the portfolio, shared between tabs
   utils/           small helpers: filters, days left, market links
-  *.js             the logic: requests, live prices, fees, Kelly formula, scoring, backup
+  *.js             the logic: requests, prices, fees, bet size, backup
   __tests__/       tests
   __benchmarks__/  speed measurements
 research/          two studies with their code and results
