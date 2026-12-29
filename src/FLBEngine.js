@@ -1,5 +1,5 @@
 import { computeFeePP, computeMakerRebatePP, isFeeFree } from './feeCalculator';
-
+// RESEARCH ONLY, never in the app (correctionTable.test.js): see research/default-estimate-vs-market/REPORT.md
 // Calibration curve - additive adjustments based on prediction market literature
 const CORRECTION_CURVE = [
   [0.01, -0.008], [0.03, -0.018], [0.05, -0.025], [0.08, -0.028],

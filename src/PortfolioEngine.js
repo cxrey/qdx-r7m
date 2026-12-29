@@ -1169,14 +1169,6 @@ export function getPositionSignals(position) {
   const m = position.market;
   if (!m) return signals;
 
-  // FLB overpriced
-  if (position.side === 'YES' && m.flb?.bestSide === 'NO') {
-    signals.push({ type: 'flb', color: '#f59e0b', text: 'FLB says this Yes position is structurally overpriced' });
-  }
-  if (position.side === 'NO' && m.flb?.bestSide === 'YES') {
-    signals.push({ type: 'flb', color: '#f59e0b', text: 'FLB says this No position is structurally overpriced' });
-  }
-
   // Theta
   if (m.theta?.bestSide) {
     if (position.side === 'YES' && m.theta.bestSide === 'NO') {

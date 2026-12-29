@@ -26,7 +26,7 @@ export const CACHE_TTL_24H = MS_PER_DAY;
 export const CACHE_TTL_5M = 5 * 60 * 1000;
 export const CACHE_TTL_POSITIONS = 5 * 60 * 1000;
 
-// ─── Price bounds (shared across Theta, FLB, BaseRate) ─────────────
+// ─── Price bounds (shared across Theta, BaseRate) ─────────────
 export const PRICE_VALID_MIN = 0.02;
 export const PRICE_VALID_MAX = 0.95;
 export const PRICE_CLAMP_MIN = 0.001;
@@ -47,7 +47,7 @@ export const DAILY_CLOSE_CORRECTION_FACTOR = 0.85;
 export const HAZARD_RATE_MIN = 0.0001;
 export const HAZARD_RATE_MAX = 0.5;
 
-// ─── FLBEngine ─────────────────────────────────────────────────────
+// ─── FLBEngine (research only, see its header) ─────────────────────────────────────────────────────
 export const FLB_BIAS_OPPORTUNITY_EDGE = 0.03;
 export const FLB_MODERATE_EDGE = 0.015;
 export const FLB_SPREAD_KILLS_EDGE = 0.015;

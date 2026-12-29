@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createElement as h } from 'react';
-import { render, renderHook, waitFor, act, cleanup } from '@testing-library/react';
+import { render, renderHook, waitFor, act, cleanup, fireEvent } from '@testing-library/react';
 
 vi.mock('../api', () => ({ fetchMarketById: vi.fn() }));
 vi.mock('../dataApi', async (importOriginal) => ({ ...(await importOriginal()), dataApiGet: vi.fn() }));
@@ -44,6 +44,9 @@ const bet = (portfolio) => applyPortfolioConstraints(150, market('new', 0.5), po
 const sizer = (portfolio) => {
   const m = market('new', 0.4, { flb: { bestSide: 'YES', adjustedYesProb: 0.6, adjustedNoProb: 0.4 } });
   const view = render(h(KellyCalculator, { market: m, portfolio }));
+  fireEvent.click(view.getByText('expand'));
+  fireEvent.change(view.getByRole('slider'), { target: { value: '60' } });
+  fireEvent.click(view.getByText('collapse'));
   const text = view.container.textContent;
   view.unmount();
   return text;

@@ -37,7 +37,7 @@ results.push(benchSync('filterSort-category-volume-2k', () => {
 }));
 
 // Combined filters + sort for each major sort key
-const sortKeys = ['volume', 'flbEdge', 'theta', 'strictness', 'baseRateGap', 'walletImbalance'];
+const sortKeys = ['volume', 'theta', 'strictness', 'baseRateGap', 'walletImbalance'];
 const combinedBase = {
   ...defaultFilterConfig(),
   yesPriceRange: [10, 90],
@@ -66,7 +66,7 @@ for (const n of tiers) {
   tierData[n] = raw.map(m => processMarket(m));
 }
 
-const scalingSortKeys = ['volume', 'flbEdge', 'theta', 'baseRateGap', 'walletImbalance'];
+const scalingSortKeys = ['volume', 'theta', 'baseRateGap', 'walletImbalance'];
 for (const key of scalingSortKeys) {
   const filters = defaultFilterConfig(key);
   for (const n of tiers) {

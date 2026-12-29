@@ -14,7 +14,6 @@ export const DEFAULT_FILTERS = {
   sortBy: 'edgeScore',
   sortAsc: false,
   perPage: 50,
-  flbOnly: false,
   minTheta: 0,
   hideDeadMoney: false,
   resolutionTypes: [],

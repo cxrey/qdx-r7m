@@ -8,9 +8,9 @@ import { ExecutionProvider } from '../contexts/ExecutionContext';
 
 afterEach(cleanup);
 
-it('does not offer "FLB Opportunities Only": no market can match it (PRO-05), so it would empty the list', () => {
+it('does not offer "FLB Opportunities Only": the price correction is for research only', () => {
   render(h(ExecutionProvider, null, h(FilterPanel, { filters: DEFAULT_FILTERS, setFilters: () => {}, categories: ['Politics'], hasPortfolio: false })));
   expect(screen.getByText('Politics')).toBeTruthy();
   expect(screen.queryByText(/FLB Opportunities Only/)).toBeNull();
-  expect(DEFAULT_FILTERS.flbOnly).toBe(false);
+  expect(DEFAULT_FILTERS).not.toHaveProperty('flbOnly');
 });

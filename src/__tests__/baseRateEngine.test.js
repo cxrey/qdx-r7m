@@ -483,16 +483,16 @@ describe('getBaseRateEdgeConfidence', () => {
     expect(getBaseRateEdgeConfidence(null, null)).toBe('UNKNOWN');
   });
 
-  it('returns VERY_HIGH when FLB and base rate agree on HIGH confidence', () => {
+  it('a price correction that points the same way does not raise the confidence', () => {
     const br = { suggestion: 'BUY_NO', confidence: 'HIGH' };
     const flb = { bestSide: 'NO' };
-    expect(getBaseRateEdgeConfidence(br, flb)).toBe('VERY_HIGH');
+    expect(getBaseRateEdgeConfidence(br, flb)).toBe('HIGH');
   });
 
-  it('returns CONFLICTED when FLB and base rate disagree', () => {
+  it('a price correction that points the other way does not lower it', () => {
     const br = { suggestion: 'BUY_NO', confidence: 'HIGH' };
     const flb = { bestSide: 'YES' };
-    expect(getBaseRateEdgeConfidence(br, flb)).toBe('CONFLICTED');
+    expect(getBaseRateEdgeConfidence(br, flb)).toBe('HIGH');
   });
 
   it('returns base confidence when no FLB data', () => {

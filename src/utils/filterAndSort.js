@@ -1,4 +1,5 @@
 import { getVolEffSortValue } from '../VolumeEfficiencyEngine';
+import { computeMakerRebatePP } from '../feeCalculator';
 import { marketYield } from '../yieldUtils';
 import { perfStart, perfEnd } from '../perfMonitor';
 
@@ -14,7 +15,7 @@ import { perfStart, perfEnd } from '../perfMonitor';
  * @param {string}   opts.searchLower     — pre-lowercased search text
  * @param {object}   opts.lookupState     — { isLookupActive, fetchedMarkets, foundInLoadedId }
  * @param {object}   opts.portfolio       — { hasPortfolio, isMarketHeld }
- * @param {string}   [opts.executionStyle='taker'] — 'maker' or 'taker', controls fee filter/sort behavior
+ * @param {string}   [opts.executionStyle='taker'] — 'maker' or 'taker', controls how the fee sort works
  * @returns {object[]} filtered and sorted markets
  */
 export function filterAndSort({ markets, filters, searchLower, lookupState, portfolio, executionStyle = 'taker' }) {
@@ -82,13 +83,8 @@ export function filterAndSort({ markets, filters, searchLower, lookupState, port
       if (filters.minConjunctionGap > 0 && !(m.conjunction?.isConjunction && Math.abs(m.conjunction.gapPp ?? 0) >= filters.minConjunctionGap)) continue;
 
       // BOOLEAN toggles
-      if (filters.flbOnly && !m.flb?.isBiasOpportunity) continue;
       if (filters.hideDeadMoney && m.theta?.zones?.includes('DEAD_MONEY')) continue;
       if (filters.hideEfficient && m.volumeEfficiency?.priority === 'EFFICIENT') continue;
-      if (filters.positiveEdgeAfterFees) {
-        const netEdge = executionStyle === 'maker' ? m.flb?.netEdgeMaker : m.flb?.netEdgeTaker;
-        if (netEdge == null || netEdge <= 0) continue;
-      }
 
       // Resolution types
       if (hasResTypes) {
@@ -135,8 +131,6 @@ export function filterAndSort({ markets, filters, searchLower, lookupState, port
 
     let av, bv;
     switch (filters.sortBy) {
-      case 'flbEdge':
-        av = a.flb?.bestEdge ?? 0; bv = b.flb?.bestEdge ?? 0; break;
       case 'theta':
         av = Math.abs(a.theta?.bestTheta ?? 0); bv = Math.abs(b.theta?.bestTheta ?? 0); break;
       case 'strictness':
@@ -162,7 +156,7 @@ export function filterAndSort({ markets, filters, searchLower, lookupState, port
         av = Math.abs(a._flowImbalance ?? 0); bv = Math.abs(b._flowImbalance ?? 0); break;
       case 'fee':
         if (executionStyle === 'maker') {
-          av = -(a.flb?.makerRebatePP ?? 0); bv = -(b.flb?.makerRebatePP ?? 0);
+          av = -computeMakerRebatePP(a.yesPrice, a.feeParams); bv = -computeMakerRebatePP(b.yesPrice, b.feeParams);
         } else {
           av = a.effectiveTakerFee ?? 0; bv = b.effectiveTakerFee ?? 0;
         }

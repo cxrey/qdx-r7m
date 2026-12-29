@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createElement as h } from 'react';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, fireEvent } from '@testing-library/react';
 
 vi.mock('../api', async (importOriginal) => ({ ...(await importOriginal()), fetchCatalog: vi.fn() }));
 vi.mock('../workerManager', () => ({ processAllInWorker: vi.fn(async (raw) => raw) }));
@@ -153,9 +153,15 @@ describe('prices from the server', () => {
 });
 
 describe('the sizer', () => {
-  const sizer = (over) => render(h(KellyCalculator, {
-    market: market({ yesPrice: 0.4, noPrice: 0.6, flb: { bestSide: 'YES', adjustedYesProb: 0.6, adjustedNoProb: 0.4 }, ...over }),
-  })).container.textContent;
+  const sizer = (over) => {
+    const view = render(h(KellyCalculator, {
+      market: market({ yesPrice: 0.4, noPrice: 0.6, flb: { bestSide: 'YES', adjustedYesProb: 0.6, adjustedNoProb: 0.4 }, ...over }),
+    }));
+    fireEvent.click(view.getByText('expand'));
+    fireEvent.change(view.getByRole('slider'), { target: { value: '60' } });
+    fireEvent.click(view.getByText('collapse'));
+    return view.container.textContent;
+  };
 
   it('suggests nothing while the price is marked out of date, and says why', () => {
     expect(sizer({ priceStale: true })).toContain('no bet: This price is out of date');

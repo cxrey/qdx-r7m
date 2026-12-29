@@ -123,7 +123,7 @@ describe('module 13: rows and panels belong to one market', () => {
     const row = (market) => h(PortfolioProvider, { value: context(), details: null }, h(MarketRow, { market, expanded: false, onToggle: () => {}, filters: {} }));
     const changes = {
       spread: { spread: 0.08 }, 'end date': { endDateIso: new Date(Date.now() + 40 * 86400000).toISOString(), endDate: '2027-02-06' },
-      fee: { feeFree: false, effectiveTakerFee: 0.031 }, link: { slug: 'new-slug' }, 'edge after fees': { flb: { ...a.flb, netEdgeTaker: 0.123, spreadKillsEdge: false } },
+      fee: { feeFree: false, effectiveTakerFee: 0.031 }, link: { slug: 'new-slug' },
     };
     const stale = [];
     for (const [name, change] of Object.entries(changes)) {

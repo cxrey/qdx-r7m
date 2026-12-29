@@ -51,12 +51,6 @@ export const SPREAD_BANDS = [
   { maxPct: 10, score: 10, strict: false },
 ];
 
-// --- FLB (Favourite-Longshot Bias) ---
-// Strong bias opportunity = mispricing the public hasn't corrected.
-// Moderate edge = smaller but still exploitable.
-export const FLB_BIAS_OPPORTUNITY_SCORE = 15;
-export const FLB_MODERATE_EDGE_SCORE = 8;
-
 // --- Theta ---
 // High daily theta (>0.5¢/day) = meaningful time decay to exploit.
 // Moderate (>0.2¢/day) = still worth noting.
@@ -104,14 +98,7 @@ export const BASE_RATE_NARRATIVE_DISCOUNT_SCORE = 8;
 export const BASE_RATE_DEFAULT_SCORE = 5;
 
 // --- Fees ---
-// Fee impact = takerFeePP / rawEdgePP. Higher impact means fees eat more of the edge.
 // Fee-free markets get a structural bonus.
-export const FEE_IMPACT_HIGH_THRESHOLD = 0.75;
-export const FEE_IMPACT_HIGH_PENALTY = -5;
-export const FEE_IMPACT_MODERATE_THRESHOLD = 0.50;
-export const FEE_IMPACT_MODERATE_PENALTY = -3;
-export const FEE_IMPACT_LOW_THRESHOLD = 0.25;
-export const FEE_IMPACT_LOW_PENALTY = -1;
 export const FEE_FREE_BONUS = 2;
 
 // --- Fee Display ---

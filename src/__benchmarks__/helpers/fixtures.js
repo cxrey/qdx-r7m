@@ -175,7 +175,6 @@ export function defaultFilterConfig(sortBy = 'volume') {
     minTheta: 0,
     minEdge: 0,
     minConjunctionGap: 0,
-    flbOnly: false,
     hideDeadMoney: false,
     hideEfficient: false,
     baseRateConfidence: 'ALL',

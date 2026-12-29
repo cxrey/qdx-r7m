@@ -183,13 +183,10 @@ describe('module 10: base rates and volume', () => {
     expect(bad).toBe(0);
   });
 
-  proved('ANA-19', 'the base rate and FLB agreement label covers every combination of suggestion, side and confidence', async () => {
+  proved('ANA-19', 'the confidence on the base rate card is the base rate\'s own, for every combination of suggestion, confidence and price-correction side', async () => {
     const { getBaseRateEdgeConfidence } = await import('../../BaseRateEngine');
     for (const suggestion of [null, 'BUY_YES', 'BUY_NO']) for (const bestSide of ['YES', 'NO', null]) for (const confidence of ['HIGH', 'MEDIUM', 'LOW']) {
-      const got = getBaseRateEdgeConfidence({ suggestion, confidence }, { bestSide });
-      const agree = suggestion && bestSide && suggestion === `BUY_${bestSide}`;
-      const clash = suggestion && bestSide && !agree;
-      expect(got).toBe(agree ? (confidence === 'HIGH' ? 'VERY_HIGH' : 'HIGH') : clash ? 'CONFLICTED' : confidence);
+      expect(getBaseRateEdgeConfidence({ suggestion, confidence }, { bestSide })).toBe(confidence);
     }
   });
 });

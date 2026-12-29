@@ -5,15 +5,16 @@ import ToastContainer from './components/ToastContainer';
 
 // Code-split heavy tab components
 const PortfolioDashboard = lazy(() => import('./components/PortfolioDashboard'));
+const EstimatesPage = lazy(() => import('./components/EstimatesPage'));
 import { useMarkets } from './hooks/useMarkets';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { useDebounce } from './hooks/useDebounce';
 import { useDirectLookup } from './hooks/useDirectLookup';
 import { usePortfolio } from './hooks/usePortfolio';
+import { useEstimateOutcomes } from './hooks/useEstimateOutcomes';
 import { PortfolioProvider } from './contexts/PortfolioContext';
 import { useExecutionStyle } from './contexts/ExecutionContext';
 import { ALL_CATEGORIES } from './processMarket';
-import { analyzeFLB } from './FLBEngine';
 import { buildIndexMap, diffPriceSnapshot, shouldRefilter, staleMarkChanged } from './utils/priceSnapshot';
 import { fetchLeaderboard, buildLeaderboardIndex, pruneWalletHistories } from './TradeFlowEngine';
 import { filterAndSort } from './utils/filterAndSort';
@@ -43,8 +44,6 @@ function applyPrices(markets, updates, idxMap) {
       changed = true;
       m.yesPrice = newYes;
       m.noPrice = newNo;
-      // The sizer's starting estimate comes from flb: it must belong to this price
-      m.flb = analyzeFLB(m);
     }
   });
   return changed ? next : markets;
@@ -88,7 +87,7 @@ function App() {
   const flashSeqRef = useRef(0);
   const totalCyclesRef = useRef(0);
   const skippedCyclesRef = useRef(0);
-  const [activeTab, setActiveTab] = useState('scanner'); // 'scanner' | 'portfolio'
+  const [activeTab, setActiveTab] = useState('scanner'); // 'scanner' | 'portfolio' | 'estimates'
   const [leaderboardReady, setLeaderboardReady] = useState(false);
 
   // Auto-refresh system
@@ -102,6 +101,9 @@ function App() {
 
   // Portfolio hook
   const portfolio = usePortfolio(rawMarkets);
+
+  // Records how the markets you estimated turned out, whichever tab is open
+  const outcomes = useEstimateOutcomes();
 
   // Free the storage taken by old trader histories, and fetch the leaderboard,
   // on app load (once)
@@ -395,6 +397,14 @@ function App() {
                 </span>
               )}
             </button>
+            <button
+              onClick={() => setActiveTab('estimates')}
+              className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                activeTab === 'estimates' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-gray-200'
+              }`}
+            >
+              My Estimates
+            </button>
           </div>
 
           {lastFetch && (
@@ -451,6 +461,12 @@ function App() {
             </ErrorBoundary>
           </PortfolioProvider>
         </div>
+      ) : activeTab === 'estimates' ? (
+        <ErrorBoundary name="EstimatesPage">
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-gray-500">Loading your estimates...</div>}>
+            <EstimatesPage outcomes={outcomes} />
+          </Suspense>
+        </ErrorBoundary>
       ) : (
         <ErrorBoundary name="PortfolioDashboard">
           <Suspense fallback={<div className="flex-1 flex items-center justify-center text-gray-500">Loading portfolio...</div>}>

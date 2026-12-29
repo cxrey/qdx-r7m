@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { processMarket } from '../processMarket';
 import { filterAndSort } from '../utils/filterAndSort';
+import { computeMakerRebatePP } from '../feeCalculator';
 
 // Integration test: fee data flows correctly from processMarket through filterAndSort.
 // Unlike processMarket.test.js (which mocks engines), this uses real engines
@@ -114,22 +115,7 @@ describe('Fee pipeline integration', () => {
     const m = processMarket(makeRawMarket({ feesEnabled: false }));
     expect(m.effectiveTakerFee).toBe(0);
     expect(m.takerFeePP).toBe(0);
-    // market.feeFree and flb.feeFree share one definition (isFeeFree)
     expect(m.feeFree).toBe(true);
-    expect(m.flb.feeFree).toBe(true);
-  });
-
-  it('FLB result includes fee-adjusted net edges', () => {
-    const m = processMarket(makeRawMarket());
-    expect(m.flb).toBeDefined();
-    expect(m.flb).toHaveProperty('netEdgeTaker');
-    expect(m.flb).toHaveProperty('netEdgeMaker');
-    expect(m.flb).toHaveProperty('takerFeePP');
-    expect(m.flb).toHaveProperty('makerRebatePP');
-    // Taker fee should reduce the edge vs raw
-    if (m.flb.bestEdgeAfterSpread > 0) {
-      expect(m.flb.netEdgeTaker).toBeLessThan(m.flb.bestEdgeAfterSpread);
-    }
   });
 
   it('fee-free market gets edgeScore bonus vs same market with fees', () => {
@@ -165,7 +151,6 @@ describe('Fee pipeline integration', () => {
   });
 
   it('filterAndSort fee sort in maker mode sorts by negated rebate', () => {
-    // Use off-center prices so FLB produces a bestSide with non-zero makerRebatePP
     const crypto = processMarket(makeRawMarket({
       id: 'c1',
       outcomePrices: JSON.stringify([0.20, 0.80]),
@@ -186,36 +171,11 @@ describe('Fee pipeline integration', () => {
       executionStyle: 'maker',
     });
 
-    // Maker sort uses negated makerRebatePP — larger rebate → more negative → sorts first ascending
-    // Verify deterministic ordering (actual rebate values depend on FLB bestSide)
+    // Maker sort uses the negated rebate — larger rebate → more negative → sorts first ascending
     expect(sorted).toHaveLength(2);
-    expect(sorted[0].flb?.makerRebatePP ?? 0).toBeGreaterThanOrEqual(sorted[1].flb?.makerRebatePP ?? 0);
-  });
-
-  it('positiveEdgeAfterFees filter removes markets with non-positive net edge', () => {
-    // Create markets — we don't know exact edge values, so test the filter logic
-    const m1 = processMarket(makeRawMarket({ id: 'm1' }));
-    const m2 = processMarket(makeRawMarket({ id: 'm2', category: 'world-politics' }));
-    const markets = [m1, m2];
-
-    const unfiltered = filterAndSort({
-      markets,
-      filters: { ...DEFAULT_FILTERS, positiveEdgeAfterFees: false },
-      searchLower: '',
-      lookupState: NO_LOOKUP,
-      portfolio: NO_PORTFOLIO,
-    });
-
-    const filtered = filterAndSort({
-      markets,
-      filters: { ...DEFAULT_FILTERS, positiveEdgeAfterFees: true },
-      searchLower: '',
-      lookupState: NO_LOOKUP,
-      portfolio: NO_PORTFOLIO,
-    });
-
-    // Filtered result should be <= unfiltered (it removes non-positive edges)
-    expect(filtered.length).toBeLessThanOrEqual(unfiltered.length);
+    const rebates = sorted.map((m) => computeMakerRebatePP(m.yesPrice, m.feeParams));
+    expect(rebates[0]).toBeGreaterThan(rebates[1]);
+    expect(rebates[1]).toBeGreaterThan(0);
   });
 
   describe('gammaCategory derivation from event tags', () => {

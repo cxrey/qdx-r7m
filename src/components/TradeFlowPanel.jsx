@@ -245,7 +245,7 @@ export default function TradeFlowPanel({ market }) {
           <LargeTradesSection flowData={flowData} category={market.category} />
 
           {/* Section G: Context Summary */}
-          <ContextSummary flowData={flowData} market={market} />
+          <ContextSummary flowData={flowData} />
         </>
       )}
     </div>
@@ -608,17 +608,7 @@ function LargeTradesSection({ flowData }) {
   );
 }
 
-function ContextSummary({ flowData, market }) {
-  // Determine structural direction from market analysis
-  const flbSide = market.flb?.bestSide; // 'YES' or 'NO'
-  const structuralDir = flbSide === 'YES' ? 'Yes' : flbSide === 'NO' ? 'No' : null;
-
-  // Trade flow direction
-  const flowDir = flowData.walletImbalance > 0.15 ? 'Yes' : flowData.walletImbalance < -0.15 ? 'No' : null;
-
-  const agree = structuralDir && flowDir && structuralDir === flowDir;
-  const disagree = structuralDir && flowDir && structuralDir !== flowDir;
-
+function ContextSummary({ flowData }) {
   return (
     <div className="pt-3 border-t border-[#1f2937]">
       <div className="text-[10px] text-gray-500 uppercase mb-2">Context Summary</div>
@@ -634,17 +624,6 @@ function ContextSummary({ flowData, market }) {
           </div>
         )}
       </div>
-
-      {agree && (
-        <div className="text-[11px] text-gray-500 mt-2 leading-relaxed">
-          Structural analysis and trade flow point in the same direction. This may reflect the same underlying signal, not two independent confirmations.
-        </div>
-      )}
-      {disagree && (
-        <div className="text-[11px] mt-2 leading-relaxed" style={{ color: `${AMBER}cc` }}>
-          Structural analysis and trade flow disagree. Leaderboard traders may have information not captured by structural models, or structural models may be capturing something traders have not priced in. Neither is automatically correct.
-        </div>
-      )}
 
       <div className="text-[11px] text-gray-600 mt-2 leading-relaxed italic">
         Note: Trade flow often reflects the same information captured by structural analysis — traders read prices too. Wallet activity is additional context, not independent confirmation. Use alongside — not as a substitute for — your own analysis.
