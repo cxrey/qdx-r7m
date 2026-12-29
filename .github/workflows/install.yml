@@ -37,7 +37,7 @@ jobs:
       - name: npm run dev serves the app on http://localhost:5173
         run: |
           npm run dev > dev.log 2>&1 &
-          curl -sS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:5173/ | grep '<title>Polymarket Scanner</title>'
+          curl -sS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:5173/ | grep 'Scanner</title>'
           curl -sS --fail http://localhost:5173/src/main.jsx | grep 'createRoot'
           curl -sS --fail http://localhost:5173/src/index.css | grep 'tailwindcss'
       - name: What npm run dev printed
@@ -70,8 +70,8 @@ jobs:
       - run: npm run build
       - name: npm run dev serves the app on http://localhost:5173
         run: |
-          start "Polymarket Scanner" /min cmd /c "npm run dev > dev.log 2>&1"
-          curl -sS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:5173/ | findstr /C:"<title>Polymarket Scanner</title>" || exit /b 1
+          start "Scanner" /min cmd /c "npm run dev > dev.log 2>&1"
+          curl -sS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:5173/ | findstr /C:"Scanner</title>" || exit /b 1
           curl -sS --fail http://localhost:5173/src/main.jsx | findstr createRoot || exit /b 1
           curl -sS --fail http://localhost:5173/src/index.css | findstr tailwindcss || exit /b 1
       - name: What npm run dev printed

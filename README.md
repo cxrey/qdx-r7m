@@ -1,12 +1,12 @@
-# Polymarket Scanner
+# Market Scanner
 
-An app that runs on your own computer, shows Polymarket markets with live prices, and works out a bet size from a probability that you enter.
+An app that runs on your own computer, shows live market prices, and works out a bet size from a probability that you enter.
 
 [![The Scanner tab: a table of markets with Yes and No prices, volume, days left, category, spread, fee and wallet counts. Filters for volume, price, days left and category are on the left.](docs/images/scanner.png)](docs/images/scanner.png)
 
 *The Scanner tab with live data. The marked positions are made up. Click a picture to see it larger.*
 
-**Polymarket** is a website where people trade on questions such as "Will it rain in Paris on Friday?". Each question is called a **market**. A market has two sides, usually Yes and No. A share of the side that turns out right pays $1. A share of the other side pays nothing. So a Yes price of 45¢ means, roughly, that the market gives Yes a 45% chance.
+The prices come from a website where people trade on questions such as "Will it rain in Paris on Friday?". This guide calls it **the market website**. Its name is part of the title at the top of the app. Each question is called a **market**. A market has two sides, usually Yes and No. A share of the side that turns out right pays $1. A share of the other side pays nothing. So a Yes price of 45¢ means, roughly, that the market gives Yes a 45% chance.
 
 ## What it does
 
@@ -14,9 +14,9 @@ The app has three tabs at the top of the window.
 
 ### Scanner
 
-A table of the markets on Polymarket.
+A table of the markets on the market website.
 
-- Search for a word, or paste a Polymarket link to find that market.
+- Search for a word, or paste a link from the market website to find that market.
 - Filter by volume (how much money has been traded), price, days left, and category.
 - Sort by volume, days left, price, or fee.
 - Click a row to open its panel. It shows the price chart, the order book (the offers to buy and sell right now), recent trades, the trading costs, and the rules that decide the outcome.
@@ -35,7 +35,7 @@ The app has no probability of its own. The bet size is only as good as the numbe
 ### Portfolio
 
 - See your positions with their current value and their profit or loss.
-- Add positions by hand with **+** in the Scanner. Or enter a public Polymarket wallet address to load the positions of that wallet.
+- Add positions by hand with **+** in the Scanner. Or enter the public address of a wallet that is used on the market website, to load its positions.
 - Keep a **Decision Journal**: a list of the bets you decided on, with the probability you had in mind and how each one ended.
 
 ### My Estimates
@@ -54,9 +54,9 @@ At the bottom of **My Estimates**, **Export** saves all your data to one file. *
 
 ## What it does not do
 
-- **It does not place bets.** It only reads data from Polymarket. To trade, you go to Polymarket yourself.
+- **It does not place bets.** It only reads data from the market website. To trade, you go to that website yourself.
 - **It does not predict outcomes.** It does not tell you which bets are good.
-- **It is not affiliated with Polymarket.** Polymarket did not make it, check it, or approve it.
+- **It is not affiliated with the market website.** The company behind that website did not make it, check it, or approve it.
 
 | Does it need… | Answer |
 |---|---|
@@ -198,12 +198,14 @@ npm run dev
 You should see this, with other numbers in the first line:
 
 ```text
-  VITE v8.3.5  ready in 260 ms
+  VITE v8.4.6  ready in 260 ms
 
   ➜  Local:   http://localhost:5173/
 ```
 
 There may also be a line with `DeprecationWarning`. You can ignore it.
+
+Another line says `use --host to expose`. Do not do that. With `--host`, other devices on your network can open the app.
 
 Check that the address ends with **5173**. If it ends with 5174, read [Port 5173 is in use](#port-5173-is-in-use) first.
 
@@ -360,12 +362,14 @@ npm run dev
 You should see this, with other numbers in the first line:
 
 ```text
-  VITE v8.3.5  ready in 278 ms
+  VITE v8.4.6  ready in 278 ms
 
   ➜  Local:   http://localhost:5173/
 ```
 
 There may also be a line with `DeprecationWarning`. You can ignore it.
+
+Another line says `use --host to expose`. Do not do that. With `--host`, other devices on your network can open the app.
 
 Check that the address ends with **5173**. If it ends with 5174, read [Port 5173 is in use](#port-5173-is-in-use) first.
 
@@ -406,7 +410,7 @@ This walkthrough takes you from the opened app to a bet size. Nothing here place
 
 1. **Wait for the table.** The top of the page shows the number of markets loaded and the word **Live**.
 2. **Find a market.** Type a word in the search field at the top, such as `Fed` or `Bitcoin`.
-3. **Open it.** Click an empty part of the row, for example its volume. The market's name is a link that opens Polymarket instead.
+3. **Open it.** Click an empty part of the row, for example its volume. The market's name is a link that opens the market website instead.
 4. **Read the rules.** In the panel, look for **Description & Resolution**. It says exactly what counts as Yes.
 5. **Open the bet sizer.** In the same panel, find **Position Sizer (Kelly)** and click it. It says "No Suggested Bet" and "Enter your own estimate to get a bet size." That is correct. The app does not know the answer and does not guess.
 6. **Set your bankroll.** Click **Settings** in the sizer. The app starts with $1,000. Enter your own amount and click **Save**.
@@ -482,7 +486,7 @@ Always use `npm ci` and not `npm install`. `npm install` can change the file `pa
 Do this once a week.
 
 1. Open **My Estimates** and scroll to **Your saved data**, at the bottom.
-2. Click **Export**. Your browser downloads a file with a name like `polymarket-scanner-2026-12-29.json`.
+2. Click **Export**. Your browser downloads a `.json` file with today's date in its name.
 3. Copy the file to a second place, such as a USB stick or a cloud drive.
 
 The app shows a yellow reminder when your last export is more than 7 days old, or when you have never exported. If you entered a wallet address, the file contains it. Keep that in mind before you share the file.
@@ -506,7 +510,7 @@ Your estimates, journal, positions, settings, and wallet address are saved in yo
 | Address | When you see it |
 |---|---|
 | `localhost:5173` | Normal use. **Always use this one.** |
-| `localhost:5174` | Port 5173 was busy when the app started. A port is a numbered door through which programs on a computer are reached. |
+| `localhost:5174` | Another program used port 5173 when the app started. A port is a numbered door through which programs on a computer are reached. |
 | `localhost:4173` | You started the app with `npm run preview`, a command for developers. |
 | `127.0.0.1:5173` | Another way to write "this computer". On many computers it does not open at all. |
 
@@ -534,11 +538,11 @@ Import only adds what is missing. It never deletes, replaces, or doubles anythin
 
 | What | Where it goes |
 |---|---|
-| Requests for markets, prices, order books, price charts, trades, holders, and a public list of top traders. They show which markets you look at. | Polymarket |
-| Polymarket links and market IDs that you enter in the search field. Ordinary search words are not sent. | Polymarket |
-| The IDs of markets that you hold, estimated, or have in your journal, to get their prices and outcomes | Polymarket |
-| Your wallet address, only if you enter one | Polymarket |
-| Your IP address, as with every website that you visit | Polymarket, GitHub, and npm |
+| Requests for markets, prices, order books, price charts, trades, holders, and a public list of top traders. They show which markets you look at. | The market website |
+| Links and market IDs that you enter in the search field. Ordinary search words are not sent. | The market website |
+| The IDs of markets that you hold, estimated, or have in your journal, to get their prices and outcomes | The market website |
+| Your wallet address, only if you enter one | The market website |
+| Your IP address, as with every website that you visit | The market website, GitHub, and npm |
 | Requests to download the app and its updates (`git clone`, `git pull`) | GitHub |
 | Requests to download the parts of the app, and the list of these parts for a security check (`npm ci`) | npm |
 
@@ -546,9 +550,13 @@ These stay on your computer: your probabilities, bet sizes, bankroll, journal, a
 
 The app contains no analytics and no advertising.
 
+### Keep the app on your own computer
+
+**Do not start the app with `--host`.** Started as this guide describes, the app can be reached only from your own computer. With `--host`, every device on the same network can reach it, for example in a café or an office. The app has no password. The server that runs it is made for development and is not built to be safe on a network.
+
 ### Why the app must be started
 
-The page in your browser does not ask Polymarket for market data directly. It asks the small server that `npm run dev` starts on your computer, and that server asks Polymarket. Only the live prices come straight from Polymarket. This has two results:
+The page in your browser does not ask the market website for its data directly. It asks the small server that `npm run dev` starts on your computer, and that server asks the market website. Only the live prices come straight from there. This has two results:
 
 - Opening the file `index.html` with a double-click shows a blank page.
 - Uploading the app to simple web hosting does not work. The page opens, but no markets load.
@@ -622,23 +630,31 @@ The last line should now contain `qdx-r7m`. Then run your command again.
 
 **Fix:** Do not download it again. Go to the folder as shown above, and continue with `npm ci`.
 
+### The app is already running
+
+You see `Found another Vite dev process for this project at http://localhost:5173/`.
+
+**Cause:** You already started the app, in another Terminal or Command Prompt window.
+
+**Fix:** You do not have to start it again. Open <http://localhost:5173>. If you cannot find the other window and want to stop the app, restart your computer.
+
+Do not use `--bypass-lock`, which the message suggests. It starts the app a second time at another address, and your saved data does not appear there.
+
 ### Port 5173 is in use
 
 You see `Port 5173 is in use, trying another one...`, and the address ends with 5174.
 
-**Cause:** The app is already running in another window, or another program uses the same port.
+**Cause:** Another program uses the same port. It can also be a second copy of the app in another folder.
 
 **Fix:**
 
 1. Press **Control + C** in this window.
-2. Look for another Terminal or Command Prompt window in which the app runs. Press **Control + C** there too.
+2. Close the other program. If you do not know which one it is, restart your computer.
 3. Start the app again. The address should end with 5173.
 
    ```bash
    npm run dev
    ```
-
-If it still says 5174, restart your computer and start the app again.
 
 Do not use the app at 5174. What you save there does not appear at 5173.
 
@@ -695,14 +711,14 @@ Then start the app with `npm run dev` and reload the page.
 
 The top says `0 markets loaded`, or you see `Error: Failed to fetch markets after multiple attempts`.
 
-**Cause:** Your computer cannot reach Polymarket. Some offices, schools, countries, and VPNs block it. Polymarket can also be down.
+**Cause:** Your computer cannot reach the market website. Some offices, schools, countries, and VPNs block it. The website can also be down.
 
-**Fix:** Open <https://gamma-api.polymarket.com/status> in your browser. It belongs to Polymarket and should show `OK`.
+**Fix:** Leave the app running and open <http://localhost:5173/gamma-api/status>. The app then asks the market website whether it works. You should see `OK`.
 
-- **If it does not open**, the problem is your connection or Polymarket. Try another network, or try again later.
-- **If it shows `OK`**, restart the app and click **Refresh**. If it still fails, your network may need a proxy (a computer that all its traffic must go through). The app does not use one. Try a home network or a phone hotspot.
+- **If you see `OK`**, go back to <http://localhost:5173> and click **Refresh**. If that does not help, restart the app.
+- **If you see an error or nothing**, the problem is your connection or the market website. Try another network, such as a home network or a phone hotspot, or try again later.
 
-If the message says `Polymarket is limiting requests`, wait a minute and click **Refresh**.
+If the message says that requests are being limited, wait a minute and click **Refresh**.
 
 ### The top of the page does not say "Live"
 
@@ -796,7 +812,7 @@ Be careful with other advice from the internet. Commands such as `git reset --ha
 
 There is no backend, no database, and no environment variable to set.
 
-**Node.js:** `^20.19.0 || ^22.12.0 || >=24.0.0`. These are the versions that every package in `package-lock.json` accepts. Node.js 20 no longer gets security updates, so use 22 or newer.
+**Node.js:** `^20.19.0 || ^22.12.0 || >=24.0.0`. Every package in `package-lock.json` that is installed on a Mac, Windows, or Linux accepts these versions. Node.js 20 no longer gets security updates, so use 22 or newer.
 
 ### Folders
 
@@ -814,7 +830,7 @@ research/          two studies with their code and results
 docs/images/       pictures for this README
 public/            icons
 .github/workflows/ automatic checks
-vite.config.js     the build settings and the proxies to Polymarket
+vite.config.js     the build settings and the proxies to the market website
 ```
 
 ### Scripts
@@ -833,23 +849,23 @@ vite.config.js     the build settings and the proxies to Polymarket
 > [!WARNING]
 > `npm run preview` uses port 4173. The browser treats that as another site, so it has **different saved data** from `npm run dev`. Estimates that you enter there do not appear at `localhost:5173`.
 
-`dist/` needs a server that forwards `/gamma-api`, `/clob-api`, and `/data-api` to Polymarket, as `vite.config.js` does. A plain static host answers these requests with a page or an error, and no markets load.
+`dist/` needs a server that forwards `/gamma-api`, `/clob-api`, and `/data-api` to the market website, as `vite.config.js` does. A plain static host answers these requests with a page or an error, and no markets load.
 
 ### How prices and data move through the app
 
 ```text
 Browser page  <-->  localStorage (saved data)
      |  ^
-     |  +--- live prices (WebSocket) --- Polymarket
+     |  +--- live prices (WebSocket) --- market website
      v
 Vite server on localhost
      |  /gamma-api, /clob-api, /data-api
      v
-Polymarket APIs
+APIs of the market website
 ```
 
 1. **Markets.** At the start, `src/api.js` reads all open events with at least $15,000 of volume from the Gamma API, in several volume bands at once. Web workers turn them into rows (`src/processMarket.js`).
-2. **Live prices.** `src/WebSocketPriceStream.js` connects directly to `wss://ws-subscriptions-clob.polymarket.com`. It follows the 5,000 markets with the most volume, the markets on screen, and the markets that you hold.
+2. **Live prices.** `src/WebSocketPriceStream.js` connects the browser directly to the live price feed of the market website. It follows the 5,000 markets with the most volume, the markets on screen, and the markets that you hold.
 3. **Refresh.** `src/RefreshManager.js` looks for new markets every minute and reads the whole list again every 10 minutes. If the live connection keeps failing, it asks for prices every 30 seconds.
 4. **Market panel.** Order books come from the CLOB API. Price history, trades, holders, and wallet positions come from the Data API (`src/dataApi.js`).
 5. **Bet size.** `src/KellyEngine.js` takes the user's estimate. It gets the cost from the order book plus the fee (`src/executionCost.js`, `src/feeCalculator.js`), and then applies the limits from Settings. It suggests no bet if a price, a fee, or the order book is missing or out of date.
@@ -865,13 +881,13 @@ All requests only read data. No code signs or sends an order.
 
 ### Research
 
-- [Do the app's default estimates beat Polymarket's own prices?](research/default-estimate-vs-market/REPORT.md) An earlier version of the app adjusted the market's price to make its own estimate. The study tested this on 34,828 prices from April to December 2026. **There is not enough data to tell.** The adjusted estimates were as accurate as the market's prices, as far as the test can see. Their error was slightly worse, by 0.3 per 10,000, with a 95% interval from 1.9 worse to 1.3 better. The report concludes that nothing in it supports treating the default estimate as an edge. The app no longer uses it.
+- [Do the app's default estimates beat the market's own prices?](research/default-estimate-vs-market/REPORT.md) An earlier version of the app adjusted the market's price to make its own estimate. The study tested this on 34,828 prices from April to December 2026. **There is not enough data to tell.** The adjusted estimates were as accurate as the market's prices, as far as the test can see. Their error was slightly worse, by 0.3 per 10,000, with a 95% interval from 1.9 worse to 1.3 better. The report concludes that nothing in it supports treating the default estimate as an edge. The app no longer uses it.
 - [The interval on the My Estimates tab](research/my-estimates-interval/REPORT.md) tests the method behind the "Not enough data" message. The method allows a wrong verdict at most 5% of the time, no matter how often you look. In simulations it was wrong at most 3.0% of the time.
 
 ## Disclaimer
 
-This app is for information only. It is not financial advice. You can lose all the money that you bet. Prices and fees in the app can be late or wrong, so check them on Polymarket before you trade. A suggested bet size is a calculation from your own estimate. It says nothing about whether that estimate is right. The app comes without any warranty. Prediction markets are restricted or illegal in some places. You are responsible for knowing the rules where you live.
+This app is for information only. It is not financial advice. You can lose all the money that you bet. Prices and fees in the app can be late or wrong, so check them on the market website before you trade. A suggested bet size is a calculation from your own estimate. It says nothing about whether that estimate is right. The app comes without any warranty. Prediction markets are restricted or illegal in some places. You are responsible for knowing the rules where you live.
 
-This project is not affiliated with, endorsed by, or connected to Polymarket.
+This project is not affiliated with, endorsed by, or connected to the market website or the company behind it.
 
 Copyright (c) 2026. All rights reserved. No permission is given to copy, modify, or distribute this code.

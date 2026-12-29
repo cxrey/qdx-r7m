@@ -1,6 +1,5 @@
 {
   "name": "polymarket-scanner",
-  "description": "Browse Polymarket markets with live prices, size a bet from your own probability estimate, and score your estimates. Runs on your own computer.",
   "private": true,
   "version": "0.0.0",
   "type": "module",
