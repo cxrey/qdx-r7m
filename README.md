@@ -1,16 +1,893 @@
-# React + Vite
+# Market Scanner
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An app that runs on your own computer, shows live market prices, and works out a bet size from a probability that you enter.
 
-Currently, two official plugins are available:
+[![The Scanner tab: a table of markets with Yes and No prices, volume, days left, category, spread, fee and wallet counts. Filters for volume, price, days left and category are on the left.](docs/images/scanner.png)](docs/images/scanner.png)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+*The Scanner tab with live data. The marked positions are made up. Click a picture to see it larger.*
 
-## React Compiler
+The prices come from a website where people trade on questions such as "Will it rain in Paris on Friday?". This guide calls it **the market website**. Its name is part of the title at the top of the app. Each question is called a **market**. A market has two sides, usually Yes and No. A share of the side that turns out right pays $1. A share of the other side pays nothing. So a Yes price of 45¢ means, roughly, that the market gives Yes a 45% chance.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## What it does
 
-## Expanding the ESLint configuration
+The app has three tabs at the top of the window.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### Scanner
+
+A table of the markets on the market website.
+
+- Search for a word, or paste a link from the market website to find that market.
+- Filter by volume (how much money has been traded), price, days left, and category.
+- Sort by volume, days left, price, or fee.
+- Click a row to open its panel. It shows the price chart, the order book (the offers to buy and sell right now), recent trades, the trading costs, and the rules that decide the outcome.
+- Click **+** on a row to write down a position (shares that you hold).
+
+Markets that belong to an event with less than $15,000 of total volume are not loaded.
+
+### Bet sizer
+
+The bet sizer is in each market's panel. It is called **Position Sizer (Kelly)**.
+
+You enter your own probability. The app compares it with what a share costs, including the fee, and suggests an amount. It uses the Kelly formula, a known rule for choosing a bet size from a probability and a price. Unless you change it, the app suggests a quarter of the formula's amount. The full amount is risky when an estimate is even a little wrong. You can change this under **Settings**, together with your bankroll (the money you set aside for betting).
+
+The app has no probability of its own. The bet size is only as good as the number you enter.
+
+### Portfolio
+
+- See your positions with their current value and their profit or loss.
+- Add positions by hand with **+** in the Scanner. Or enter the public address of a wallet that is used on the market website, to load its positions.
+- Keep a **Decision Journal**: a list of the bets you decided on, with the probability you had in mind and how each one ended.
+
+### My Estimates
+
+- The app saves every probability you enter in the bet sizer, together with the market's price at that moment.
+- When a market is settled, the app compares your estimate and that price with what happened.
+- The page shows whether you or the market was more accurate. It says "Not enough data" until the difference is unlikely to be luck. That can take hundreds or thousands of markets.
+
+[![The My Estimates tab: a "Not enough data" result, five empty score boxes, and three made-up estimates that wait for an outcome. The Export and Import buttons are at the bottom.](docs/images/my-estimates.png)](docs/images/my-estimates.png)
+
+*The My Estimates tab. The estimates are made up.*
+
+### Export and import
+
+At the bottom of **My Estimates**, **Export** saves all your data to one file. **Import** reads such a file and adds what is missing. Use them for backups and to move to another computer.
+
+## What it does not do
+
+- **It does not place bets.** It only reads data from the market website. To trade, you go to that website yourself.
+- **It does not predict outcomes.** It does not tell you which bets are good.
+- **It is not affiliated with the market website.** The company behind that website did not make it, check it, or approve it.
+
+| Does it need… | Answer |
+|---|---|
+| an account? | No. |
+| an API key (a password that programs use)? | No. |
+| a private key (the secret that controls a crypto wallet)? | No. The app never asks for one. **Never type a private key or a recovery phrase into it.** |
+| a wallet address? | No. You can enter a public address on the Portfolio tab, but you don't have to. |
+
+## Install
+
+Choose your computer. Each guide is complete by itself. No experience is needed.
+
+- **[Install on a Mac](#install-on-a-mac-with-apple-silicon)**
+- **[Install on a Windows PC](#install-on-a-windows-pc)**
+
+## Install on a Mac with Apple Silicon
+
+You need about 30 minutes, an internet connection, and macOS 13.5 or newer. You do these steps once.
+
+### Mac step 1: Open Terminal
+
+**Terminal** is an app in which you type commands instead of clicking buttons. It is already on your Mac.
+
+1. Hold **Command (⌘)** and press the **space bar**. A search field opens.
+2. Type `Terminal` and press **Return**.
+
+A window opens. Its last line ends with `%`. That means Terminal is ready for a command.
+
+For each command in this guide:
+
+1. Point at the grey box and click the copy button on its right side.
+2. Click the Terminal window and press **Command (⌘) + V** to paste.
+3. Press **Return**.
+4. Wait until a new line ending with `%` appears before you go on.
+
+### Mac step 2: Check that your Mac has Apple Silicon
+
+**Apple Silicon** means that Apple made the main processor: M1, M2, or newer. Run this command:
+
+```bash
+uname -m
+```
+
+You should see `arm64`. That is Apple Silicon.
+
+If you see `x86_64`, you have an older Mac with an Intel processor. The same steps should work. They were tested once on an Intel Mac, in December 2026, but they are not tested again when the app changes.
+
+### Mac step 3: Install Git
+
+**Git** is a program that downloads the app and later fetches its updates. Your Mac may already have it. Run:
+
+```bash
+git --version
+```
+
+- **If you see a version**, such as `git version 2.50.1`, Git is installed. Go to step 4.
+- **If a window opens** and offers to install the "command line developer tools", click **Install** and accept the terms. These tools come from Apple and include Git. The download can take 10 minutes or more. When it has finished, run `git --version` again. Now you should see a version.
+
+More information: [Installing Git, from the official Git book](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git).
+
+### Mac step 4: Install Node.js
+
+**Node.js** is the program that runs the app on your computer. It includes **npm**, which downloads the parts that the app is built from.
+
+1. Open the official download page: [nodejs.org/en/download](https://nodejs.org/en/download).
+2. At the top, check that the version has the label **LTS**. LTS means "long-term support": it is the version meant for most people. In December 2026 it is version 26.
+3. Skip the box with commands. You don't need it.
+4. Below the box, find the line "Or get a prebuilt Node.js® for". Choose **macOS** and **ARM64**. (On an Intel Mac, choose **x64**.)
+5. Click **macOS Installer (.pkg)**.
+6. Open the downloaded file from your **Downloads** folder. Follow the installer and keep every setting as it is. It asks for the password of your Mac.
+7. Quit Terminal with **Command (⌘) + Q** and open it again. A window that was already open does not find the new program.
+
+Check the version:
+
+```bash
+node -v
+```
+
+You should see `v26` followed by more numbers. A higher number is fine too.
+
+Check npm:
+
+```bash
+npm -v
+```
+
+You should see a number, such as `11.21.3`.
+
+Check that Node.js is the Apple Silicon version:
+
+```bash
+node -p process.arch
+```
+
+You should see `arm64`. (On an Intel Mac you see `x64`.) If your Mac has Apple Silicon and you see `x64`, read [Wrong processor type](#errors-about-a-native-binding-or-the-wrong-processor-type) before you go on.
+
+### Mac step 5: Go to the place where the app's folder will be
+
+This guide puts the app in your **home folder**. That is the folder with your user name, which also contains Documents and Downloads. Do not use Desktop or Documents, because iCloud may try to copy the app's thousands of small files.
+
+```bash
+cd ~
+```
+
+`cd` means "change directory", which is another word for folder. The `~` sign stands for your home folder. You see no message. That is normal.
+
+### Mac step 6: Download the app
+
+```bash
+git clone https://github.com/cxrey/qdx-r7m.git
+```
+
+You should see `Cloning into 'qdx-r7m'...`, then some lines that count to 100%. You do not need a GitHub account. The command makes a new folder with the name `qdx-r7m`.
+
+Go into that folder:
+
+```bash
+cd qdx-r7m
+```
+
+The last line in Terminal should now contain `qdx-r7m`.
+
+### Mac step 7: Install the parts that the app needs
+
+```bash
+npm ci
+```
+
+This takes from a few seconds to a few minutes. You should see a line like `added 281 packages`.
+
+You will also see warnings about "deprecated" packages, "vulnerabilities" and "install-scripts". You can go on. Do not run the commands that these warnings suggest, such as `npm audit fix`. They change the app's files, and later updates can fail.
+
+### Mac step 8: Start the app
+
+```bash
+npm run dev
+```
+
+You should see this, with other numbers in the first line:
+
+```text
+  VITE v8.4.6  ready in 260 ms
+
+  ➜  Local:   http://localhost:5173/
+```
+
+There may also be a line with `DeprecationWarning`. You can ignore it.
+
+Another line says `use --host to expose`. Do not do that. With `--host`, other devices on your network can open the app.
+
+Check that the address ends with **5173**. If it ends with 5174, read [Port 5173 is in use](#port-5173-is-in-use) first.
+
+No new line with `%` appears this time. The app runs for as long as this window is open. **Leave the window open.**
+
+Now open your web browser and go to this address:
+
+**<http://localhost:5173>**
+
+`localhost` means "this computer". After about 10 seconds you should see a table of markets, and the word **Live** in green at the top. The app is installed.
+
+Next, read [First steps](#first-steps).
+
+### Mac: start the app again tomorrow
+
+You do not install anything again. After you close Terminal or restart your Mac, do these four things.
+
+1. Open Terminal: press **Command (⌘) + space bar**, type `Terminal`, and press **Return**.
+2. Go to the app's folder. The last line should then contain `qdx-r7m`:
+
+   ```bash
+   cd ~/qdx-r7m
+   ```
+
+3. Start the app. You should see `http://localhost:5173/`:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Open **<http://localhost:5173>** in the **same browser** as before. Your saved data is in that browser.
+
+To stop the app, click the Terminal window and press **Control + C**.
+
+## Install on a Windows PC
+
+You need about 30 minutes, an internet connection, and Windows 11. Windows 10 should work too, but it was not tested. You do these steps once.
+
+### Windows step 1: Open Command Prompt
+
+**Command Prompt** is an app in which you type commands instead of clicking buttons. It is already on your PC.
+
+1. Press the **Windows key**.
+2. Type `cmd` and press **Enter**.
+
+A black window opens. Its last line looks like `C:\Users\yourname>`. That means Command Prompt is ready for a command.
+
+Use Command Prompt and not PowerShell, a similar app. PowerShell can block npm, which you need below. If the last line starts with `PS`, you are in PowerShell. Close it and repeat this step.
+
+For each command in this guide:
+
+1. Point at the grey box and click the copy button on its right side.
+2. Click the Command Prompt window and press **Ctrl + V** to paste.
+3. Press **Enter**.
+4. Wait until a new line ending with `>` appears before you go on.
+
+### Windows step 2: Check your processor type
+
+```bat
+echo %PROCESSOR_ARCHITECTURE%
+```
+
+- **`AMD64`** is the usual answer, for Intel processors too. Choose **x64** when a download page asks.
+- **`ARM64`** means that your PC has an ARM processor. Choose **ARM64** when a download page asks. The app was tested once on such a PC, in December 2026.
+
+### Windows step 3: Install Git
+
+**Git** is a program that downloads the app and later fetches its updates.
+
+1. Open the official download page: [git-scm.com/install/windows](https://git-scm.com/install/windows).
+2. On an x64 PC, click **Click here to download**. On an ARM64 PC, click **Git for Windows/ARM64 Setup** instead.
+3. Open the downloaded file from your **Downloads** folder. If Windows asks whether the app may make changes, click **Yes**.
+4. The installer asks many questions. Keep every setting as it is. Click **Next** until you can click **Install**, and then **Finish**.
+5. Close Command Prompt and open it again. A window that was already open does not find the new program.
+
+Check it:
+
+```bat
+git --version
+```
+
+You should see something like `git version 2.56.1.windows.2`.
+
+### Windows step 4: Install Node.js
+
+**Node.js** is the program that runs the app on your computer. It includes **npm**, which downloads the parts that the app is built from.
+
+1. Open the official download page: [nodejs.org/en/download](https://nodejs.org/en/download).
+2. At the top, check that the version has the label **LTS**. LTS means "long-term support": it is the version meant for most people. In December 2026 it is version 26.
+3. Skip the box with commands. You don't need it.
+4. Below the box, find the line "Or get a prebuilt Node.js® for". Choose **Windows** and the processor type from step 2, usually **x64**.
+5. Click **Windows Installer (.msi)**.
+6. Open the downloaded file from your **Downloads** folder. Keep every setting as it is. Leave the box "Automatically install the necessary tools" empty. If Windows asks whether the app may make changes, click **Yes**.
+7. Close Command Prompt and open it again.
+
+Check the version:
+
+```bat
+node -v
+```
+
+You should see `v26` followed by more numbers. A higher number is fine too.
+
+Check npm:
+
+```bat
+npm -v
+```
+
+You should see a number, such as `11.21.3`.
+
+### Windows step 5: Go to the place where the app's folder will be
+
+This guide puts the app in your **user folder**, `C:\Users\yourname`. Do not use Desktop or Documents, because OneDrive may try to copy the app's thousands of small files.
+
+```bat
+cd /d "%USERPROFILE%"
+```
+
+`cd` means "change directory", which is another word for folder. Windows replaces `%USERPROFILE%` with your user folder. The last line should now show `C:\Users\` and your user name.
+
+### Windows step 6: Download the app
+
+```bat
+git clone https://github.com/cxrey/qdx-r7m.git
+```
+
+You should see `Cloning into 'qdx-r7m'...`, then some lines that count to 100%. You do not need a GitHub account. The command makes a new folder with the name `qdx-r7m`.
+
+Go into that folder:
+
+```bat
+cd qdx-r7m
+```
+
+The last line should now end with `qdx-r7m>`.
+
+### Windows step 7: Install the parts that the app needs
+
+```bat
+npm ci
+```
+
+This can take a few minutes. You should see a line like `added 281 packages`.
+
+You will also see warnings about "deprecated" packages, "vulnerabilities" and "install-scripts". You can go on. Do not run the commands that these warnings suggest, such as `npm audit fix`. They change the app's files, and later updates can fail.
+
+### Windows step 8: Start the app
+
+```bat
+npm run dev
+```
+
+You should see this, with other numbers in the first line:
+
+```text
+  VITE v8.4.6  ready in 278 ms
+
+  ➜  Local:   http://localhost:5173/
+```
+
+There may also be a line with `DeprecationWarning`. You can ignore it.
+
+Another line says `use --host to expose`. Do not do that. With `--host`, other devices on your network can open the app.
+
+Check that the address ends with **5173**. If it ends with 5174, read [Port 5173 is in use](#port-5173-is-in-use) first.
+
+No new line with `>` appears this time. The app runs for as long as this window is open. **Leave the window open.**
+
+Now open your web browser and go to this address:
+
+**<http://localhost:5173>**
+
+`localhost` means "this computer". After about 10 seconds you should see a table of markets, and the word **Live** in green at the top. The app is installed.
+
+Next, read [First steps](#first-steps).
+
+### Windows: start the app again tomorrow
+
+You do not install anything again. After you close Command Prompt or restart your PC, do these four things.
+
+1. Open Command Prompt: press the **Windows key**, type `cmd`, and press **Enter**.
+2. Go to the app's folder. The last line should then end with `qdx-r7m>`:
+
+   ```bat
+   cd /d "%USERPROFILE%\qdx-r7m"
+   ```
+
+3. Start the app. You should see `http://localhost:5173/`:
+
+   ```bat
+   npm run dev
+   ```
+
+4. Open **<http://localhost:5173>** in the **same browser** as before. Your saved data is in that browser.
+
+To stop the app, click the Command Prompt window and press **Ctrl + C**. If it asks `Terminate batch job (Y/N)?`, type `Y` and press **Enter**.
+
+## First steps
+
+This walkthrough takes you from the opened app to a bet size. Nothing here places a bet or costs money.
+
+1. **Wait for the table.** The top of the page shows the number of markets loaded and the word **Live**.
+2. **Find a market.** Type a word in the search field at the top, such as `Fed` or `Bitcoin`.
+3. **Open it.** Click an empty part of the row, for example its volume. The market's name is a link that opens the market website instead.
+4. **Read the rules.** In the panel, look for **Description & Resolution**. It says exactly what counts as Yes.
+5. **Open the bet sizer.** In the same panel, find **Position Sizer (Kelly)** and click it. It says "No Suggested Bet" and "Enter your own estimate to get a bet size." That is correct. The app does not know the answer and does not guess.
+6. **Set your bankroll.** Click **Settings** in the sizer. The app starts with $1,000. Enter your own amount and click **Save**.
+7. **Enter your own estimate.** Decide how likely you think Yes is. Drag the slider to that number. The app saves it one second after you stop.
+8. **Choose a side.** Click **Buy Yes** or **Buy No**. With **Buy No**, the slider shows the chance of No.
+9. **Read the result.** If your estimate is higher than what a share costs, scroll down in the sizer to **Suggested Position Size**. If it is not, the sizer says "No Suggested Bet". You can try the other side.
+
+<a href="docs/images/bet-sizer.png"><img src="docs/images/bet-sizer.png" width="428" alt="The bet sizer with a made-up estimate of 55% for Yes, while the market says 44.5%. A share costs 45.25 cents with the fee. The highlighted table row shows a bet size of $45."></a>
+
+*An example with a made-up estimate. The market's price is 44.5%, and a share costs 45.25¢ with the fee. The estimate is 55% and the bankroll is $1,000. The app suggests $45. It assumes that 55% is right. If the true chance is lower than the cost, a bet like this loses money on average.*
+
+**Record in Decision Journal**, below the suggested size, adds the bet to your journal on the Portfolio tab. It does not place the bet.
+
+## Everyday use
+
+### Start
+
+On a Mac, open Terminal and go to the app's folder. The last line should then contain `qdx-r7m`.
+
+```bash
+cd ~/qdx-r7m
+```
+
+On Windows, open Command Prompt and go to the app's folder. The last line should then end with `qdx-r7m>`.
+
+```bat
+cd /d "%USERPROFILE%\qdx-r7m"
+```
+
+Then, on both, start the app. You should see `http://localhost:5173/`.
+
+```bash
+npm run dev
+```
+
+Open <http://localhost:5173> in the browser that you always use for the app.
+
+### Stop
+
+Click the Terminal or Command Prompt window and press **Control + C**. On Windows, answer `Y` if it asks `Terminate batch job (Y/N)?`. You can type commands again when a new line ending with `%` (Mac) or `>` (Windows) appears.
+
+Closing the window also stops the app. Your saved data stays in the browser.
+
+### Update
+
+Updates come only when you fetch them.
+
+1. Stop the app, as described above. You are still in the app's folder. If the app was not running, open a window and go to the folder, as described under [Start](#start).
+2. Fetch the new version. You should see a list of changed files, or `Already up to date.`
+
+   ```bash
+   git pull
+   ```
+
+3. Install the parts that the new version needs. You should see `added` and a number of packages.
+
+   ```bash
+   npm ci
+   ```
+
+4. Start the app. You should see `http://localhost:5173/`.
+
+   ```bash
+   npm run dev
+   ```
+
+5. Reload the page in your browser.
+
+Always use `npm ci` and not `npm install`. `npm install` can change the file `package-lock.json`, and then the next `git pull` can fail.
+
+### Back up
+
+Do this once a week.
+
+1. Open **My Estimates** and scroll to **Your saved data**, at the bottom.
+2. Click **Export**. Your browser downloads a `.json` file with today's date in its name.
+3. Copy the file to a second place, such as a USB stick or a cloud drive.
+
+The app shows a yellow reminder when your last export is more than 7 days old, or when you have never exported. If you entered a wallet address, the file contains it. Keep that in mind before you share the file.
+
+### Uninstall
+
+1. If you want to keep your data, export it first.
+2. Stop the app.
+3. Delete the folder `qdx-r7m`. On a Mac, it is in your home folder: in Finder, click **Go** and then **Home**. On Windows, open File Explorer and go to `C:\Users\` and then to the folder with your user name.
+4. Delete the saved data. In your browser's settings, search for "site data", find `localhost`, and delete it. **This cannot be undone.** It also deletes the data of any other program that you use at a `localhost` address.
+5. Git and Node.js can stay. They do nothing by themselves. On Windows, you can remove them under **Settings → Apps → Installed apps** if no other program needs them.
+
+## Your data and privacy
+
+### Where your data is
+
+Your estimates, journal, positions, settings, and wallet address are saved in your browser, on your computer. There is no account and no copy anywhere else.
+
+**The data belongs to one browser at one exact address.** Chrome does not see what you saved in Safari. The addresses in this table look alike, but each one has its own separate data:
+
+| Address | When you see it |
+|---|---|
+| `localhost:5173` | Normal use. **Always use this one.** |
+| `localhost:5174` | Another program used port 5173 when the app started. A port is a numbered door through which programs on a computer are reached. |
+| `localhost:4173` | You started the app with `npm run preview`, a command for developers. |
+| `127.0.0.1:5173` | Another way to write "this computer". On many computers it does not open at all. |
+
+If your data seems to be gone, you are probably at another address or in another browser. See [My saved data is missing](#my-saved-data-is-missing).
+
+### How your data can be lost
+
+- **Clearing browser data deletes everything that you saved in the app.** This includes "Clear history and website data" and cleaning tools.
+- A private or incognito window forgets everything when you close it.
+- Safari can delete a site's data after 7 days of Safari use in which you did not open that site.
+- A browser can delete data when the disk is almost full.
+
+So [export your data once a week](#back-up).
+
+### Move your data to another computer or browser
+
+1. In the old browser, open **My Estimates** and click **Export**.
+2. Copy the file to the other computer. Skip this if you only change browsers.
+3. In the new browser, open the app at <http://localhost:5173>, open **My Estimates**, and click **Import**.
+4. Choose the file. The app tells you what it added.
+
+Import only adds what is missing. It never deletes, replaces, or doubles anything. If the new browser already has settings of its own, it keeps those.
+
+### What leaves your computer
+
+| What | Where it goes |
+|---|---|
+| Requests for markets, prices, order books, price charts, trades, holders, and a public list of top traders. They show which markets you look at. | The market website |
+| Links and market IDs that you enter in the search field. Ordinary search words are not sent. | The market website |
+| The IDs of markets that you hold, estimated, or have in your journal, to get their prices and outcomes | The market website |
+| Your wallet address, only if you enter one | The market website |
+| Your IP address, as with every website that you visit | The market website, GitHub, and npm |
+| Requests to download the app and its updates (`git clone`, `git pull`) | GitHub |
+| Requests to download the parts of the app, and the list of these parts for a security check (`npm ci`) | npm |
+
+These stay on your computer: your probabilities, bet sizes, bankroll, journal, and the positions that you add by hand (except the IDs above).
+
+The app contains no analytics and no advertising.
+
+### Keep the app on your own computer
+
+**Do not start the app with `--host`.** Started as this guide describes, the app can be reached only from your own computer. With `--host`, every device on the same network can reach it, for example in a café or an office. The app has no password. The server that runs it is made for development and is not built to be safe on a network.
+
+### Why the app must be started
+
+The page in your browser does not ask the market website for its data directly. It asks the small server that `npm run dev` starts on your computer, and that server asks the market website. Only the live prices come straight from there. This has two results:
+
+- Opening the file `index.html` with a double-click shows a blank page.
+- Uploading the app to simple web hosting does not work. The page opens, but no markets load.
+
+## Troubleshooting
+
+Look for the message or the problem that you see. Commands go into Terminal (Mac) or Command Prompt (Windows).
+
+### "command not found" or "is not recognized"
+
+You see one of these, with `git`, `node`, or `npm`:
+
+- Mac: `zsh: command not found: npm`
+- Windows: `'npm' is not recognized as an internal or external command, operable program or batch file.`
+
+**Cause:** The program is not installed, or the window was open before you installed it.
+
+**Fix:** Close the window, open a new one, and try again. If the message stays, install the program again. `git` belongs to Git. `node` and `npm` belong to Node.js. The steps are in the guide for your computer: [Mac](#install-on-a-mac-with-apple-silicon) or [Windows](#install-on-a-windows-pc).
+
+### The wrong Node.js version
+
+You see `npm warn EBADENGINE Unsupported engine` during `npm ci`. Then `npm run dev` stops with an error, such as `does not provide an export named 'styleText'` or `Cannot find native binding`.
+
+**Cause:** Your Node.js is too old. The app needs version 22.12 or a newer 22, or version 24 or newer. Check yours:
+
+```bash
+node -v
+```
+
+**Fix:** Install the current LTS version from [nodejs.org/en/download](https://nodejs.org/en/download). Open a new window, go to the app's folder, and install the parts again. You should see `added` and a number of packages.
+
+```bash
+npm ci
+```
+
+### PowerShell: "running scripts is disabled on this system"
+
+You see `npm.ps1 cannot be loaded because running scripts is disabled on this system`.
+
+**Cause:** You are in PowerShell. Windows blocks scripts there, and npm is one.
+
+**Fix:** Close PowerShell. Press the **Windows key**, type `cmd`, press **Enter**, and run the command there. You do not have to change any security setting.
+
+### Errors about a missing file or folder
+
+You see one of these:
+
+- `The npm ci command can only install with an existing package-lock.json`
+- `Could not read package.json`
+- `fatal: not a git repository`
+
+**Cause:** The window is not in the app's folder.
+
+**Fix:** Go to the folder first. On a Mac:
+
+```bash
+cd ~/qdx-r7m
+```
+
+On Windows:
+
+```bat
+cd /d "%USERPROFILE%\qdx-r7m"
+```
+
+The last line should now contain `qdx-r7m`. Then run your command again.
+
+### "destination path 'qdx-r7m' already exists"
+
+**Cause:** You already downloaded the app.
+
+**Fix:** Do not download it again. Go to the folder as shown above, and continue with `npm ci`.
+
+### The app is already running
+
+You see `Found another Vite dev process for this project at http://localhost:5173/`.
+
+**Cause:** You already started the app, in another Terminal or Command Prompt window.
+
+**Fix:** You do not have to start it again. Open <http://localhost:5173>. If you cannot find the other window and want to stop the app, restart your computer.
+
+Do not use `--bypass-lock`, which the message suggests. It starts the app a second time at another address, and your saved data does not appear there.
+
+### Port 5173 is in use
+
+You see `Port 5173 is in use, trying another one...`, and the address ends with 5174.
+
+**Cause:** Another program uses the same port. It can also be a second copy of the app in another folder.
+
+**Fix:**
+
+1. Press **Control + C** in this window.
+2. Close the other program. If you do not know which one it is, restart your computer.
+3. Start the app again. The address should end with 5173.
+
+   ```bash
+   npm run dev
+   ```
+
+Do not use the app at 5174. What you save there does not appear at 5173.
+
+### My saved data is missing
+
+**Cause:** Almost always, you are at another address, in another browser, or in a private window. The data is still in the old place.
+
+**Fix:** Look at the address in your browser. If it is not `localhost:5173`, stop the app, start it again, and open <http://localhost:5173>. If the app then starts at 5174, follow [Port 5173 is in use](#port-5173-is-in-use). If the address was right, try the other browsers on your computer.
+
+If you saved data at `localhost:5174`, you can move it to 5173:
+
+1. Stop the app. Start it at the old address. You should see `http://localhost:5174/`.
+
+   ```bash
+   npm run dev -- --port 5174
+   ```
+
+2. Open <http://localhost:5174> in the same browser as then. Open **My Estimates** and click **Export**.
+3. Stop the app and start it the normal way. You should see `http://localhost:5173/`.
+
+   ```bash
+   npm run dev
+   ```
+
+4. Open <http://localhost:5173>. Open **My Estimates**, click **Import**, and choose the file.
+
+If you cleared your browser data, the app cannot bring it back. Import your last export file.
+
+### The browser cannot reach the page
+
+You see "This site can't be reached", "Unable to connect", or "Safari Can't Connect to the Server".
+
+**Cause:** The app is not running, or the address is wrong.
+
+**Fix:** Start the app and leave its window open. Type `http://localhost:5173` in full, with `http` and not `https`.
+
+### The page is blank
+
+**Cause 1:** You opened the file `index.html`. The address then starts with `file:`. This cannot work.
+
+**Fix:** Start the app with `npm run dev` and open <http://localhost:5173>.
+
+**Cause 2:** The address is right, but the browser is old, or the app was updated while it was running.
+
+**Fix:** Update your browser. Stop the app and install its parts again. You should see `added` and a number of packages.
+
+```bash
+npm ci
+```
+
+Then start the app with `npm run dev` and reload the page.
+
+### No markets load
+
+The top says `0 markets loaded`, or you see `Error: Failed to fetch markets after multiple attempts`.
+
+**Cause:** Your computer cannot reach the market website. Some offices, schools, countries, and VPNs block it. The website can also be down.
+
+**Fix:** Leave the app running and open <http://localhost:5173/gamma-api/status>. The app then asks the market website whether it works. You should see `OK`.
+
+- **If you see `OK`**, go back to <http://localhost:5173> and click **Refresh**. If that does not help, restart the app.
+- **If you see an error or nothing**, the problem is your connection or the market website. Try another network, such as a home network or a phone hotspot, or try again later.
+
+If the message says that requests are being limited, wait a minute and click **Refresh**.
+
+### The top of the page does not say "Live"
+
+| You see | What it means | What to do |
+|---|---|---|
+| **Connecting...** (blue) | The live connection is being made. | Wait a few seconds. |
+| **Polling** (yellow) | There is no live connection. Prices still update, but only every 30 seconds or slower. | Reload the page. If it returns, your network, a VPN, or a browser extension may block the connection. |
+| **Offline** (grey) | There is no live connection at this moment. | Check your internet connection. The app tries again by itself. |
+| Nothing, and the button says **Auto off** | Automatic updates are turned off. | Click **Auto off** to turn them on. |
+
+### Windows: "EPERM: operation not permitted"
+
+You see `npm error code EPERM` during `npm ci`.
+
+**Cause:** The app is still running, so Windows does not let npm replace its files. The app's folder is now incomplete, but your saved data is safe in the browser.
+
+**Fix:** Stop the app in every Command Prompt window with **Ctrl + C**. Then run this again. You should see `added` and a number of packages.
+
+```bat
+npm ci
+```
+
+If the message comes back, restart your PC and try once more.
+
+### Errors about a native binding or the wrong processor type
+
+You see `Cannot find native binding`, `Cannot find module '@rolldown/binding-…'`, or a similar message.
+
+**Cause:** Some parts of the app are made for one type of processor. Yours are for another type. This happens if you copied the folder from another computer, if your Node.js is too old, or if a Mac with Apple Silicon has the Intel version of Node.js.
+
+**Fix:** Check the version of Node.js. It must be 22.12 or a newer 22, or 24 or newer.
+
+```bash
+node -v
+```
+
+Check the processor type. A Mac with Apple Silicon must show `arm64`. Most Windows PCs show `x64`.
+
+```bash
+node -p process.arch
+```
+
+If one of them is wrong, install the LTS version from [nodejs.org/en/download](https://nodejs.org/en/download) and open a new window. If a Mac with Apple Silicon still shows `x64`, Terminal may be running in Intel mode. Quit Terminal. In Finder, open **Applications → Utilities**, click Terminal once, and choose **File → Get Info**. Turn off **Open using Rosetta** if you see it.
+
+Then install the parts again, in the app's folder. You should see `added` and a number of packages.
+
+```bash
+npm ci
+```
+
+The error message may tell you to delete `package-lock.json`. Don't. `npm ci` needs that file, and it replaces the other parts by itself.
+
+### "git pull" refuses because of local changes
+
+You see `error: Your local changes to the following files would be overwritten by merge`, then a list of files.
+
+**Cause:** A file in the app's folder was changed on your computer. Often it is `package-lock.json`, changed by `npm install`. Git stops so that it does not overwrite the change.
+
+**Fix:** Put your changes aside. This command does not delete them. Git keeps them in a separate store. You should see `Saved working directory`.
+
+```bash
+git stash
+```
+
+Now update. You should see a list of changed files.
+
+```bash
+git pull
+```
+
+Then run `npm ci` and `npm run dev`, as always.
+
+If you changed files on purpose and want your changes back, stop the app and run the next command. If the update changed the same lines, Git reports a "conflict", and you have to edit the file by hand before the app runs again.
+
+```bash
+git stash pop
+```
+
+If the message says `untracked working tree files would be overwritten`, move the listed files to another folder and run `git pull` again.
+
+Be careful with other advice from the internet. Commands such as `git reset --hard`, `git checkout .`, `git restore`, and `git clean` delete your changes for good.
+
+## For developers
+
+### Technology
+
+- React 19, plain JavaScript, no TypeScript
+- Vite 8 for the development server and the build
+- Tailwind CSS 4, Recharts, react-window, Immer, Zod
+- Vitest with jsdom and Testing Library, and ESLint
+
+There is no backend, no database, and no environment variable to set.
+
+**Node.js:** `^20.19.0 || ^22.12.0 || >=24.0.0`. Every package in `package-lock.json` that is installed on a Mac, Windows, or Linux accepts these versions. Node.js 20 no longer gets security updates, so use 22 or newer.
+
+### Folders
+
+```text
+src/
+  App.jsx          the page: header, tabs, search
+  components/      tables, charts, bet sizer, portfolio, estimates page
+  hooks/           loading, refreshing, and saved state
+  contexts/        the portfolio, shared between tabs
+  utils/           small helpers: filters, days left, market links
+  *.js             the logic: requests, prices, fees, bet size, backup
+  __tests__/       tests
+  __benchmarks__/  speed measurements
+research/          two studies with their code and results
+docs/images/       pictures for this README
+public/            icons
+.github/workflows/ automatic checks
+vite.config.js     the build settings and the proxies to the market website
+```
+
+### Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the app at `localhost:5173` and reloads it when a file changes. |
+| `npm run build` | Writes an optimized version to `dist/`. |
+| `npm run preview` | Serves `dist/` at `localhost:4173`. Run `npm run build` first. |
+| `npm run lint` | Checks the code with ESLint. |
+| `npm test` | Runs all tests once. |
+| `npm run test:watch` | Runs the tests again whenever a file changes. |
+| `npm run bench` | Measures speed and writes a file to `src/__benchmarks__/results/`. |
+| `npm run bench:compare -- <file>` | Compares a benchmark file with `baseline.json` in the same folder. The repository has no baseline. Copy one of your own runs to that name first. |
+
+> [!WARNING]
+> `npm run preview` uses port 4173. The browser treats that as another site, so it has **different saved data** from `npm run dev`. Estimates that you enter there do not appear at `localhost:5173`.
+
+`dist/` needs a server that forwards `/gamma-api`, `/clob-api`, and `/data-api` to the market website, as `vite.config.js` does. A plain static host answers these requests with a page or an error, and no markets load.
+
+### How prices and data move through the app
+
+```text
+Browser page  <-->  localStorage (saved data)
+     |  ^
+     |  +--- live prices (WebSocket) --- market website
+     v
+Vite server on localhost
+     |  /gamma-api, /clob-api, /data-api
+     v
+APIs of the market website
+```
+
+1. **Markets.** At the start, `src/api.js` reads all open events with at least $15,000 of volume from the Gamma API, in several volume bands at once. Web workers turn them into rows (`src/processMarket.js`).
+2. **Live prices.** `src/WebSocketPriceStream.js` connects the browser directly to the live price feed of the market website. It follows the 5,000 markets with the most volume, the markets on screen, and the markets that you hold.
+3. **Refresh.** `src/RefreshManager.js` looks for new markets every minute and reads the whole list again every 10 minutes. If the live connection keeps failing, it asks for prices every 30 seconds.
+4. **Market panel.** Order books come from the CLOB API. Price history, trades, holders, and wallet positions come from the Data API (`src/dataApi.js`).
+5. **Bet size.** `src/KellyEngine.js` takes the user's estimate. It gets the cost from the order book plus the fee (`src/executionCost.js`, `src/feeCalculator.js`), and then applies the limits from Settings. It suggests no bet if a price, a fee, or the order book is missing or out of date.
+6. **Saved data.** Everything that the user enters goes to `localStorage`. `src/backup.js` exports and imports it.
+
+All requests only read data. No code signs or sends an order.
+
+### Tests and checks
+
+- [TESTING.md](TESTING.md) explains the tests.
+- [INVARIANTS.md](INVARIANTS.md) lists the conditions that the code relies on, and the features that were removed and why.
+- On each pull request, [`tests.yml`](.github/workflows/tests.yml) runs the tests on Linux. [`install.yml`](.github/workflows/install.yml) runs `npm ci`, `npm run build`, and `npm run dev` on a Mac with Apple Silicon and on Windows in Command Prompt, with Node.js 22 and the current LTS version.
+
+### Research
+
+- [Do the app's default estimates beat the market's own prices?](research/default-estimate-vs-market/REPORT.md) An earlier version of the app adjusted the market's price to make its own estimate. The study tested this on 34,828 prices from April to December 2026. **There is not enough data to tell.** The adjusted estimates were as accurate as the market's prices, as far as the test can see. Their error was slightly worse, by 0.3 per 10,000, with a 95% interval from 1.9 worse to 1.3 better. The report concludes that nothing in it supports treating the default estimate as an edge. The app no longer uses it.
+- [The interval on the My Estimates tab](research/my-estimates-interval/REPORT.md) tests the method behind the "Not enough data" message. The method allows a wrong verdict at most 5% of the time, no matter how often you look. In simulations it was wrong at most 3.0% of the time.
+
+## Disclaimer
+
+This app is for information only. It is not financial advice. You can lose all the money that you bet. Prices and fees in the app can be late or wrong, so check them on the market website before you trade. A suggested bet size is a calculation from your own estimate. It says nothing about whether that estimate is right. The app comes without any warranty. Prediction markets are restricted or illegal in some places. You are responsible for knowing the rules where you live.
+
+This project is not affiliated with, endorsed by, or connected to the market website or the company behind it.
+
+Copyright (c) 2026. All rights reserved. No permission is given to copy, modify, or distribute this code.
