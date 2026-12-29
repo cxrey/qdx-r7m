@@ -1,4 +1,5 @@
 import { useMemo, useCallback } from 'react';
+import { formatPrice } from '../formatters';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis,
   Tooltip, CartesianGrid,
@@ -22,7 +23,7 @@ function CustomTooltip({ active, payload, color }) {
   return (
     <div className="rounded px-3 py-2 text-xs border border-[#1f2937]" style={{ background: '#111827' }}>
       <div className="text-gray-400 mb-1">{formatDateTime(point.t)}</div>
-      <div className="font-bold" style={{ color }}>{point.price.toFixed(1)}¢</div>
+      <div className="font-bold" style={{ color }}>{formatPrice(point.price / 100)}</div>
     </div>
   );
 }

@@ -38,7 +38,8 @@ export class WebSocketPriceStream {
    * @param {object} opts
    * @param {function} opts.onPriceChange  — (assetId, {price, bestBid, bestAsk, timestamp}) => void
    * @param {function} [opts.onTrade]      — (assetId, price) => void
-   * @param {function} opts.onResolution   — (winningAssetId, {winningOutcome, assetIds, timestamp}) => void
+   * @param {function} opts.onResolution   — (winningAssetId | null, {winningOutcome, assetIds, timestamp}) => void;
+   *   null = resolved without a winner, such as 50/50
    * @param {function} opts.onNewMarket    — (data) => void
    * @param {function} opts.onStatusChange — ('connecting'|'connected'|'disconnected'|'error') => void
    */
@@ -64,6 +65,10 @@ export class WebSocketPriceStream {
     this._pauseDisconnectTimer = null;
     this._extraAssets = new Set(); // subscribed beyond MAX_WS_ASSETS while on screen, see watch()
     this._subscribing = false;  // true while staggered subscription is in progress
+    this._quoteTimes = new Map(); // assetId → server time of its latest quote on this connection
+    // While paused: the latest quote and trade per asset, passed on by resume()
+    this._heldQuotes = new Map();
+    this._heldTrades = new Map();
   }
 
   // ── Public API ────────────────────────────────────────────────
@@ -83,7 +88,7 @@ export class WebSocketPriceStream {
 
     this._ws.onopen = () => {
       console.log('[WS] Connected');
-      this._reconnectAttempts = 0;
+      this._quoteTimes.clear();
 
       // Send handshake — custom_feature_enabled unlocks new_market /
       // market_resolved events; initial_dump: false skips unused book snapshots
@@ -204,7 +209,7 @@ export class WebSocketPriceStream {
     }
   }
 
-  /** Pause processing (tab hidden). Still receives but drops. */
+  /** Pause updates (tab hidden): only the latest quote and trade per asset are kept, for resume(). */
   pause() {
     this._paused = true;
     // Disconnect after 5 minutes if still paused
@@ -223,6 +228,10 @@ export class WebSocketPriceStream {
       clearTimeout(this._pauseDisconnectTimer);
       this._pauseDisconnectTimer = null;
     }
+    for (const [assetId, quote] of this._heldQuotes) this._onPriceChange(assetId, quote);
+    for (const [assetId, price] of this._heldTrades) this._onTrade(assetId, price);
+    this._heldQuotes.clear();
+    this._heldTrades.clear();
     if (!this._ws || this._ws.readyState !== WebSocket.OPEN) {
       this._reconnectAttempts = 0;
       this.connect();
@@ -268,8 +277,9 @@ export class WebSocketPriceStream {
     for (let i = 0; i < total; i += MAX_ASSETS_PER_SUB) {
       if (this._destroyed || !this._ws || this._ws.readyState !== WebSocket.OPEN) break;
 
-      const chunk = assetIds.slice(i, i + MAX_ASSETS_PER_SUB);
-      this._send({ operation: 'subscribe', assets_ids: chunk, custom_feature_enabled: true });
+      // Without those unsubscribed since the first chunk was sent
+      const chunk = assetIds.slice(i, i + MAX_ASSETS_PER_SUB).filter((id) => this._subscribedAssets.has(id));
+      if (chunk.length > 0) this._send({ operation: 'subscribe', assets_ids: chunk, custom_feature_enabled: true });
       sent += chunk.length;
 
       if (i + MAX_ASSETS_PER_SUB < total) {
@@ -307,8 +317,6 @@ export class WebSocketPriceStream {
       }
     }
 
-    if (this._paused) return;
-
     let events;
     try {
       const parsed = JSON.parse(raw);
@@ -334,13 +342,15 @@ export class WebSocketPriceStream {
           this._handleResolution(evt);
           break;
         case 'new_market':
-          if (this._onNewMarket) this._onNewMarket(evt);
+          if (this._onNewMarket && !this._paused) this._onNewMarket(evt);
           break;
         case 'last_trade_price':
           // Not a price change: trade prints are a different measure than the
           // bid/ask mid, and the displayed price would flip between the two.
           // They only stand in for a mid that is too wide to use.
-          if (evt.asset_id) this._onTrade(evt.asset_id, evt.price);
+          if (!evt.asset_id) break;
+          if (this._paused) this._heldTrades.set(evt.asset_id, evt.price);
+          else this._onTrade(evt.asset_id, evt.price);
           break;
         // tick_size_change — ignored
       }
@@ -383,20 +393,21 @@ export class WebSocketPriceStream {
     const bestBid = parseFloat(rawBid);
     const bestAsk = parseFloat(rawAsk);
     if (!isFinite(bestBid) || !isFinite(bestAsk) || bestBid <= 0 || bestAsk >= 1 || bestAsk < bestBid) return;
-    this._onPriceChange(assetId, {
-      price: (bestBid + bestAsk) / 2,
-      bestBid,
-      bestAsk,
-      timestamp,
-    });
+    const at = Number(timestamp);
+    if (at < this._quoteTimes.get(assetId)) return; // late: a newer quote is already in
+    if (at > 0) this._quoteTimes.set(assetId, at);
+    const quote = { price: (bestBid + bestAsk) / 2, bestBid, bestAsk, timestamp };
+    if (this._paused) this._heldQuotes.set(assetId, quote);
+    else this._onPriceChange(assetId, quote);
   }
 
   _handleResolution(evt) {
     // Payload: { winning_asset_id, winning_outcome, assets_ids: [...], market }
-    if (!evt.winning_asset_id) return;
-    this._onResolution(evt.winning_asset_id, {
+    const assetIds = Array.isArray(evt.assets_ids) ? evt.assets_ids : [];
+    if (!evt.winning_asset_id && assetIds.length === 0) return;
+    this._onResolution(evt.winning_asset_id || null, {
       winningOutcome: evt.winning_outcome ?? null,
-      assetIds: Array.isArray(evt.assets_ids) ? evt.assets_ids : [],
+      assetIds,
       timestamp: evt.timestamp,
     });
   }
@@ -436,6 +447,9 @@ export class WebSocketPriceStream {
   }
 
   _onPong() {
+    // Only an answer proves the connection works: a server can accept and then
+    // drop every one of them, and that has to end in polling too.
+    this._reconnectAttempts = 0;
     if (this._pongTimer) { clearTimeout(this._pongTimer); this._pongTimer = null; }
   }
 

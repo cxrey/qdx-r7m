@@ -6,7 +6,7 @@
  *
  * makeProcessedMarket() — processed shape (post-processMarket).
  *                         Used by filterAndSort, UI-level tests.
- *                         Fields: yesPrice, noPrice, edgeScore, category, etc.
+ *                         `daysLeft` and `category` are shorthands for endDateIso and categories.
  */
 
 let _counter = 0;
@@ -52,23 +52,26 @@ export function resetCounter() {
  * makeProcessedMarket(overrides) — returns a processed market object
  * (the shape produced by processMarket(), consumed by filterAndSort()).
  */
-export function makeProcessedMarket(overrides = {}) {
+export function makeProcessedMarket({ daysLeft = 30, category, ...overrides } = {}) {
   return {
-    id: overrides.id || 'mkt-1',
-    question: overrides.question || 'Will it rain tomorrow?',
-    description: overrides.description || 'Weather prediction market',
+    id: 'mkt-1',
+    question: 'Will it rain tomorrow?',
+    slug: '',
+    description: 'Weather prediction market',
+    outcomes: ['Yes', 'No'],
     volume: 10000,
     volume24hr: 500,
     yesPrice: 0.55,
     noPrice: 0.45,
-    daysLeft: 30,
-    category: 'Other',
-    edgeScore: 50,
-    theta: null,
-    resolutionAnalysis: null,
-    volumeEfficiency: null,
-    baseRate: null,
-    conjunction: null,
+    priceStale: false,
+    bestBid: null,
+    bestAsk: null,
+    spread: null,
+    endDateIso: daysLeft == null ? null : new Date(Date.now() + daysLeft * 86400000 - 1000).toISOString(),
+    categories: category ? [category] : [],
+    feeParams: { feeRate: 0, exponent: 1, makerRebatePct: 0, enabled: false },
+    conditionId: null,
+    clobTokenIds: [],
     ...overrides,
   };
 }

@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 /** Saved trader histories are limited, and nothing else in storage is touched. */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { fetchWalletActivity, pruneWalletHistories } from '../TradeFlowEngine';
-import { envelope, jsonResponse, v2Activity } from './helpers/dataApiV2Fixtures';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { pruneWalletHistories } from '../TradeFlowEngine';
 
 const HOUR = 3600_000;
 const key = (i) => `pm_wallet_hist_0x${String(i).padStart(40, '0')}`;
@@ -30,7 +29,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   for (const [k, v] of Object.entries(OWN)) expect(localStorage.getItem(k)).toBe(v);
-  vi.unstubAllGlobals();
 });
 
 describe('saved trader histories', () => {
@@ -47,25 +45,4 @@ describe('saved trader histories', () => {
     expect(histories()).toEqual(Array.from({ length: 20 }, (_, i) => key(i)));
   });
 
-  it('makes room before saving a new one, which is then read from storage', async () => {
-    for (let i = 0; i < 20; i++) save(i, i / 2);
-    const fetch = vi.fn(async () => jsonResponse(envelope([v2Activity()])));
-    vi.stubGlobal('fetch', fetch);
-    const wallet = `0x${'9'.repeat(40)}`;
-    await fetchWalletActivity(wallet);
-    expect(histories()).toHaveLength(20);
-    expect(histories()).not.toContain(key(19)); // the oldest made room
-    await fetchWalletActivity(wallet);
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('a deleted history is downloaded again when that trader is next looked up', async () => {
-    save(7, 30);
-    pruneWalletHistories();
-    const fetch = vi.fn(async () => jsonResponse(envelope([v2Activity()])));
-    vi.stubGlobal('fetch', fetch);
-    expect(await fetchWalletActivity(key(7).replace('pm_wallet_hist_', ''))).toHaveLength(1);
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(histories()).toEqual([key(7)]);
-  });
 });

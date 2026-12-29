@@ -2,7 +2,7 @@
  * Benchmark 7: Trade Flow Engine Scaling
  *
  * FIX: The prompt called computeTradeFlow(markets) which doesn't exist.
- * The actual function is analyzeTradeFlow(trades, holders, leaderboardIndex, market, walletRelevanceMap)
+ * The actual function is analyzeTradeFlow(trades, holders, leaderboardIndex, market)
  * — per-market with individual inputs, not a batch function.
  *
  * What breaks if it regresses: Hover panel / expanded row detail takes too long.
@@ -36,14 +36,11 @@ for (let i = 0; i < 100; i++) {
   });
 }
 
-// Pre-allocate empty Map to avoid GC noise from per-iteration allocation
-const emptyRelevanceMap = new Map();
-
 for (const { n, data } of tiers) {
   // FIX: Call analyzeTradeFlow per-market with correct signature
   results.push(benchSync(`tradeFlow-${n}`, () => {
     for (const { market, trades, holders } of data) {
-      analyzeTradeFlow(trades, holders, leaderboardIndex, market, emptyRelevanceMap);
+      analyzeTradeFlow(trades, holders, leaderboardIndex, market);
     }
   }, { iterations: n <= 1000 ? 10 : 3, warmup: 1 }));
 }

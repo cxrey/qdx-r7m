@@ -124,7 +124,13 @@ export async function dataApiGet(route, params = {}, { maxPages = 1, stopWhen, s
       return { ok: false, status: res.status, error };
     }
 
-    const body = await res.json();
+    let body;
+    try {
+      body = await res.json();
+    } catch (err) {
+      if (rows.length === 0 || signal?.aborted) throw err;
+      return { ok: true, rows, hasMore: true, incomplete: { status: res.status, error: err.message } };
+    }
     const data = body?.data;
     const pageRows = Array.isArray(data) ? data : (data != null ? [data] : []);
     rows.push(...pageRows);

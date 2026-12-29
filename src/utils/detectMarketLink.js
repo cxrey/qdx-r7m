@@ -3,7 +3,8 @@
  * Returns detection result with type and extracted identifier.
  *
  * @param {string} input - Raw search input value
- * @returns {{ type: string, extracted: string, outcomeId: string|null }}
+ * @returns {{ type: string, extracted: string, outcomeId: string|null, marketSlug?: string }}
+ *   marketSlug: the market a link inside an event points to (/event/<event>/<market>)
  */
 export function detectMarketLink(input) {
   const RESULT_TEXT = { type: 'TEXT', extracted: null, outcomeId: null };
@@ -34,11 +35,12 @@ export function detectMarketLink(input) {
   }
 
   // 1. POLYMARKET EVENT URL
-  const eventUrlMatch = trimmed.match(/(?:m\.)?polymarket\.com\/event\/([a-z0-9][a-z0-9-]*[a-z0-9])/i);
+  const eventUrlMatch = trimmed.match(/(?:m\.)?polymarket\.com\/event\/([a-z0-9][a-z0-9-]*[a-z0-9])(?:\/([a-z0-9][a-z0-9-]*[a-z0-9]))?/i);
   if (eventUrlMatch) {
     const slug = extractSlug(eventUrlMatch[1]);
     if (slug) {
-      return { type: 'EVENT_URL', extracted: slug.toLowerCase(), outcomeId: extractOutcomeId(trimmed) };
+      const market = eventUrlMatch[2] && { marketSlug: eventUrlMatch[2].toLowerCase() };
+      return { type: 'EVENT_URL', extracted: slug.toLowerCase(), outcomeId: extractOutcomeId(trimmed), ...market };
     }
   }
 
@@ -63,7 +65,8 @@ export function detectMarketLink(input) {
   // Only check non-URL patterns if the input doesn't look like a URL
   if (trimmed.includes('://') || trimmed.includes('.')) return RESULT_TEXT;
 
-  // 4. MARKET ID (4-8 digits)
+  // 4. MARKET ID (4-8 digits), except years, which are words of many titles
+  if (/^(19|20)\d{2}$/.test(trimmed)) return RESULT_TEXT;
   if (/^\d{4,8}$/.test(trimmed)) {
     return { type: 'MARKET_ID', extracted: trimmed, outcomeId: null };
   }

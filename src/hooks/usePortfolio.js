@@ -3,11 +3,6 @@ import {
   fetchPositions,
   normalizePosition,
   matchPositionsToMarkets,
-  buildCorrelationStructure,
-  priceClusters,
-  calculateConcentration,
-  generateAlerts,
-  getPositionSignals,
   getStoredWallet,
   setStoredWallet,
   getManualPositions,
@@ -15,16 +10,13 @@ import {
   removeManualPosition as removeManualPosStorage,
   getCachedPositions,
   setCachedPositions,
-  getDismissedAlerts,
-  dismissAlert as dismissAlertStorage,
-  screenNewTrade,
+  onManualPositionsChange,
   pricesFromGammaMarket,
   unloadedManualMarketIds,
   priceManualPosition,
   findHeldMarkets,
   sameHeldMarkets,
   holdingsKey,
-  structureKey,
   repriceWalletPosition,
 } from '../PortfolioEngine';
 import { fetchMarketById } from '../api';
@@ -41,7 +33,6 @@ export function usePortfolio(loadedMarkets) {
   // False until this wallet's positions are fully loaded, and from a failed
   // refresh until the next complete one
   const [positionsCurrent, setPositionsCurrent] = useState(false);
-  const [dismissedAlerts, setDismissedAlerts] = useState(getDismissedAlerts);
   const refreshTimerRef = useRef(null);
   const loadedMarketsRef = useRef(loadedMarkets);
   loadedMarketsRef.current = loadedMarkets;
@@ -99,20 +90,21 @@ export function usePortfolio(loadedMarkets) {
     }
   }, [walletAddress]);
 
-  // Load cached on mount, then refresh
+  // Each time markets are added or removed, look the positions up in the new
+  // list. Until the wallet's own have arrived, the cached ones stand in.
   useEffect(() => {
-    if (!walletAddress) return;
-    const cached = getCachedPositions(walletAddress);
-    if (cached && loadedMarkets.length > 0) {
-      // Re-match cached positions with current loaded markets
-      const rematched = matchPositionsToMarkets(cached, loadedMarkets);
-      setWalletPositions(rematched);
-    }
-    if (loadedMarkets.length > 0) {
-      refreshPositions();
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!walletAddress || loadedMarkets.length === 0) return;
+    setWalletPositions((prev) => {
+      const known = prev.length > 0 ? prev : getCachedPositions(walletAddress) ?? [];
+      return known.length > 0 ? matchPositionsToMarkets(known.map((p) => ({ ...p })), loadedMarketsRef.current) : prev;
+    });
   }, [walletAddress, loadedMarkets.length]);
+
+  // Download them once the first markets are there
+  const hasMarkets = loadedMarkets.length > 0;
+  useEffect(() => {
+    if (hasMarkets) refreshPositions();
+  }, [hasMarkets, refreshPositions]);
 
   // Auto-refresh timer
   useEffect(() => {
@@ -123,16 +115,22 @@ export function usePortfolio(loadedMarkets) {
     return () => clearInterval(refreshTimerRef.current);
   }, [walletAddress, refreshPositions]);
 
-  // Add manual position
+  useEffect(() => onManualPositionsChange(() => setManualPositions(getManualPositions())), []);
+
+  // Both return whether the browser stored the change
   const addManualPosition = useCallback((position) => {
-    const updated = addManualPosStorage(position);
-    setManualPositions([...updated]);
+    try {
+      setManualPositions(addManualPosStorage(position));
+      return true;
+    } catch { return false; }
   }, []);
 
-  // Remove manual position
-  const removeManualPosition = useCallback((index) => {
-    const updated = removeManualPosStorage(index);
-    setManualPositions([...updated]);
+  /** `position`: one of `manualPositions` */
+  const removeManualPosition = useCallback((position) => {
+    try {
+      setManualPositions(removeManualPosStorage(position));
+      return true;
+    } catch { return false; }
   }, []);
 
   // The CURRENT objects of just the markets positions are in. Price ticks
@@ -140,7 +138,7 @@ export function usePortfolio(loadedMarkets) {
   // is re-found whenever the markets array changes — one pass, and no work
   // at all without positions.
   // Keeps the previous lookup while no held market changed, so a tick on a
-  // market nobody holds leaves allPositions and the analysis untouched.
+  // market nobody holds leaves allPositions untouched.
   // A ref, not state adjusted during render: that loops forever if a caller
   // passes a fresh markets array each render. Worst case for the ref (a
   // discarded render) is reusing an equivalent lookup.
@@ -197,11 +195,18 @@ export function usePortfolio(loadedMarkets) {
     return () => ctrl.abort();
   }, [unloadedIdsKey, catalogSize, lookupTick]);
 
-  // Merge all positions (wallet + manual), each priced from its market's current object
-  const allPositions = useMemo(() => {
-    const pricedWallet = walletPositions.map((p) => repriceWalletPosition(p, heldLookup));
-    const matchedManual = manualPositions.map((mp) => priceManualPosition(mp, heldLookup, lookedUpPrices));
-    return [...pricedWallet, ...matchedManual].filter((p) => p.market != null);
+  // Everything held, each priced from its market's current object. One entered
+  // by hand on a side the wallet holds too is the same holding: the wallet's
+  // counts, and the other is only listed, so that it can be removed.
+  const [allPositions, countedInWallet] = useMemo(() => {
+    const sideKey = (p) => `${p.market.id}|${p.side}`;
+    const wallet = walletPositions.map((p) => repriceWalletPosition(p, heldLookup));
+    const inWallet = new Set(wallet.map(sideKey));
+    const byHand = manualPositions.map((mp) => ({ ...priceManualPosition(mp, heldLookup, lookedUpPrices), stored: mp }));
+    return [
+      [...wallet, ...byHand.filter((p) => !inWallet.has(sideKey(p)))],
+      byHand.filter((p) => inWallet.has(sideKey(p))),
+    ];
   }, [walletPositions, manualPositions, heldLookup, lookedUpPrices]);
 
   // Holdings as table rows see them: market, side, size. Keyed by content, so
@@ -213,89 +218,19 @@ export function usePortfolio(loadedMarkets) {
     [holdingsJson],
   );
 
-  // Which markets on which side — what the correlation structure depends on
-  // (not size: see structureKey)
-  const structureJson = useMemo(() => structureKey(allPositions), [allPositions]);
-
-  // Correlation analysis. The O(n²) part (correlation matrix and cluster
-  // membership) doesn't depend on price or size, so it's rebuilt only when
-  // the held markets or sides change; a price tick only re-prices (O(n)). Ref-cached for the
-  // same reason as heldLookup above. Also rebuilt on a new day: its
-  // date-proximity term reads daysLeft, which a long session would leave stale.
-  const structureRef = useRef({ key: null, structure: null });
-  const analysis = useMemo(() => {
-    if (allPositions.length === 0) {
-      return {
-        clusters: [],
-        correlationMatrix: [],
-        concentration: {
-          hhi: 0, effectiveBets: 0, largestClusterWeight: 0, largestClusterName: '',
-          yesExposure: 0, noExposure: 0, sideImbalance: 0,
-          diversificationScore: 0, diversificationLabel: 'No Positions',
-        },
-        alerts: [],
-        positionSignals: new Map(),
-      };
-    }
-
-    const key = `${structureJson}|${Math.floor(Date.now() / 86_400_000)}`;
-    if (structureRef.current.key !== key) {
-      structureRef.current = { key, structure: buildCorrelationStructure(allPositions) };
-    }
-    const { structure } = structureRef.current;
-    const clusters = priceClusters(allPositions, structure);
-    const concentration = calculateConcentration(allPositions, clusters);
-    const alerts = generateAlerts(allPositions, clusters, concentration);
-
-    // Per-position signals
-    const positionSignals = new Map();
-    for (let i = 0; i < allPositions.length; i++) {
-      positionSignals.set(i, getPositionSignals(allPositions[i]));
-    }
-
-    return { clusters, correlationMatrix: structure.matrix, concentration, alerts, positionSignals };
-  }, [allPositions, structureJson]);
-
-  // Filter out dismissed alerts
-  const activeAlerts = useMemo(() => {
-    return analysis.alerts.filter((a) => !dismissedAlerts.includes(a.text));
-  }, [analysis.alerts, dismissedAlerts]);
-
-  // Dismiss an alert
-  const handleDismissAlert = useCallback((alertText) => {
-    dismissAlertStorage(alertText);
-    setDismissedAlerts((prev) => [...prev, alertText]);
-  }, []);
-
-  // Screen a new trade. The detail panel and the Kelly calculator both ask
-  // for the market on every render; results are cached per market until the
-  // portfolio changes (each call is O(positions), but renders are frequent).
-  // (analysis.clusters is rebuilt whenever allPositions changes, so it keys the cache.)
-  // The screened market's own YES price matters too (exclusive outcomes'
-  // correlation is price-implied), so an entry is reused only at that price —
-  // one entry per market, replaced when its price moves.
-  const screenCacheRef = useRef({ clusters: null, byMarket: new Map() });
-  const screenTrade = useCallback((market) => {
-    if (screenCacheRef.current.clusters !== analysis.clusters) {
-      screenCacheRef.current = { clusters: analysis.clusters, byMarket: new Map() };
-    }
-    // No ID → nothing safe to cache under (every such market would share 'undefined')
-    if (market?.id == null) return screenNewTrade(market, allPositions, analysis.clusters);
-    const { byMarket } = screenCacheRef.current;
-    const key = String(market.id);
-    const cached = byMarket.get(key);
-    if (cached && cached.yesPrice === market.yesPrice) return cached.result;
-    const result = screenNewTrade(market, allPositions, analysis.clusters);
-    byMarket.set(key, { yesPrice: market.yesPrice, result });
-    return result;
-  }, [allPositions, analysis.clusters]);
-
   // O(1) set of held market IDs for fast filter checks
   const heldMarketIds = useMemo(() => new Set(holdings.map((h) => h.marketId)), [holdings]);
 
   // A held market's side and size (not prices — use allPositions for those)
   const getHeldPosition = useCallback((marketId) => {
     return holdings.find((h) => h.marketId === String(marketId)) || null;
+  }, [holdings]);
+
+  // The shares held on each side of a market. Shares whose side is not known count on both.
+  const heldShares = useCallback((market) => {
+    const held = holdings.filter((h) => h.marketId === String(market.id));
+    const on = (side) => held.reduce((sum, h) => sum + (h.side === side || h.side == null ? h.size || 0 : 0), 0);
+    return { yes: on('YES'), no: on('NO') };
   }, [holdings]);
 
   // O(1) check — use this in hot paths (filtering)
@@ -309,39 +244,31 @@ export function usePortfolio(loadedMarkets) {
   // (see holdings above); the full portfolio, which does change with
   // prices, goes to the detail panel through its own context.
   const rowContext = useMemo(() => ({
-    hasPortfolio, isMarketHeld, getHeldPosition, addManualPosition,
-  }), [hasPortfolio, isMarketHeld, getHeldPosition, addManualPosition]);
+    hasPortfolio, isMarketHeld, getHeldPosition, heldShares, addManualPosition,
+  }), [hasPortfolio, isMarketHeld, getHeldPosition, heldShares, addManualPosition]);
 
   // Summary stats
   const summary = useMemo(() => {
-    // Holdings without a price are left out of value, P&L and win rate, and
-    // listed separately for the exposure limit (see applyPortfolioConstraints)
+    // Holdings without a price are left out of value and P&L, and listed
+    // separately for the exposure limit (see applyPortfolioConstraints). One
+    // without an entry price is left out of P&L.
     const priced = allPositions.filter((p) => !p.priceUnavailable);
     const unpriced = allPositions.filter((p) => p.priceUnavailable)
       .map((p) => ({ question: p.market.question, shares: p.size || 0 }));
-    const totalValue = priced.reduce((s, p) => s + (p.currentValue || 0), 0);
-    const totalPnl = priced.reduce((s, p) => s + (p.unrealizedPnl || 0), 0);
-    const inProfit = priced.filter((p) => (p.unrealizedPnl || 0) > 0).length;
-    const winRate = priced.length > 0 ? (inProfit / priced.length) * 100 : 0;
-
-    let largestPos = null;
-    let largestValue = 0;
-    for (const p of priced) {
-      if ((p.currentValue || 0) > largestValue) {
-        largestValue = p.currentValue;
-        largestPos = p;
-      }
-    }
+    const sum = (positions, field) => positions.reduce((s, p) => s + (p[field] || 0), 0);
+    const withPnl = priced.filter((p) => p.entryPrice != null);
+    const largestPosition = priced.reduce((a, p) => ((p.currentValue || 0) > (a?.currentValue || 0) ? p : a), null);
 
     return {
       totalPositions: allPositions.length,
       unpriced,
-      totalValue,
-      totalPnl,
-      winRate,
-      largestPosition: largestPos,
-      largestValue,
-      isConcentrated: largestValue > 0 && totalValue > 0 && (largestValue / totalValue) > 0.25,
+      totalValue: sum(priced, 'currentValue'),
+      yesValue: sum(priced.filter((p) => p.side === 'YES'), 'currentValue'),
+      noValue: sum(priced.filter((p) => p.side === 'NO'), 'currentValue'),
+      totalPnl: sum(withPnl, 'unrealizedPnl'),
+      withPnl: withPnl.length,
+      inProfit: withPnl.filter((p) => p.unrealizedPnl > 0).length,
+      largestPosition,
     };
   }, [allPositions]);
 
@@ -366,16 +293,14 @@ export function usePortfolio(loadedMarkets) {
     lastRefresh,
     refreshPositions,
     allPositions,
+    countedInWallet,
     walletPositions,
     manualPositions,
     addManualPosition,
     removeManualPosition,
-    analysis,
-    activeAlerts,
-    handleDismissAlert,
     summary,
     noBetReason,
-    screenTrade,
+    heldShares,
     getHeldPosition,
     isMarketHeld,
     heldMarketIds,
@@ -383,9 +308,8 @@ export function usePortfolio(loadedMarkets) {
     rowContext,
   }), [
     walletAddress, connectWallet, disconnectWallet, loading, error,
-    lastRefresh, refreshPositions, allPositions, walletPositions,
-    manualPositions, addManualPosition, removeManualPosition, analysis,
-    activeAlerts, handleDismissAlert, summary, noBetReason, screenTrade,
-    getHeldPosition, isMarketHeld, heldMarketIds, hasPortfolio, rowContext,
+    lastRefresh, refreshPositions, allPositions, countedInWallet, walletPositions,
+    manualPositions, addManualPosition, removeManualPosition, summary, noBetReason,
+    heldShares, getHeldPosition, isMarketHeld, heldMarketIds, hasPortfolio, rowContext,
   ]);
 }

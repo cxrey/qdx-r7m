@@ -81,12 +81,18 @@ export const CacheEnvelopeSchema = z.object({
 // ── Safe-parse wrappers (log + passthrough on failure) ─────────────
 
 export function parseGammaMarkets(data) {
-  const result = z.array(GammaMarketSchema).safeParse(data);
-  if (!result.success) {
-    console.warn('[Schema] GammaMarket validation failed:', result.error?.issues?.slice(0, 3) ?? []);
-    return data;
+  if (!Array.isArray(data)) return data;
+  // Each on its own: one odd market must not leave the others unconverted
+  const failed = [];
+  const markets = data.map((market) => {
+    const result = GammaMarketSchema.safeParse(market);
+    if (!result.success) failed.push(result.error);
+    return result.success ? result.data : market;
+  });
+  if (failed.length > 0) {
+    console.warn(`[Schema] GammaMarket validation failed for ${failed.length} of ${data.length}:`, failed[0]?.issues?.slice(0, 3) ?? []);
   }
-  return result.data;
+  return markets;
 }
 
 export function parseOrderBook(data) {

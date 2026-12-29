@@ -49,13 +49,13 @@ describe('module 7: circuit breaker', () => {
     expect(isClobRateLimited()).toBe(true);
   });
 
-  broken('RAT-03', 'the recovery time shown counts down', () => {
+  tested('RAT-03', 'the recovery time shown counts down', () => {
     handleRateLimit(403);
     vi.advanceTimersByTime(4 * 60_000);
     expect(getClobRecoverySeconds()).toBe(60);
   });
 
-  broken('RAT-04', 'an exception in one listener does not leave requests paused for good', () => {
+  tested('RAT-04', 'an exception in one listener does not leave requests paused for good', () => {
     const off = onClobRateLimitChange((limited) => { if (limited) throw new Error('listener bug'); });
     try { handleRateLimit(429); } catch { /* the listener's own error */ }
     off();

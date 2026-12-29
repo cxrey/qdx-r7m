@@ -1,11 +1,9 @@
 import { normalizeOrderBook } from '../SpreadFrictionEngine';
 import { formatPrice } from '../formatters';
+import { BOOK_PRICE_TOLERANCE } from './quotePrice';
 
 /** An order book older than this is out of date. */
 export const BOOK_MAX_AGE = 60_000;
-
-/** How far the price may be outside the best bid and offer of a current book. */
-export const BOOK_PRICE_TOLERANCE = 0.01 + 1e-9; // 1c, plus floating point
 
 const RELOAD = 'Press ↻ next to Market Depth to reload it.';
 

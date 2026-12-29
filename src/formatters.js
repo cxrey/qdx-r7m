@@ -5,20 +5,19 @@
 
 export function formatVolume(v) {
   if (v == null || isNaN(v)) return '\u2014';
-  if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
-  if (v >= 1_000) return `$${(v / 1_000).toFixed(1)}K`;
+  // The limits are where the next unit rounds to 1.0: $999,950 is $1.0M, not $1000.0K
+  if (v >= 999_950) return `$${(v / 1_000_000).toFixed(1)}M`;
+  if (v >= 999.5) return `$${(v / 1_000).toFixed(1)}K`;
   return `$${v.toFixed(0)}`;
 }
 
-export function formatPrice(p) {
+/** Exact for every price Polymarket quotes, half ticks included. Averages are rounded to 0.01 cent. */
+export function formatPrice(p, unit = '\u00A2') {
   if (p == null || isNaN(p)) return '\u2014';
-  return `${(p * 100).toFixed(1)}\u00A2`;
-}
-
-export function formatDollars(val) {
-  if (val == null || isNaN(val)) return '\u2014';
-  if (val >= 1000) return `$${(val / 1000).toFixed(1)}K`;
-  return `$${val.toFixed(0)}`;
+  const cents = p * 100;
+  const exact = cents.toFixed(3);
+  const text = Math.abs(cents - exact) < 1e-9 ? exact : cents.toFixed(2);
+  return text.replace(/(\.\d+?)0+$/, '$1') + unit;
 }
 
 export function formatCents(val) {
@@ -42,12 +41,12 @@ export function formatTimeAgo(timestamp) {
 }
 
 /**
- * Compact dollar volume for slider boxes: "$1.5M", "$15K", "$0".
- * Values under $1K print as whole dollars (not "$0K").
+ * Compact dollar volume for slider boxes: "$1.225M", "$5.4K", "$0". Exact for
+ * every value the slider can take. Values under $1K print as whole dollars.
  */
 export function formatVolumeShort(v) {
-  if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
-  const dollars = Math.round(v); // round first so 999.6 reads "$1K", not "$1000"
-  if (dollars >= 1_000) return `$${(dollars / 1_000).toFixed(0)}K`;
+  const dollars = Math.round(v);
+  if (dollars >= 1_000_000) return `$${(dollars / 1_000_000).toFixed(3).replace(/0{1,2}$/, '')}M`;
+  if (dollars >= 1_000) return `$${Number((dollars / 1_000).toFixed(3))}K`;
   return `$${dollars}`;
 }

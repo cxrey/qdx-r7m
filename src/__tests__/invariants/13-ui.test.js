@@ -5,7 +5,7 @@
 import { createElement as h } from 'react';
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, act, fireEvent, cleanup, screen, within } from '@testing-library/react';
-import { broken, tested, given, rng } from '../helpers/invariant';
+import { tested, given, rng } from '../helpers/invariant';
 
 const { fetchOrderBook, fetchPriceHistory } = vi.hoisted(() => ({ fetchOrderBook: vi.fn(), fetchPriceHistory: vi.fn() }));
 vi.mock('../../api', async (original) => ({ ...(await original()), fetchOrderBook, fetchPriceHistory }));
@@ -109,7 +109,7 @@ describe('module 13: rows and panels belong to one market', () => {
     expect(screen.queryByText('Market Depth')).not.toBeNull();
   });
 
-  broken('UI-05', 'a price flash stays with the market whose price moved', () => {
+  tested('UI-05', 'a price flash stays with the market whose price moved', () => {
     const [a, b] = [make('Alice', 0.8), make('Bob', 0.7)];
     const row = (market, priceFlash) => h(PortfolioProvider, { value: context(), details: null }, h(MarketRow, { market, priceFlash, expanded: false, onToggle: () => {}, filters: {} }));
     const { container, rerender } = render(row(a, 'up:1'));
@@ -118,7 +118,7 @@ describe('module 13: rows and panels belong to one market', () => {
     expect(container.querySelector('.price-flash-up')).toBeNull();
   });
 
-  broken('UI-06', 'a row shows every new value after a refresh', () => {
+  tested('UI-06', 'a row shows every new value after a refresh', () => {
     const a = make('Alice', 0.9);
     const row = (market) => h(PortfolioProvider, { value: context(), details: null }, h(MarketRow, { market, expanded: false, onToggle: () => {}, filters: {} }));
     const changes = {
@@ -151,7 +151,7 @@ describe('module 13: the market panel', () => {
     expect(push.mock.calls.map((c) => c[1])).not.toContain(0.5);
   });
 
-  broken('UI-08', 'the share price in the panel follows live prices', async () => {
+  tested('UI-08', 'the share price in the panel follows live prices', async () => {
     const id = `Live${history}`;
     fetchPriceHistory.mockResolvedValue({ history: [{ t: 1, p: 0.5 }] });
     const el = (m) => h(PortfolioProvider, { value: context(), details: null }, h(MarketDetailPanel, { market: m }));
@@ -161,7 +161,7 @@ describe('module 13: the market panel', () => {
     expect(screen.getByText('Share Price').parentElement.textContent).toContain('Yes70.0¢');
   });
 
-  broken('UI-09', 'a fault in one card leaves the rest of the table on screen', async () => {
+  tested('UI-09', 'a fault in one card leaves the rest of the table on screen', async () => {
     const bad = { ...make('Alice'), theta: {} }; // makes one card throw
     render(h(ErrorBoundary, { name: 'ResultsTable' }, h(PortfolioProvider, { value: context(), details: null },
       h(ResultsTable, { markets: [bad, make('Bob')], lookupState: noLookup, filters: DEFAULT_FILTERS, priceFlashes: {} }))));
@@ -206,7 +206,7 @@ describe('module 13: the market panel', () => {
 });
 
 describe('module 13: search box', () => {
-  broken('UI-12', 'pasting adds to the text already in the search box', async () => {
+  tested('UI-12', 'pasting adds to the text already in the search box', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('[]')));
     vi.stubGlobal('WebSocket', class { constructor() { this.readyState = 0; } close() {} send() {} addEventListener() {} removeEventListener() {} });
     const { default: App } = await import('../../App');

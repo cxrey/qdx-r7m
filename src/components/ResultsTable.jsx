@@ -2,11 +2,13 @@ import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, laz
 import { createPortal } from 'react-dom';
 import { List, useDynamicRowHeight } from 'react-window';
 import MarketRow from './MarketRow';
+import ErrorBoundary from './ErrorBoundary';
 const MarketDetailPanel = lazy(() => import('./MarketDetailPanel'));
 import { calculateSpread } from '../SpreadFrictionEngine';
 import { createHoverPrefetcher } from '../hoverPrefetchUtils';
-import { peekCachedTradeFlow, setCachedTradeFlow } from '../TradeFlowEngine';
-import { runSpreadBatch, runFlowBatch, runGapFill, needsSpread, needsFlow } from '../batchFetchUtils';
+import { peekCachedTradeFlow } from '../TradeFlowEngine';
+import { runSpreadBatch, runFlowBatch, runGapFill, needsSpread, needsFlow, noteSpreadFound, isSpreadCurrent } from '../batchFetchUtils';
+import { daysLeftText } from '../utils/daysLeft';
 import { isDataApiRateLimited } from '../dataApi';
 import {
   ROW_HEIGHT, HEADER_HEIGHT, FOOTER_HEIGHT, BANNER_HEIGHT, CYAN,
@@ -37,7 +39,7 @@ function updateSpreadCache(ref, marketId, value) {
 }
 
 // Single source of truth for grid column layout
-const GRID_COLS = '1fr 55px 55px 80px 75px 45px 60px 80px 45px 70px 75px 60px 58px 58px 45px 50px 75px';
+const GRID_COLS = 'minmax(220px, 1fr) 70px 60px 80px 90px 80px 120px 65px 60px 135px';
 
 // Row component for react-window v2
 // In v2, rowProps are spread directly as component props (not wrapped in `data`)
@@ -45,16 +47,14 @@ function VirtualRow({
   index, style,
   markets, expandedMarketId, scrollWidth,
   spreadCacheRef, priceFlashesRef,
-  foundInLoadedId, isApiFetched, handleToggleExpand, openPanel,
+  foundIds, isApiFetched, handleToggleExpand, openPanel,
   filters, handleRowHover, handleRowHoverEnd,
 }) {
 
   const m = markets[index];
   if (!m) return null;
 
-  const isHighlighted =
-    (foundInLoadedId && m.id === foundInLoadedId) ||
-    (isApiFetched && m._fromLookup);
+  const isHighlighted = foundIds?.includes(m.id) || (isApiFetched && m._fromLookup);
 
   // Read latest values from refs — avoids rowData recreation on every cache/flash update
   const priceFlashes = priceFlashesRef.current;
@@ -76,13 +76,33 @@ function VirtualRow({
         onToggle={() => handleToggleExpand(index, m.id)}
         detailWidth={scrollWidth}
         highlighted={isHighlighted}
-        cachedSpread={spreadCacheRef.current.get(m.id) ?? null}
+        days={daysLeftText(m)}
+        cachedSpread={isSpreadCurrent(m.id) ? spreadCacheRef.current.get(m.id) ?? null : null}
         openPanel={openPanel}
         cachedFlow={peekCachedTradeFlow(m.id)}
         filters={filters}
         gridColumns={GRID_COLS}
         priceFlash={priceFlashes?.[m.id] || null}
       />
+    </div>
+  );
+}
+
+function RateLimitBanner() {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="flex items-center justify-between px-4 py-2 bg-red-900/40 border-b border-red-800 text-xs shrink-0">
+      <span className="text-red-300">Polymarket is limiting order book requests — background fetches paused for {getClobRecoverySeconds()}s</span>
+      <button
+        onClick={() => clearClobRateLimit()}
+        className="text-red-400 hover:text-red-200 font-medium transition-colors"
+      >
+        Dismiss
+      </button>
     </div>
   );
 }
@@ -116,7 +136,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
 
   // Spread cache: marketId -> real absoluteSpread value (LRU Map, ref-only)
   const spreadCacheRef = useRef(new Map());
-  const [, setCacheUpdateTick] = useState(0); // single tick for spread + flow batch re-renders
+  const [cacheUpdateTick, setCacheUpdateTick] = useState(0); // redraws the rows after spreads or trades arrived
   const batchAbortRef = useRef(null);
   const batchQueueRef = useRef(null);
 
@@ -146,21 +166,20 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
 
   const isApiFetched = lookupState?.isLookupActive && lookupState.fetchedMarkets.length > 0;
   const foundInLoadedId = lookupState?.foundInLoadedId;
+  const foundIds = lookupState?.foundIds;
 
   // Handle book data from expanded row detail panels
   const handleBookData = useCallback((marketId, bookData) => {
     const spread = calculateSpread(bookData);
     if (spread) {
+      noteSpreadFound(marketId);
       updateSpreadCache(spreadCacheRef, marketId, spread.absoluteSpread);
       setCacheUpdateTick(t => t + 1);
     }
   }, []);
 
-  // Handle trade flow data from expanded panels
-  const handleFlowData = useCallback((marketId, data) => {
-    setCachedTradeFlow(marketId, data);
-    setCacheUpdateTick(t => t + 1);
-  }, []);
+  // The open panel stores trades in the module-level cache; redraw to show them
+  const handleFlowData = useCallback(() => setCacheUpdateTick(t => t + 1), []);
 
   // ── Virtual list sizing ──────────────────────────────────────
 
@@ -206,9 +225,11 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   );
   const openMarket = markets[openIndex];
   const openMarketPanel = useMemo(() => openMarket && createPortal(
-    <Suspense fallback={<div className="h-20 animate-pulse bg-gray-800/50 rounded" />}>
-      <MarketDetailPanel market={openMarket} onBookData={handleBookData} onFlowData={handleFlowData} onLivePriceUpdate={onLivePriceUpdate} />
-    </Suspense>,
+    <ErrorBoundary name="MarketDetailPanel">
+      <Suspense fallback={<div className="h-20 animate-pulse bg-gray-800/50 rounded" />}>
+        <MarketDetailPanel market={openMarket} onBookData={handleBookData} onFlowData={handleFlowData} onLivePriceUpdate={onLivePriceUpdate} />
+      </Suspense>
+    </ErrorBoundary>,
     openPanel.node,
     openMarket.id,
   ), [openMarket, openPanel, handleBookData, handleFlowData, onLivePriceUpdate]);
@@ -355,6 +376,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
       const hasSpreadMissing = !spreadBlocked() && visible.some((m) => needsSpread(m, (id) => spreadCacheRef.current.has(id)));
       const hasFlowMissing = !isDataApiRateLimited() && visible.some((m) => needsFlow(m));
 
+      setCacheUpdateTick(t => t + 1); // drops spreads and trades that got too old
       if (!hasSpreadMissing && !hasFlowMissing) {
         emptyRuns++;
         scheduleNext();
@@ -417,21 +439,20 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   }, [prefetcher]);
 
   // ── Row data (stable object to avoid re-creating on every render) ──
-  // spreadCache and priceFlashes are read from refs
-  // inside VirtualRow — NOT listed as deps here. This prevents rowData
-  // recreation on every background fetch or price flash, which was the
-  // primary re-render cascade source (every visible MarketRow's memo ran).
+  // spreadCache and priceFlashes are read from refs inside VirtualRow — NOT
+  // listed as deps here, so a price flash alone redraws nothing.
   // `markets` IS a dep: react-window redraws a row only when a row prop
   // changes, so without it live prices never reach the rows or an open sizer.
+  // So is the tick, or new spreads would wait for the next price change.
 
   const rowData = useMemo(() => ({
     markets, expandedMarketId, scrollWidth,
     spreadCacheRef, priceFlashesRef,
-    foundInLoadedId, isApiFetched, handleToggleExpand, openPanel,
-    filters, handleRowHover, handleRowHoverEnd,
+    foundIds, isApiFetched, handleToggleExpand, openPanel,
+    filters, handleRowHover, handleRowHoverEnd, cacheUpdateTick,
   }), [markets, expandedMarketId, scrollWidth,
-       foundInLoadedId, isApiFetched, handleToggleExpand, openPanel,
-       filters, handleRowHover, handleRowHoverEnd]);
+       foundIds, isApiFetched, handleToggleExpand, openPanel,
+       filters, handleRowHover, handleRowHoverEnd, cacheUpdateTick]);
 
   // ── Render ───────────────────────────────────────────────────
 
@@ -446,33 +467,16 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
         <div>Yes</div>
         <div>No</div>
         <div>Volume</div>
-        <div>24hr Vol</div>
-        <div>Days</div>
-        <div title="Annualized yield of the favourite (80¢+) held to resolution, if it wins (bought at ~the ask, fees included)">Yield/yr</div>
-        <div>Category</div>
-        <div>Edge</div>
-        <div>Theta</div>
-        <div>Rules</div>
-        <div>V-P</div>
-        <div>Base</div>
-        <div>Spread</div>
-        <div>Fee</div>
-        <div>Conj</div>
-        <div className="hidden md:block">Flow</div>
+        <div>24h volume</div>
+        <div title="Until the scheduled end, rounded up. Negative: the scheduled end has passed.">Days left</div>
+        <div title="The sections Polymarket lists the event under">Category</div>
+        <div title="Best offer minus best bid">Spread</div>
+        <div title="Taker fee per share when buying Yes at the price shown">Fee</div>
+        <div className="hidden md:block" title="Different wallets that traded in the last 24 hours: those that bought Yes or sold No · those that bought No or sold Yes. A wallet that did both is in both.">Wallets 24h</div>
       </div>
 
       {/* CLOB rate limit warning banner */}
-      {clobRateLimited && (
-        <div className="flex items-center justify-between px-4 py-2 bg-red-900/40 border-b border-red-800 text-xs shrink-0">
-          <span className="text-red-300">CLOB API rate limited — background fetches paused for {getClobRecoverySeconds()}s</span>
-          <button
-            onClick={() => clearClobRateLimit()}
-            className="text-red-400 hover:text-red-200 font-medium transition-colors"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      {clobRateLimited && <RateLimitBanner />}
 
       {/* Virtualized rows */}
       <div className="flex-1 min-h-0">

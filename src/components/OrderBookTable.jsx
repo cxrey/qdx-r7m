@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { normalizeOrderBook } from '../SpreadFrictionEngine';
+import { formatPrice } from '../formatters';
 
 const CYAN = '#00d4aa';
 const PINK = '#ff4d6a';
@@ -12,17 +14,9 @@ function fmtSize(v) {
 
 export default function OrderBookTable({ bids, asks }) {
   const { bidLevels, askLevels, spread } = useMemo(() => {
-    const parsedBids = (bids || [])
-      .map((b) => ({ price: parseFloat(b.price), size: parseFloat(b.size) }))
-      .filter((b) => !isNaN(b.price) && !isNaN(b.size))
-      .sort((a, b) => b.price - a.price)
-      .slice(0, LEVELS);
-
-    const parsedAsks = (asks || [])
-      .map((a) => ({ price: parseFloat(a.price), size: parseFloat(a.size) }))
-      .filter((a) => !isNaN(a.price) && !isNaN(a.size))
-      .sort((a, b) => a.price - b.price)
-      .slice(0, LEVELS);
+    const book = normalizeOrderBook({ bids, asks });
+    const parsedBids = book.bids.slice(0, LEVELS);
+    const parsedAsks = book.asks.slice(0, LEVELS);
 
     // Cumulative totals
     const bidLevels = [];
@@ -62,7 +56,7 @@ export default function OrderBookTable({ bids, asks }) {
                   right: 0,
                   left: 'auto',
                 }} />
-                <div className="relative" style={{ color: PINK }}>{(a.price * 100).toFixed(1)}¢</div>
+                <div className="relative" style={{ color: PINK }}>{formatPrice(a.price)}</div>
                 <div className="relative text-right text-gray-300">{fmtSize(a.size)}</div>
                 <div className="relative text-right text-gray-500">{fmtSize(a.total)}</div>
               </div>
@@ -85,7 +79,7 @@ export default function OrderBookTable({ bids, asks }) {
                   opacity: 0.08,
                   width: `${(b.total / maxBidSize) * 100}%`,
                 }} />
-                <div className="relative" style={{ color: CYAN }}>{(b.price * 100).toFixed(1)}¢</div>
+                <div className="relative" style={{ color: CYAN }}>{formatPrice(b.price)}</div>
                 <div className="relative text-right text-gray-300">{fmtSize(b.size)}</div>
                 <div className="relative text-right text-gray-500">{fmtSize(b.total)}</div>
               </div>

@@ -1,7 +1,7 @@
 /**
  * Benchmark 11: Memory Creep Under Sustained Refresh
  *
- * Simulates repeated refresh cycles with cache updates and enrichment.
+ * Simulates repeated refresh cycles with cache updates.
  * Measures heap growth after stabilization to detect per-cycle leaks.
  *
  * Requires --expose-gc (handled by run.js). Must run in its own process.
@@ -12,11 +12,10 @@
  * Threshold: Per-cycle growth < 1KB after stabilization.
  * When to revisit: If refresh pipeline changes or new caches are added.
  */
-import { produce } from 'immer';
 import { writeResults, resultsPath } from './helpers/harness.js';
-import { generateMarkets, generateBaseRates } from './helpers/fixtures.js';
+import { generateMarkets } from './helpers/fixtures.js';
 
-const { processMarket, enrichWithBaseRate } = await import('../processMarket.js');
+const { processMarket } = await import('../processMarket.js');
 const { setCachedTradeFlow } = await import('../TradeFlowEngine.js');
 const { SPREAD_CACHE_CAP } = await import('../uiConfig.js');
 
@@ -37,31 +36,20 @@ function measureHeap() {
 
 // 1k markets balances signal-to-noise with iteration speed (~15s vs ~30s at 2k)
 const baseMarkets = generateMarkets(1_000);
-const rates = generateBaseRates(42);
 const CYCLES = 100;
 const STABILIZATION = 10;
 
-// FIX: Use the correct Immer enrichment pattern (enrichMarketsUpdater style)
 function simulateRefreshCycle(cycleNum) {
   // Simulate fresh data (slightly different each cycle)
   const freshMarkets = baseMarkets.map(m => ({ ...m, volume: `${parseFloat(m.volume) + cycleNum}` }));
   const processed = freshMarkets.map(m => processMarket(m));
-  const enriched = produce(processed, draft => {
-    for (let i = 0; i < draft.length; i++) {
-      const result = enrichWithBaseRate(draft[i], rates);
-      if (result !== draft[i]) {
-        draft[i] = result;
-      }
-    }
-  });
-
   // Simulate cache updates for visible rows (50 markets per cycle)
   for (let i = 0; i < 50; i++) {
-    const m = enriched[i];
+    const m = processed[i];
     updateSpreadCache(m.conditionId || m.id, { bid: 0.45, ask: 0.55 });
     setCachedTradeFlow(m.conditionId || m.id, {
       dataAvailable: true,
-      walletImbalance: 0.1,
+      tradeCount24h: 20,
       totalUniqueWallets: 5,
     });
   }

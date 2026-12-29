@@ -1,18 +1,18 @@
 /**
  * RefreshManager — orchestrates all three refresh tiers:
  *   Tier 1: WebSocket price streaming (real-time)
- *   Tier 2: New market discovery (every 5min via Worker)
- *   Tier 3: Full catalog refresh (every 30min via Worker)
+ *   Tier 2: New market discovery (every minute via Worker)
+ *   Tier 3: Full catalog refresh (every 10min via Worker)
  *
  * Also handles: tab visibility, rate limit budget, polling fallback,
- * smart diffing, and resolution detection.
+ * and resolution detection.
  */
 
 import { WebSocketPriceStream } from './WebSocketPriceStream';
 import { PriceUpdateBatcher } from './PriceUpdateBatcher';
-import { fetchCatalog, flattenEventsToMarkets } from './api';
+import { fetchCatalog, fetchClosedMarkets, flattenEventsToMarkets } from './api';
 import { CATALOG_MIN_VOLUME } from './engineConfig';
-import { processMarket, enrichWithBaseRate } from './processMarket';
+import { processMarkets } from './processMarkets';
 import { processAllInWorker } from './workerManager';
 import { handleRateLimit, getBackoffMultiplier, onBackoffChange, isClobRateLimited } from './ApiHealthManager';
 import { withTimeout, TIMEOUT_GAMMA_PAGE } from './fetchUtils';
@@ -39,7 +39,6 @@ export class RefreshManager {
    * @param {function} opts.onToast           — ({type, message}) => void
    * @param {function} opts.getAssetIndex     — () => Map<assetId, marketId>  (for mapping WS updates)
    * @param {function} opts.getCurrentMarkets — () => processedMarket[]
-   * @param {object}   opts.baseRatesRef      — ref to base rates
    */
   constructor(opts) {
     this._opts = opts;
@@ -50,6 +49,7 @@ export class RefreshManager {
     this._assetToMarket = new Map(); // assetId → { marketId, side: 'yes'|'no' }
     // Assets of markets settled via market_resolved — later quotes are ignored
     this._resolvedAssets = new Set();
+    this._settled = new Map(); // marketId → its settled prices, or {} when none won
 
     // For markets whose quote is too wide to give a price (see quotePrice.js)
     this._lastTrades = new Map(); // marketId → { yesPrice, at }
@@ -213,6 +213,7 @@ export class RefreshManager {
 
     const ids = new Set([...markets, ...this._watchedMarkets].map((m) => m.id));
     for (const id of this._livePrices.keys()) if (!ids.has(id)) this._livePrices.delete(id);
+    for (const id of this._settled.keys()) if (!ids.has(id)) this._settled.delete(id);
 
     // Forget resolved-asset markers for assets no longer in the catalog
     for (const id of this._resolvedAssets) {
@@ -250,9 +251,11 @@ export class RefreshManager {
     return this._livePrices.has(marketId);
   }
 
-  /** Put the live prices back after a downloaded market list replaced them. */
+  /** Put the live prices and resolutions back after a downloaded market list replaced them. */
   restoreLivePrices() {
-    if (this._livePrices.size > 0) this._opts.onPriceUpdate?.(new Map(this._livePrices));
+    const live = new Map([...this._livePrices, ...this._settled]);
+    if (live.size > 0) this._opts.onPriceUpdate?.(live);
+    for (const id of this._settled.keys()) this._opts.onResolution?.(id);
   }
 
   /**
@@ -315,23 +318,28 @@ export class RefreshManager {
         if (this._wideMarkets.has(mapping.marketId)) this._flushPriceUpdates(new Map([[assetId, { price }]]));
       },
       onResolution: (winningAssetId, data) => {
-        const mapping = this._assetToMarket.get(winningAssetId);
+        const assetIds = [...new Set([winningAssetId, ...data.assetIds])].filter((id) => id != null);
+        const mapping = assetIds.map((id) => this._assetToMarket.get(id)).find(Boolean);
         if (!mapping) return;
         // Settle prices: winning token → 1, losing token → 0. Enqueued through
         // the batcher (not sent directly) so it REPLACES any quote already
         // queued for these assets instead of being overwritten by it on the
-        // next flush; later quotes for these assets are dropped above.
-        const settle = new Map([[winningAssetId, { price: 1 }]]);
-        for (const id of data.assetIds) {
-          if (id !== winningAssetId) settle.set(id, { price: 0 });
-        }
-        for (const [id, update] of settle) {
+        // next flush; later quotes for these assets are dropped above. Without
+        // a winner (such as 50/50) the last price stays.
+        const settle = new Map();
+        for (const id of assetIds) {
           this._resolvedAssets.add(id);
-          if (this._batcher) this._batcher.enqueue(id, update);
+          if (winningAssetId == null) continue;
+          settle.set(id, { price: id === winningAssetId ? 1 : 0 });
+          this._batcher?.enqueue(id, settle.get(id));
         }
-        if (!this._batcher) this._flushPriceUpdates(settle);
-        this._opts.onResolution?.(mapping.marketId);
-        const outcome = data.winningOutcome || (mapping.side === 'yes' ? 'Yes' : 'No');
+        if (!this._batcher && settle.size > 0) this._flushPriceUpdates(settle);
+        const { marketId } = mapping;
+        const winner = this._assetToMarket.get(winningAssetId);
+        const yesPrice = winner?.side === 'yes' ? 1 : 0;
+        this._settled.set(marketId, winner ? { yesPrice, noPrice: 1 - yesPrice, priceStale: false } : {});
+        this._opts.onResolution?.(marketId);
+        const outcome = data.winningOutcome || (winner ? (yesPrice === 1 ? 'Yes' : 'No') : 'no winner');
         this._opts.onToast?.({ type: 'info', message: `Market resolved: ${outcome}` });
       },
       onNewMarket: () => {
@@ -390,12 +398,14 @@ export class RefreshManager {
     // polling interval ignores backoff and would extend the rate limit window.
     if (isClobRateLimited()) return;
     try {
-      // Fetch first 3 pages of markets sorted by volume (most active).
+      // The markets on screen, then the 300 with the most volume.
       // Intentionally uses /markets (not /events) — only needs prices, not tags.
+      const urls = [0, 100, 200].map((offset) => `${GAMMA_API}/markets?limit=100&offset=${offset}&active=true&closed=false&order=volume&ascending=false`);
+      const onScreen = this._watchedMarkets.map((m) => m.id).filter((id) => /^\d+$/.test(id)).slice(0, 100);
+      if (onScreen.length > 0) urls.unshift(`${GAMMA_API}/markets?limit=100&${onScreen.map((id) => `id=${id}`).join('&')}`);
       const updates = new Map();
       const stale = new Map();
-      for (let page = 0; page < 3; page++) {
-        const url = `${GAMMA_API}/markets?limit=100&offset=${page * 100}&active=true&closed=false&order=volume&ascending=false`;
+      for (const url of urls) {
         const res = await this._bgFetch(url);
         if (res.status === 429 || res.status === 403) {
           this._handleRateLimit(res.status);
@@ -404,20 +414,12 @@ export class RefreshManager {
         }
         if (!res.ok) break;
         const data = await res.json();
-        if (!Array.isArray(data) || data.length === 0) break;
+        if (!Array.isArray(data)) break;
 
-        for (const m of data) {
-          let outcomePrices = [];
-          try { if (m.outcomePrices) outcomePrices = JSON.parse(m.outcomePrices); } catch { console.debug('[RefreshManager] Skipping malformed outcomePrices for', m.id); }
-          if (outcomePrices.length >= 2) {
-            const noPrice = isWideQuote(m.bestBid, m.bestAsk) && tradedPrice(m.lastTradePrice) == null;
-            stale.set(m.id, noPrice);
-            if (noPrice) continue;
-            updates.set(m.id, {
-              yesPrice: parseFloat(outcomePrices[0]),
-              noPrice: parseFloat(outcomePrices[1]),
-            });
-          }
+        for (const { id, yesPrice, noPrice, priceStale } of processMarkets(data)) {
+          if (yesPrice == null || noPrice == null || this._settled.has(id)) continue;
+          stale.set(id, priceStale);
+          if (!priceStale) updates.set(id, { yesPrice, noPrice });
         }
       }
 
@@ -505,20 +507,9 @@ export class RefreshManager {
         const events = await res.json();
         if (!Array.isArray(events) || events.length === 0) break;
 
-        const flattened = flattenEventsToMarkets(events);
-        for (const m of flattened) {
-          if (!existingIds.has(m.id) && !seenThisRun.has(m.id)) {
-            seenThisRun.add(m.id);
-            let processed = processMarket(m);
-            if (processed.question) {
-              const rates = this._opts.baseRatesRef?.current;
-              if (rates) {
-                processed = enrichWithBaseRate(processed, rates);
-              }
-              newMarkets.push(processed);
-            }
-          }
-        }
+        const added = flattenEventsToMarkets(events).filter((m) => !existingIds.has(m.id) && !seenThisRun.has(m.id));
+        for (const m of added) seenThisRun.add(m.id);
+        newMarkets.push(...processMarkets(added));
       }
 
       if (newMarkets.length > 0) {
@@ -578,45 +569,35 @@ export class RefreshManager {
       if (signal.aborted) return;
       const allProcessed = await processAllInWorker(deduped);
       if (signal.aborted) return;
-      let processed = allProcessed.filter((m) => m.question);
-
-      // Smart diff against current markets
       const currentMarkets = this._opts.getCurrentMarkets?.() || [];
-      processed = keepUnconfirmedMarkets(processed, currentMarkets, complete, this._unconfirmedMisses);
-      const diff = smartDiff(currentMarkets, processed);
+      // An open catalog is never empty: a server that answers that is broken
+      if (allProcessed.length === 0 && currentMarkets.length > 0) {
+        console.warn('[RefreshManager] Tier 3: the catalog came back empty — keeping the current markets');
+        this._opts.onStatusChange?.({ ws: this.wsStatus, tier: null, message: null });
+        return;
+      }
+      const processed = await mergeCrawl(allProcessed, currentMarkets, complete, this._unconfirmedMisses, signal);
+      if (signal.aborted) return;
 
-      if (diff.hasChanges) {
-        console.log(
-          `[RefreshManager] Tier 3: ${diff.added.length} added, ${diff.removed.length} removed, ${diff.priceChanged.length} price changes`
-        );
+      // Applied even if no price moved: volumes, fees and end dates change too.
+      // Removed (possibly resolved) markets drop out with the new array —
+      // no per-id onResolution call needed.
+      this._opts.onFullRefresh?.(processed);
 
-        // Apply base rates
-        const rates = this._opts.baseRatesRef?.current;
-        if (rates) {
-          for (let i = 0; i < processed.length; i++) {
-            processed[i] = enrichWithBaseRate(processed[i], rates);
-          }
-        }
+      // The catalog's lastTradePrice is now newer than trades seen before the crawl
+      for (const [id, trade] of this._lastTrades) if (trade.at < startedAt) this._lastTrades.delete(id);
 
-        // Removed (possibly resolved) markets drop out with the new array —
-        // no per-id onResolution call needed.
-        this._opts.onFullRefresh?.(processed);
+      // Rebuild asset index
+      this.rebuildAssetIndex(processed);
+      this.restoreLivePrices();
 
-        // The catalog's lastTradePrice is now newer than trades seen before the crawl
-        for (const [id, trade] of this._lastTrades) if (trade.at < startedAt) this._lastTrades.delete(id);
-
-        // Rebuild asset index
-        this.rebuildAssetIndex(processed);
-        this.restoreLivePrices();
-
-        if (diff.added.length > 0 || diff.removed.length > 0) {
-          this._opts.onToast?.({
-            type: 'info',
-            message: `Catalog refreshed: +${diff.added.length} / -${diff.removed.length} markets`,
-          });
-        }
-      } else {
-        console.log('[RefreshManager] Tier 3: No changes detected');
+      const before = new Set(currentMarkets.map((m) => m.id));
+      const after = new Set(processed.map((m) => m.id));
+      const added = processed.filter((m) => !before.has(m.id)).length;
+      const removed = currentMarkets.filter((m) => !after.has(m.id)).length;
+      console.log(`[RefreshManager] Tier 3: ${added} added, ${removed} removed`);
+      if (added > 0 || removed > 0) {
+        this._opts.onToast?.({ type: 'info', message: `Catalog refreshed: +${added} / -${removed} markets` });
       }
 
       this._opts.onStatusChange?.({ ws: this.wsStatus, tier: null, message: null });
@@ -748,47 +729,34 @@ export function keepUnconfirmedMarkets(crawled, currentMarkets, complete, misses
     }
   }
   if (kept.length > 0 || dropped > 0) {
-    console.warn(`[RefreshManager] Tier 3 crawl incomplete — keeping ${kept.length} markets it didn't reach` +
+    console.warn(`[RefreshManager] keeping ${kept.length} markets the crawl didn't reach` +
       (dropped > 0 ? `, dropping ${dropped} unconfirmed for ${MAX_UNCONFIRMED_REFRESHES} refreshes in a row` : ''));
   }
   return kept.length > 0 ? crawled.concat(kept) : crawled;
 }
 
+// Asking which markets have closed takes one request per 100 of them
+const MAX_CLOSED_CHECKS = 20;
+
 /**
- * Compare old and new market arrays to detect changes.
- * Builds id-keyed maps and compares yesPrice/noPrice per market.
+ * The market list after a crawl. A market that a complete crawl does not have
+ * may only have moved while it ran (a trade can carry an event past the page
+ * being read), so it is removed once Polymarket says that it has closed, or
+ * after MAX_UNCONFIRMED_REFRESHES crawls in a row without it.
  */
-function smartDiff(oldMarkets, newMarkets) {
-  const oldMap = new Map(oldMarkets.map((m) => [m.id, m]));
-  const newMap = new Map(newMarkets.map((m) => [m.id, m]));
-
-  const added = [];
-  const removed = [];
-  const priceChanged = [];
-
-  // Find added and price-changed
-  for (const [id, newM] of newMap) {
-    const oldM = oldMap.get(id);
-    if (!oldM) {
-      added.push(id);
-    } else {
-      if (oldM.yesPrice !== newM.yesPrice || oldM.noPrice !== newM.noPrice) {
-        priceChanged.push(id);
-      }
+export async function mergeCrawl(crawled, currentMarkets, complete, misses, signal) {
+  if (!complete) return keepUnconfirmedMarkets(crawled, currentMarkets, false, misses);
+  const found = new Set(crawled.map((m) => m.id));
+  const missing = currentMarkets.filter((m) => !found.has(m.id) && !m.closed);
+  if (missing.length === 0 || missing.length > MAX_CLOSED_CHECKS * 100) return keepUnconfirmedMarkets(crawled, currentMarkets, true, misses);
+  const closed = new Set();
+  try {
+    for (let i = 0; i < missing.length; i += 100) {
+      for (const m of await fetchClosedMarkets(missing.slice(i, i + 100).map((x) => x.id), signal)) closed.add(m.id);
     }
+  } catch (err) {
+    if (signal?.aborted) return crawled;
+    console.warn('[RefreshManager] Could not ask which markets have closed:', err.message);
   }
-
-  // Find removed
-  for (const id of oldMap.keys()) {
-    if (!newMap.has(id)) {
-      removed.push(id);
-    }
-  }
-
-  return {
-    added,
-    removed,
-    priceChanged,
-    hasChanges: added.length > 0 || removed.length > 0 || priceChanged.length > 0,
-  };
+  return keepUnconfirmedMarkets(crawled, missing.filter((m) => !closed.has(m.id)), false, misses);
 }

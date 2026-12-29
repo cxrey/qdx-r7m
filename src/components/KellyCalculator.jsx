@@ -6,64 +6,30 @@
  *   1. Probability slider (your estimate)
  *   2. Sensitivity table
  *   3. Break-even question
- *   4. Scenario selection
+ *   4. Scenarios
  *   5. Final $ sizing output
  */
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   calculateSensitivityTable,
   calculateScenarios,
-  calculateReEvalTrigger,
   applyPortfolioConstraints,
   getKellySettings,
   saveKellySettings,
+  onKellySettingsChange,
   saveJournalEntry,
   calculateKellyAtExecution,
-  MAX_KELLY_FRACTION,
 } from '../KellyEngine';
-
-const MIN_KELLY_FRACTION = 0.05;
 import { allInCost } from '../executionCost';
-import { STALE_PRICE } from '../utils/quotePrice';
+import { isFeeKnown } from '../feeCalculator';
 import { formatPrice } from '../formatters';
+import { STALE_PRICE, bestOffer } from '../utils/quotePrice';
 import { isLate, marketEstimate, sideLabel } from '../estimates';
 import { useSavedEstimate } from '../hooks/useSavedEstimate';
 
 const CYAN = '#00d4aa';
 const PINK = '#ff4d6a';
-
-// ── Robustness Badge ──
-function RobustnessBadge({ level }) {
-  const cfg = {
-    ROBUST: { bg: 'bg-emerald-900/60', text: 'text-emerald-300', label: 'Robust' },
-    SOLID: { bg: 'bg-emerald-900/40', text: 'text-emerald-400', label: 'Solid' },
-    MODERATE: { bg: 'bg-yellow-900/40', text: 'text-yellow-300', label: 'Moderate' },
-    FRAGILE: { bg: 'bg-red-900/40', text: 'text-red-300', label: 'Fragile' },
-  }[level] || { bg: 'bg-gray-800', text: 'text-gray-400', label: level };
-
-  return (
-    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${cfg.bg} ${cfg.text}`}>
-      {cfg.label}
-    </span>
-  );
-}
-
-// ── No Edge State ──
-function NoEdgeCard({ kelly, cost }) {
-  return (
-    <div className="rounded-lg border border-gray-700/50 p-4" style={{ background: 'rgba(107, 114, 128, 0.08)' }}>
-      <div className="text-sm font-semibold text-gray-300 mb-1">No Detectable Edge</div>
-      <div className="text-xs text-gray-400">
-        {kelly.reason}
-      </div>
-      <div className="text-xs text-gray-500 mt-2">
-        Gap to break-even: {kelly.gapPp?.toFixed(1) || '0'}pp (buying costs {formatPrice(cost)} a share, fees included).
-        The market price already reflects (or exceeds) your probability estimate.
-        Consider whether you have information the market doesn't.
-      </div>
-    </div>
-  );
-}
+const MIN_KELLY_FRACTION = 0.05;
 
 // ── No suggested bet: something needed to size one is missing or out of date ──
 function NoBetCard({ reasons }) {
@@ -88,8 +54,7 @@ function SensitivityTableView({ rows, side }) {
           <thead>
             <tr className="border-b border-gray-800 text-gray-500">
               <th className="px-3 py-1.5 text-left font-medium">Your Prob</th>
-              <th className="px-3 py-1.5 text-left font-medium">Edge</th>
-              <th className="px-3 py-1.5 text-left font-medium">Robustness</th>
+              <th className="px-3 py-1.5 text-left font-medium" title="Your probability minus the cost of a share, fees included">Above cost</th>
               <th className="px-3 py-1.5 text-right font-medium">Kelly %</th>
               <th className="px-3 py-1.5 text-right font-medium">Bet Size</th>
             </tr>
@@ -98,7 +63,7 @@ function SensitivityTableView({ rows, side }) {
             {rows.map((row, i) => {
               const isCenter = row.isCenter;
               const bgStyle = isCenter ? { background: 'rgba(0, 212, 170, 0.06)' } : {};
-              const hasEdge = row.kelly.valid && !row.kelly.noEdge;
+              const hasBet = row.kelly.valid && !row.kelly.noEdge;
 
               return (
                 <tr
@@ -113,24 +78,10 @@ function SensitivityTableView({ rows, side }) {
                     </span>
                   </td>
                   <td className="px-3 py-1.5">
-                    {hasEdge ? (
-                      // Edge after fill and fee: your probability − all-in cost
-                      <span style={{ color: row.kelly.gapPp > 3 ? CYAN : row.kelly.gapPp > 1 ? '#eab308' : '#9ca3af' }}>
-                        {row.kelly.gapPp.toFixed(1)}pp
-                      </span>
-                    ) : (
-                      <span className="text-gray-600">--</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-1.5">
-                    {hasEdge ? (
-                      <RobustnessBadge level={row.kelly.robustness.level} />
-                    ) : (
-                      <span className="text-gray-600 text-[10px]">no edge</span>
-                    )}
+                    <span className="text-gray-400">{hasBet ? `${row.kelly.gapPp.toFixed(1)}pp` : '--'}</span>
                   </td>
                   <td className="px-3 py-1.5 text-right text-gray-400">
-                    {hasEdge ? `${(row.kelly.fractionalKelly * 100).toFixed(1)}%` : '--'}
+                    {hasBet ? `${(row.kelly.fractionalKelly * 100).toFixed(1)}%` : '--'}
                   </td>
                   <td className="px-3 py-1.5 text-right">
                     {row.cappedDollars > 0 ? (
@@ -171,16 +122,16 @@ function BreakEvenSection({ kelly, side, sideProb }) {
           <div className="font-semibold" style={{ color: CYAN }}>{estPct}%</div>
         </div>
         <div className="flex-1 text-right">
-          <div className="text-[10px] text-gray-500 mb-0.5">Gap</div>
-          <div className={`font-bold ${kelly.gapPp > 5 ? 'text-emerald-400' : kelly.gapPp > 2 ? 'text-yellow-400' : 'text-gray-400'}`}>
+          <div className="text-[10px] text-gray-500 mb-0.5">Difference</div>
+          <div className="font-bold text-gray-300">
             +{kelly.gapPp.toFixed(1)}pp
           </div>
         </div>
       </div>
       <div className="text-[10px] text-gray-500 mt-2">
         You need {side === 'YES' ? 'YES' : 'NO'} to happen at least {bePct}% of the time to break even
-        at this fill price, fees included (quoted {(kelly.marketPrice * 100).toFixed(1)}%).
-        Your estimate of {estPct}% gives a {kelly.gapPp.toFixed(1)}pp edge after costs.
+        at this fill price, fees included (quoted {formatPrice(kelly.marketPrice, '%')}).
+        Your estimate of {estPct}% is {kelly.gapPp.toFixed(1)}pp above that.
       </div>
     </div>
   );
@@ -210,7 +161,7 @@ function ScenarioSection({ scenarios }) {
 
       {/* Expected value */}
       <div className="flex items-center gap-2 mb-3 text-xs">
-        <span className="text-gray-500">Expected value:</span>
+        <span className="text-gray-500">Expected value if your estimate is right:</span>
         <span className={scenarios.ev >= 0 ? 'text-emerald-400 font-semibold' : 'text-red-400 font-semibold'}>
           {scenarios.ev >= 0 ? '+' : ''}${scenarios.ev.toFixed(2)} ({scenarios.evPct >= 0 ? '+' : ''}{scenarios.evPct.toFixed(1)}%)
         </span>
@@ -224,31 +175,10 @@ function ScenarioSection({ scenarios }) {
       <div className="grid grid-cols-4 gap-1">
         {scenarios.partialScenarios.map((ps, i) => (
           <div key={i} className="rounded bg-gray-800/50 p-1.5 text-center">
-            <div className="text-[10px] text-gray-500">{ps.label}</div>
+            <div className="text-[10px] text-gray-500">{ps.label} ({formatPrice(ps.newPrice, 'c')})</div>
             <div className={`text-[11px] font-semibold ${ps.paperPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
               {ps.paperPnl >= 0 ? '+' : ''}${ps.paperPnl.toFixed(1)}
             </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── Re-evaluation Triggers ──
-function ReEvalSection({ triggers }) {
-  if (!triggers || triggers.triggers.length === 0) return null;
-
-  return (
-    <div className="rounded-lg border border-[#1f2937] p-3" style={{ background: '#111827' }}>
-      <div className="text-xs font-semibold text-gray-400 uppercase mb-2">Re-evaluate When</div>
-      <div className="space-y-1">
-        {triggers.triggers.map((t, i) => (
-          <div key={i} className="flex items-start gap-2 text-xs">
-            <span className="text-gray-600 shrink-0 mt-0.5">
-              {t.type === 'PRICE_MOVE' ? 'P' : t.type === 'TIME' ? 'T' : t.type === 'THETA' ? 'D' : t.type === 'VOLUME' ? 'V' : 'i'}
-            </span>
-            <span className="text-gray-400">{t.label}</span>
           </div>
         ))}
       </div>
@@ -263,9 +193,8 @@ function ConstraintWarnings({ constraints }) {
   return (
     <div className="space-y-1">
       {constraints.constraints.map((c, i) => (
-        // OFFSET is informational (no reduction), so it isn't styled as a warning
-        <div key={i} className={`text-[10px] flex items-start gap-1 ${c.type === 'OFFSET' ? 'text-gray-400' : 'text-amber-400'}`}>
-          <span className="shrink-0">{c.type === 'OFFSET' ? 'i' : '!'}</span>
+        <div key={i} className="text-[10px] flex items-start gap-1 text-amber-400">
+          <span className="shrink-0">!</span>
           <span>{c.label}</span>
         </div>
       ))}
@@ -279,16 +208,11 @@ function fractionText(f) {
   return f < 1 && Math.abs(n - Math.round(n)) < 1e-9 ? `1/${Math.round(n)}` : String(f);
 }
 
-/** Which Kelly fraction the bet uses, and why it isn't your setting. */
-function fractionNote(kelly, setting) {
-  const used = `${fractionText(kelly.fractionMultiplier)} Kelly used`;
-  return kelly.fractionMultiplier < setting
-    ? `${used} instead of your ${fractionText(setting)} because ${kelly.robustness.reason}.`
-    : `${used} (your setting).`;
-}
+/** Which Kelly fraction the bet uses. */
+const fractionNote = (kelly) => `${fractionText(kelly.fractionMultiplier)} Kelly used (your setting).`;
 
 // ── Final Sizing Output ──
-function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal }) {
+function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal, recorded, journalFailed }) {
   if (!kelly || kelly.noEdge) return null;
 
   const betSize = constrained?.adjustedDollars || 0;
@@ -297,9 +221,8 @@ function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal
 
   return (
     <div className="rounded-lg border p-4" style={{ background: 'rgba(0, 212, 170, 0.04)', borderColor: 'rgba(0, 212, 170, 0.2)' }}>
-      <div className="flex items-center justify-between mb-2">
+      <div className="mb-2">
         <div className="text-xs font-semibold text-gray-400 uppercase">Suggested Position Size</div>
-        <RobustnessBadge level={kelly.robustness.level} />
       </div>
 
       {constrained?.effective ? (
@@ -309,7 +232,7 @@ function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal
             <span className="text-sm text-gray-400">
               {pctBankroll.toFixed(1)}% of bankroll
             </span>
-            <span className="text-xs text-amber-300">{fractionNote(kelly, settings.defaultFraction)}</span>
+            <span className="text-xs text-amber-300">{fractionNote(kelly)}</span>
           </div>
           <div className="text-xs text-gray-400 mb-2">
             ~{shares.toFixed(1)} shares at {(quote.cost * 100).toFixed(2)}c all-in
@@ -319,25 +242,29 @@ function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal
           <div className="text-[10px] text-gray-500 mb-3">
             Full Kelly on these offers is ${(kelly.fullKelly * settings.bankroll).toFixed(0)}
             {' '}({(kelly.fullKelly * 100).toFixed(1)}% of bankroll) at {(kelly.fullCost * 100).toFixed(2)}c all-in,
-            an edge of {kelly.fullGapPp.toFixed(1)}pp.
+            {' '}{kelly.fullGapPp.toFixed(1)}pp below your estimate.
           </div>
           <ConstraintWarnings constraints={constrained} />
 
           {/* Journal button */}
-          {onJournal && (
-            <button
-              onClick={onJournal}
-              className="mt-3 w-full py-1.5 rounded text-xs font-medium border border-gray-700 text-gray-400 hover:text-gray-200 hover:border-gray-600 transition-colors"
-            >
-              Record in Decision Journal
-            </button>
+          <button
+            onClick={onJournal}
+            disabled={recorded}
+            className="mt-3 w-full py-1.5 rounded text-xs font-medium border border-gray-700 text-gray-400 hover:text-gray-200 hover:border-gray-600 transition-colors"
+          >
+            {recorded ? 'Recorded' : 'Record in Decision Journal'}
+          </button>
+          {journalFailed && (
+            <div className="text-[10px] text-amber-400 mt-1">
+              Not recorded: this browser refused to store the entry. Its storage may be full or turned off.
+            </div>
           )}
         </>
       ) : (
         <div className="text-xs text-gray-500">
           {constrained?.belowMinimum
             ? `Calculated bet ($${betSize.toFixed(2)}) is below minimum practical size ($${settings.minPracticalBet}).`
-            : 'No bet recommended at current sizing.'
+            : <>Your own limits leave no room for a bet.<ConstraintWarnings constraints={constrained} /></>
           }
         </div>
       )}
@@ -350,7 +277,7 @@ function SettingsPopover({ settings, onSave, onClose }) {
   const [local, setLocal] = useState({ ...settings });
 
   const handleSave = () => {
-    onSave(local);
+    onSave({ ...local, defaultFraction: Math.min(1, Math.max(MIN_KELLY_FRACTION, local.defaultFraction)) });
     onClose();
   };
 
@@ -366,16 +293,7 @@ function SettingsPopover({ settings, onSave, onClose }) {
         <SettingsField label="Max Position (%)" value={local.maxPositionPct} onChange={(v) => setLocal((s) => ({ ...s, maxPositionPct: v }))} min={1} max={100} step={1} />
         <SettingsField label="Max Total Exposure (%)" value={local.maxTotalExposure} onChange={(v) => setLocal((s) => ({ ...s, maxTotalExposure: v }))} min={1} max={100} step={5} />
         <SettingsField label="Min Bet ($)" value={local.minPracticalBet} onChange={(v) => setLocal((s) => ({ ...s, minPracticalBet: v }))} min={0} step={1} />
-        <SettingsField label={`Kelly Fraction λ (${MIN_KELLY_FRACTION}–${MAX_KELLY_FRACTION}; weaker edges use less)`} value={local.defaultFraction} onChange={(v) => setLocal((s) => ({ ...s, defaultFraction: Math.min(MAX_KELLY_FRACTION, Math.max(MIN_KELLY_FRACTION, v)) }))} min={MIN_KELLY_FRACTION} max={MAX_KELLY_FRACTION} step={0.05} />
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={local.correlationPenalty}
-            onChange={(e) => setLocal((s) => ({ ...s, correlationPenalty: e.target.checked }))}
-            className="rounded"
-          />
-          <span className="text-[10px] text-gray-400">Correlation penalty</span>
-        </div>
+        <SettingsField label={`Kelly Fraction λ (${MIN_KELLY_FRACTION}–1)`} value={local.defaultFraction} onChange={(v) => setLocal((s) => ({ ...s, defaultFraction: v }))} min={MIN_KELLY_FRACTION} max={1} step={0.05} />
       </div>
       <div className="flex gap-2 mt-3">
         <button onClick={handleSave} className="flex-1 px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white">Save</button>
@@ -410,8 +328,8 @@ const ENTER_ESTIMATE = 'Enter your own estimate to get a bet size.';
 
 const SOURCE_LABEL = {
   book: 'from the order book',
-  estimate: 'estimated: mid + half the spread',
-  quote: 'at the quoted price — no book or spread loaded',
+  ask: 'at the best offer listed',
+  quote: 'at the quoted price, because no offer is listed',
 };
 
 /** What a share's cost is made of: "41.00c fill + 1.69c fee, from the order book". */
@@ -431,7 +349,7 @@ function SavedEstimate({ saved, market, side }) {
     );
   }
   if (!last || saved.record.marketId !== market.id) return null;
-  const forSide = (yes) => (yes == null ? 'unknown' : `${((side === 'YES' ? yes : 1 - yes) * 100).toFixed(1)}%`);
+  const forSide = (yes) => (yes == null ? 'unknown' : formatPrice(side === 'YES' ? yes : 1 - yes, '%'));
   const count = saved.record.versions.length;
   return (
     <div className="text-[10px] text-gray-500 mt-1">
@@ -445,11 +363,22 @@ function SavedEstimate({ saved, market, side }) {
 }
 
 /** `bookProblem`: why the order book can't be used right now (text), or null if it can. */
-export default function KellyCalculator({ market, portfolio, bookData = null, bookSide = 'YES', bookProblem = null }) {
+export default function KellyCalculator(props) {
   const [collapsed, setCollapsed] = useState(true);
+  // Another market is another decision: nothing entered for the last one stays
+  return <Sizer key={props.market.id} {...props} collapsed={collapsed} setCollapsed={setCollapsed} />;
+}
+
+function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProblem = null, collapsed, setCollapsed }) {
   const [showSettings, setShowSettings] = useState(false);
   const [settings, setSettings] = useState(getKellySettings);
-  const [journalSaved, setJournalSaved] = useState(false);
+  useEffect(() => onKellySettingsChange(() => setSettings(getKellySettings())), []);
+  const [journal, setJournal] = useState(null); // what became of the last press: 'saved', 'failed'
+  useEffect(() => {
+    if (journal !== 'saved') return undefined;
+    const timer = setTimeout(() => setJournal(null), 2000);
+    return () => clearTimeout(timer);
+  }, [journal]);
 
   const [side, setSide] = useState('YES');
   const sideName = sideLabel(market, side);
@@ -458,7 +387,8 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
   const marketPrice = (side === 'YES' ? market.yesPrice : market.noPrice) ?? null;
   const missingInput = marketPrice == null ? 'This market has no current price.'
     : market.priceStale ? STALE_PRICE
-      : portfolio?.noBetReason ?? bookProblem;
+      : !isFeeKnown(market.feeParams) ? "This market's fee is not known: Polymarket says there is one, but not how much."
+        : portfolio?.noBetReason ?? bookProblem;
 
   // Your estimate as the probability of YES, in percent; null until you enter
   // one. The slider shows it for the selected side, so switching sides converts
@@ -492,23 +422,24 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
   // Fee context resolved once in processMarket — without it, calculateKelly
   // treats every market as fee-free and oversizes bets on fee-enabled categories.
   const feeParams = market.feeParams ?? null;
-  const spread = market.spread ?? null;
+  const ask = bestOffer(market, side);
+  const book = bookProblem ? null : bookData;
 
   // Core calculations — priced at what you'd actually pay: the fill from the
-  // loaded order book (or mid + half spread) plus the taker fee
+  // loaded order book (until there is one, the best offer listed) plus the taker fee
   const { kelly, quote } = useMemo(
     () => calculateKellyAtExecution({
-      estProb, side, marketPrice, feeParams, spread,
+      estProb, side, marketPrice, feeParams, ask,
       bankroll: settings.bankroll, maxFraction: settings.defaultFraction,
-      book: bookData, bookSide,
+      book, bookSide,
     }),
-    [estProb, side, marketPrice, feeParams, spread, settings.bankroll, settings.defaultFraction, bookData, bookSide]
+    [estProb, side, marketPrice, feeParams, ask, settings.bankroll, settings.defaultFraction, book, bookSide]
   );
 
   const sensitivity = useMemo(
     () => calculateSensitivityTable(marketPrice, estProb, side, settings, feeParams,
-      { maxFraction: settings.defaultFraction, book: bookData, bookSide, spread }),
-    [marketPrice, estProb, side, settings, feeParams, bookData, bookSide, spread]
+      { maxFraction: settings.defaultFraction, book, bookSide, ask }),
+    [marketPrice, estProb, side, settings, feeParams, book, bookSide, ask]
   );
 
   const noSellers = quote.noSellers ? `Nobody is selling ${side === 'YES' ? 'Yes' : 'No'} shares: the order book has no offers.` : null;
@@ -529,8 +460,8 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
   // The cost of the size actually suggested (limits can make it smaller,
   // and a smaller order fills at least as well); of one share without a bet
   const execQuote = useMemo(
-    () => allInCost({ side, dollars: constrained.adjustedDollars, price: marketPrice, spread, book: bookData, bookSide, feeParams }),
-    [constrained.adjustedDollars, side, marketPrice, spread, bookData, bookSide, feeParams]
+    () => allInCost({ side, dollars: constrained.adjustedDollars, price: marketPrice, ask, book, bookSide, feeParams }),
+    [constrained.adjustedDollars, side, marketPrice, ask, book, bookSide, feeParams]
   );
 
   const scenarios = useMemo(
@@ -540,15 +471,9 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     [constrained.adjustedDollars, execQuote.cost, side, estProb, settings, marketPrice]
   );
 
-  const reEvalTriggers = useMemo(
-    () => calculateReEvalTrigger(marketPrice, estProb, market.daysLeft, market.theta),
-    [marketPrice, estProb, market.daysLeft, market.theta]
-  );
-
   // Handle settings save
   const handleSaveSettings = useCallback((newSettings) => {
-    setSettings(newSettings);
-    saveKellySettings(newSettings);
+    if (!saveKellySettings(newSettings)) setSettings(newSettings); // storage refused: they last until the panel closes
   }, []);
 
   // Handle journal recording
@@ -562,7 +487,6 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
       allInCost: execQuote.cost, // what the suggested size would have paid per share
       betSize: constrained.adjustedDollars,
       kellyFraction: kelly.fractionalKelly,
-      robustness: kelly.robustness?.level,
       gapPp: kelly.gapPp,
       bankroll: settings.bankroll,
       // For auto-resolution and markouts
@@ -571,10 +495,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
       noTokenId: market.clobTokenIds?.[1] ?? null,
       endDate: market.endDateIso ?? null,
     });
-    if (entry) {
-      setJournalSaved(true);
-      setTimeout(() => setJournalSaved(false), 2000);
-    }
+    setJournal(entry ? 'saved' : 'failed');
   }, [market, side, estProb, marketPrice, constrained, kelly, settings, execQuote]);
 
   // The estimate stays: it is now shown for the other side. Nothing new is saved.
@@ -602,7 +523,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
               </span>
             )}
             {canBet && kelly.valid && !kelly.noEdge && constrained.adjustedDollars > 0 && (
-              <span className="text-[10px] text-gray-500">{fractionNote(kelly, settings.defaultFraction)}</span>
+              <span className="text-[10px] text-gray-500">{fractionNote(kelly)}</span>
             )}
           </div>
           <span className="text-gray-600 text-xs">expand</span>
@@ -620,7 +541,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
       >
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-gray-400 uppercase">Position Sizer (Kelly)</span>
-          {journalSaved && (
+          {journal === 'saved' && (
             <span className="text-[10px] text-emerald-400">Saved to journal</span>
           )}
         </div>
@@ -652,7 +573,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
             }`}
             style={side === 'YES' ? { borderColor: CYAN, background: 'rgba(0,212,170,0.1)', color: CYAN } : {}}
           >
-            Buy {sideLabel(market, 'YES')} @ {market.yesPrice != null ? `${(market.yesPrice * 100).toFixed(1)}c` : '--'}
+            Buy {sideLabel(market, 'YES')} @ {market.yesPrice != null ? formatPrice(market.yesPrice, 'c') : '--'}
           </button>
           <button
             onClick={() => handleSideChange('NO')}
@@ -661,7 +582,7 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
             }`}
             style={side === 'NO' ? { borderColor: PINK, background: 'rgba(255,77,106,0.1)', color: PINK } : {}}
           >
-            Buy {sideLabel(market, 'NO')} @ {market.noPrice != null ? `${(market.noPrice * 100).toFixed(1)}c` : '--'}
+            Buy {sideLabel(market, 'NO')} @ {market.noPrice != null ? formatPrice(market.noPrice, 'c') : '--'}
           </button>
         </div>
 
@@ -694,11 +615,11 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
           />
           <div className="flex justify-between text-[10px] text-gray-600 mt-0.5">
             <span>1%</span>
-            <span>Market: {marketPrice != null ? `${(marketPrice * 100).toFixed(1)}%` : '--'}</span>
+            <span>Market: {marketPrice != null ? formatPrice(marketPrice, '%') : '--'}</span>
             <span>99%</span>
           </div>
           <SavedEstimate saved={saved} market={market} side={side} />
-          {marketPrice != null && !market.priceStale && !execQuote.noSellers && (
+          {marketPrice != null && !market.priceStale && isFeeKnown(feeParams) && !execQuote.noSellers && execQuote.source !== 'quote' && (
             <div className="text-xs text-gray-400 mt-2">
               Buying {sideName} costs {(execQuote.cost * 100).toFixed(2)}c a share <span className="text-gray-500">({costParts(execQuote)})</span>.
             </div>
@@ -707,12 +628,10 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
 
         {!canBet && <NoBetCard reasons={noBetReasons} />}
 
-        {/* NO EDGE state */}
-        {canBet && kelly.valid && kelly.noEdge && (
-          <NoEdgeCard kelly={kelly} cost={quote.cost} />
+        {canBet && kelly.noEdge && (
+          <NoBetCard reasons={[`${kelly.reason}: you say ${(sideProb * 100).toFixed(1)}%, and a share costs ${(quote.cost * 100).toFixed(2)}c, fees included.`]} />
         )}
 
-        {/* Only show remaining sections if there IS an edge */}
         {canBet && kelly.valid && !kelly.noEdge && (
           <>
             {/* 2. SENSITIVITY TABLE */}
@@ -724,9 +643,6 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
             {/* 4. SCENARIOS */}
             <ScenarioSection scenarios={scenarios} />
 
-            {/* RE-EVALUATION TRIGGERS */}
-            <ReEvalSection triggers={reEvalTriggers} />
-
             {/* 5. FINAL SIZING OUTPUT */}
             <FinalSizing
               kelly={kelly}
@@ -735,33 +651,18 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
               scenarios={scenarios}
               quote={execQuote}
               onJournal={handleJournal}
+              recorded={journal === 'saved'}
+              journalFailed={journal === 'failed'}
             />
           </>
         )}
 
         {/* Disclaimer */}
         <div className="text-[10px] text-gray-600 leading-relaxed">
-          This is a mathematical sizing tool, not financial advice.
-          Kelly sizing assumes your probability estimate is correct — real edges are uncertain.
-          The fractional Kelly approach reduces risk but also reduces expected growth.
+          The size is calculated from your estimate, your settings and the order book. It assumes your estimate is right.
           Bankroll: ${settings.bankroll.toLocaleString()}.
         </div>
       </div>
     </div>
-  );
-}
-
-// Export a compact inline component for table rows
-export function KellySizeLink({ market }) {
-  if (!market.yesPrice && !market.noPrice) return null;
-
-  // Quick check: is there any possible edge?
-  const hasAnyAnalysis = market.baseRate || market.volumeEfficiency;
-  if (!hasAnyAnalysis) return null;
-
-  return (
-    <span className="text-[10px] text-gray-500 hover:text-gray-300 cursor-pointer" title="Open position sizer">
-      Size
-    </span>
   );
 }

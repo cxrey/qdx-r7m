@@ -107,9 +107,7 @@ function processChunk(chunk, slot) {
       if (settled || fallingBack) return;
       fallingBack = true;
       console.warn(`[Worker ${slot}] ${reason}, falling back to main thread for ${chunk.length} markets (UI will freeze briefly)`);
-      import('./processMarket').then(({ processMarket }) => {
-        settle(chunk.map((m) => processMarket(m)));
-      });
+      import('./processMarkets').then(({ processMarkets }) => settle(processMarkets(chunk)));
     };
 
     // Timeout: terminate a hung Worker so the next call gets a fresh one —

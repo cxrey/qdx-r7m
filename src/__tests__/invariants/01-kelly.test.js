@@ -1,14 +1,14 @@
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  calculateKelly, calculateKellyAtExecution, calculateMultiOutcomeKelly, calculateSensitivityTable,
-  calculateReEvalTrigger, applyPortfolioConstraints, getKellySettings, getJournalEntries,
+  calculateKelly, calculateKellyAtExecution, calculateSensitivityTable,
+  applyPortfolioConstraints, getKellySettings, getJournalEntries, getAllJournalEntries,
   saveJournalEntry, resolveJournalEntry, computeCalibrationMetrics, autoResolveJournal,
-  updateMarkouts, outcomeFromSettledMarket, MAX_KELLY_FRACTION,
+  updateMarkouts, outcomeFromSettledMarket,
 } from '../../KellyEngine';
 import { allInCost } from '../../executionCost';
 import * as cfg from '../../engineConfig';
 import { setupLocalStorageMock } from '../helpers/mockLocalStorage';
-import { broken, given, proved, tested, TICKS, SLIDER, FEE_SCHEDULES, rng } from '../helpers/invariant';
+import { given, proved, tested, TICKS, SLIDER, FEE_SCHEDULES, rng } from '../helpers/invariant';
 
 const JOURNAL = 'pm_kelly_journal';
 const SETTINGS = 'pm_kelly_settings';
@@ -25,14 +25,14 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const settledYes = { closed: true, outcomePrices: '["1","0"]' };
 
 describe('Kelly sizing', () => {
-  proved('KEL-01', 'a sized bet always has p above cost, 0 < fraction <= 0.5, and finite non-negative growth (all slider values x all ticks x all fee schedules x both sides)', () => {
+  proved('KEL-01', 'a sized bet always has p above cost, 0 < fraction <= your setting, and finite non-negative growth (all slider values x all ticks x all fee schedules x both sides)', () => {
     const bad = [];
     for (const fee of FEE_SCHEDULES) for (const side of ['YES', 'NO']) for (const price of TICKS) for (const est of SLIDER) {
       const k = calculateKelly(est, price, side, fee);
       const p = side === 'YES' ? est : 1 - est;
       if (!k.valid) bad.push(['invalid', est, price, side]);
       else if (k.noEdge) { if (k.fullKelly !== 0) bad.push(['noEdge with size', est, price, side]); }
-      else if (!(p > k.cost && k.fractionalKelly > 0 && k.fractionalKelly <= MAX_KELLY_FRACTION
+      else if (!(p > k.cost && k.fractionalKelly > 0 && k.fractionalKelly <= cfg.KELLY_DEFAULT_FRACTION
         && Number.isFinite(k.growthRate) && k.growthRate >= 0)) bad.push(['bad size', est, price, side, k.fractionalKelly, k.growthRate]);
       if (bad.length > 5) break;
     }
@@ -49,12 +49,12 @@ describe('Kelly sizing', () => {
     expect(bad).toEqual([]);
   });
 
-  broken('KEL-03', 'an estimate or price that is not a number is rejected', () => {
+  tested('KEL-03', 'an estimate or price that is not a number is rejected', () => {
     expect(calculateKelly(NaN, 0.5).valid).toBe(false);
     expect(calculateKelly(0.6, undefined).valid).toBe(false);
   });
 
-  broken('KEL-04', 'side is YES or NO, and anything else is rejected rather than sized as NO', () => {
+  tested('KEL-04', 'side is YES or NO, and anything else is rejected rather than sized as NO', () => {
     // 80% YES at 40c is a strong YES bet. Lower-case "yes" is silently sized as NO.
     const k = calculateKelly(0.8, 0.4, 'yes');
     expect(k.valid === false || k.fullKelly > 0).toBe(true);
@@ -143,32 +143,26 @@ describe('Kelly sizing', () => {
   });
 
   tested('KEL-05', 'the reduced bet is the full bet times the fraction, within the shares on offer, the bankroll and the exposure limit (3,000 random books)', () => {
-    // $10,000, estimate 75%, 25 shares at 40c then plenty at 74c: the best full bet is $376, and a quarter of it is $94
+    // $10,000, estimate 75%, 25 shares at 40c then plenty at 74c: the best full bet is $376, and half of it, as set, is $188
     const thin = { bids: [{ price: 0.38, size: 1000 }], asks: [{ price: 0.4, size: 25 }, { price: 0.74, size: 100000 }] };
     const example = calculateKellyAtExecution({ estProb: 0.75, side: 'YES', marketPrice: 0.39, bankroll: 10000, maxFraction: 0.5, book: thin });
     expect({ full: Math.round(example.fullDollars), fraction: example.kelly.fractionMultiplier, bet: Math.round(example.kelly.fractionalKelly * 10000) })
-      .toEqual({ full: 376, fraction: 0.25, bet: 94 });
+      .toEqual({ full: 376, fraction: 0.5, bet: 188 });
 
     const bad = [];
-    const seen = { quarter: 0, eighth: 0, yours: 0, none: 0, limited: 0 };
+    const seen = { bet: 0, none: 0, limited: 0 };
     const r = rng(106);
     for (const { p, offers, bankroll, maxFraction, args } of cases(107)) {
       const { kelly, quote } = calculateKellyAtExecution(args);
       const bet = kelly.noEdge ? 0 : kelly.fractionalKelly * bankroll;
       const { best, most } = search(p, offers, bankroll);
-      const cheapestEdge = offers.length > 0 ? (p - offers[0].cost) * 100 : -100;
-      const edge = best > 0 ? (p - best / buy(offers, best)) * 100 : 0;
-      // On a boundary between two fractions, rounding decides which one applies
-      if (Math.abs(cheapestEdge - 0.5) < 1e-6 || [2, 10].some((x) => Math.abs(edge - x) < 1e-4) || Math.abs(Math.abs(p - 0.5) - 0.2) < 1e-6) continue;
-
-      const strongest = edge >= 10 && Math.abs(p - 0.5) > 0.2 ? 0.5 : edge >= 2 ? 0.25 : 0.125;
-      const expected = cheapestEdge < 0.5 ? 0 : best * Math.min(maxFraction, strongest);
+      const expected = best * maxFraction; // exactly as set, however small the edge
       if (Math.abs(bet - expected) > Math.max(0.01, bankroll * 1e-6)) bad.push(['size', args, bet, expected]);
       if (bet > most + 1e-9 || bet > bankroll) bad.push(['more than on offer or than the bankroll', args, bet]);
       // The cost it is quoted at is what that bet really pays
       if (bet > 0 && Math.abs(quote.cost - bet / buy(offers, bet)) > 1e-9) bad.push(['cost', args, quote.cost]);
 
-      const settings = { bankroll, maxPositionPct: 100, maxTotalExposure: r() * 40, minPracticalBet: 0, correlationPenalty: false };
+      const settings = { bankroll, maxPositionPct: 100, maxTotalExposure: r() * 40, minPracticalBet: 0 };
       const held = r() * bankroll * 0.4;
       const portfolio = r() < 0.5 ? null : { hasPortfolio: true, summary: { totalValue: held } };
       const room = Math.max(0, bankroll * settings.maxTotalExposure / 100 - (portfolio ? held : 0));
@@ -176,8 +170,7 @@ describe('Kelly sizing', () => {
       if (Math.abs(adjustedDollars - Math.min(bet, room)) > 1e-9) bad.push(['exposure', adjustedDollars, bet, room]);
 
       if (bet === 0) seen.none++;
-      else if (maxFraction <= strongest) seen.yours++;
-      else seen[strongest === 0.25 ? 'quarter' : 'eighth']++;
+      else seen.bet++;
       if (bet > room) seen.limited++;
     }
     given(Object.values(seen).every((n) => n > 50), `every kind of case is covered: ${JSON.stringify(seen)}`);
@@ -193,15 +186,9 @@ describe('Kelly sizing', () => {
     expect(kelly.noEdge).toBe(false);
   });
 
-  broken('KEL-07', 'the sensitivity table includes your own estimate for every slider value', () => {
+  tested('KEL-07', 'the sensitivity table includes your own estimate for every slider value', () => {
     const missing = SLIDER.filter((p) => !calculateSensitivityTable(0.5, p, 'YES', getKellySettings()).some((r) => r.isCenter));
     expect(missing).toEqual([]);
-  });
-
-  broken('KEL-08', 'later time milestones fall on later dates', () => {
-    // With 100 days left, "75% of time elapsed" is 75 days away, not 25.
-    const days = calculateReEvalTrigger(0.5, 0.6, 100).triggers.filter((t) => t.type === 'TIME').map((t) => t.daysFromNow);
-    expect(days).toEqual([50, 75, 90]);
   });
 
   tested('KEL-09', 'default settings match the constants documented in engineConfig', () => {
@@ -211,29 +198,8 @@ describe('Kelly sizing', () => {
   });
 });
 
-describe('Multi-outcome sizing', () => {
-  broken('KEL-10', 'the outcomes passed in are the complete set (a partial set must not create an edge)', () => {
-    // Two of ten candidates, both estimated exactly at the market price: no edge exists.
-    const r = calculateMultiOutcomeKelly([
-      { name: 'A', estProb: 0.2, marketPrice: 0.2 },
-      { name: 'B', estProb: 0.1, marketPrice: 0.1 },
-    ]);
-    expect(r.totalAllocation).toBe(0);
-  });
-
-  tested('KEL-11', 'total allocation never exceeds 80% (20,000 random events)', () => {
-    const r = rng(11);
-    let worst = 0;
-    for (let i = 0; i < 20000; i++) {
-      const outcomes = Array.from({ length: 2 + Math.floor(r() * 12) }, (_, j) => ({ name: `o${j}`, estProb: 0.01 + r() * 0.98, marketPrice: 0.01 + r() * 0.98 }));
-      worst = Math.max(worst, calculateMultiOutcomeKelly(outcomes).totalAllocation);
-    }
-    expect(worst).toBeLessThanOrEqual(cfg.MULTI_OUTCOME_ALLOCATION_CAP + 1e-9);
-  });
-});
-
 describe('Portfolio limits', () => {
-  const settings = { bankroll: 1000, maxPositionPct: 20, maxTotalExposure: 80, minPracticalBet: 5, correlationPenalty: true };
+  const settings = { bankroll: 1000, maxPositionPct: 20, maxTotalExposure: 80, minPracticalBet: 5 };
 
   tested('KEL-12', 'the adjusted size never exceeds the raw size, the position cap or the remaining exposure (50,000 random cases)', () => {
     const r = rng(12);
@@ -242,7 +208,7 @@ describe('Portfolio limits', () => {
       const s = { ...settings, bankroll: r() * 5000, maxPositionPct: r() * 100, maxTotalExposure: r() * 100 };
       const totalValue = r() * 6000;
       const raw = r() * 3000;
-      const portfolio = { hasPortfolio: true, summary: { totalValue }, screenTrade: () => ({ maxCorrelation: r() }) };
+      const portfolio = { hasPortfolio: true, summary: { totalValue }, heldShares: () => ({ yes: r() * 500, no: 0 }) };
       const out = applyPortfolioConstraints(raw, {}, portfolio, s, 'YES').adjustedDollars;
       const cap = Math.min(raw, s.bankroll * s.maxPositionPct / 100, Math.max(0, s.bankroll * s.maxTotalExposure / 100 - totalValue));
       if (!(out >= 0 && out <= cap + 1e-9)) bad.push([raw, cap, out]);
@@ -250,11 +216,11 @@ describe('Portfolio limits', () => {
     expect(bad).toEqual([]);
   });
 
-  broken('KEL-13', '"Max Position" limits the position, including shares already held in this market', () => {
+  tested('KEL-13', '"Max Position" limits the position, including shares already held in this market', () => {
     // Holding 400 YES shares at 50c is $200, already the full 20% of a $1,000 bankroll.
     const portfolio = {
       hasPortfolio: true, summary: { totalValue: 200 },
-      screenTrade: () => ({ alreadyHeld: { yes: 400, no: 0 }, maxCorrelation: 0 }),
+      heldShares: () => ({ yes: 400, no: 0 }),
     };
     const { adjustedDollars } = applyPortfolioConstraints(200, { yesPrice: 0.5 }, portfolio, settings, 'YES');
     expect(200 + adjustedDollars).toBeLessThanOrEqual(200);
@@ -262,27 +228,27 @@ describe('Portfolio limits', () => {
 });
 
 describe('Settings and journal storage', () => {
-  broken('KEL-14', 'stored settings are numbers (a stored null must fall back to the default)', () => {
+  tested('KEL-14', 'stored settings are numbers (a stored null must fall back to the default)', () => {
     ls.store[SETTINGS] = JSON.stringify({ bankroll: null });
     expect(getKellySettings().bankroll).toBe(1000);
   });
 
-  broken('KEL-15', 'the stored journal is always an array', () => {
+  tested('KEL-15', 'the stored journal is always an array', () => {
     ls.store[JOURNAL] = '{}';
     expect(Array.isArray(getJournalEntries())).toBe(true);
   });
 
-  broken('KEL-16', 'saving an entry never destroys a journal that could not be parsed', () => {
+  tested('KEL-16', 'saving an entry never destroys a journal that could not be parsed', () => {
     const damaged = `${JSON.stringify([{ id: 'a' }, { id: 'b' }]).slice(0, -1)}`;
     ls.store[JOURNAL] = damaged;
     saveJournalEntry({ marketId: 'm', side: 'YES', estProb: 0.6, marketPrice: 0.5 });
     expect(Object.values(ls.store).some((v) => v.includes('"id":"a"'))).toBe(true);
   });
 
-  broken('KEL-17', 'an open journal entry stays until it is resolved or deleted', () => {
+  tested('KEL-17', 'an open journal entry stays until it is resolved or deleted', () => {
     const first = saveJournalEntry({ marketId: 'first', side: 'YES', estProb: 0.6, marketPrice: 0.5 });
     for (let i = 0; i < 200; i++) saveJournalEntry({ marketId: `m${i}`, side: 'YES', estProb: 0.6, marketPrice: 0.5 });
-    expect(getJournalEntries().some((e) => e.id === first.id)).toBe(true);
+    expect(getAllJournalEntries().some((e) => e.id === first.id)).toBe(true);
   });
 
   tested('KEL-18', 'an entry saved while auto-resolution is waiting on the network is kept', async () => {
@@ -294,13 +260,13 @@ describe('Settings and journal storage', () => {
     expect(byId[b.id].resolved).toBe(false);
   });
 
-  broken('KEL-19', 'auto-resolution never overwrites an outcome the user entered while it was running', async () => {
+  tested('KEL-19', 'auto-resolution never overwrites an outcome the user entered while it was running', async () => {
     const e = saveJournalEntry({ marketId: 'a', side: 'YES', estProb: 0.6, marketPrice: 0.5 });
     await autoResolveJournal(async () => { resolveJournalEntry(e.id, 'SCRATCH'); return settledYes; }, { delayMs: 0, now: NOW });
     expect(getJournalEntries()[0].outcome).toBe('SCRATCH');
   });
 
-  broken('KEL-20', 'every due entry is eventually looked up, even if 20 newer ones always fail', async () => {
+  tested('KEL-20', 'every due entry is eventually looked up, even if 20 newer ones always fail', async () => {
     saveJournalEntry({ marketId: 'old', side: 'YES', estProb: 0.6, marketPrice: 0.5 });
     for (let i = 0; i < 20; i++) saveJournalEntry({ marketId: `gone${i}`, side: 'YES', estProb: 0.6, marketPrice: 0.5 });
     const asked = new Set();
@@ -310,19 +276,19 @@ describe('Settings and journal storage', () => {
     expect(asked.has('old')).toBe(true);
   });
 
-  broken('KEL-21', 'the clock never moves backwards (a check stamped in the future must not block later checks)', async () => {
+  tested('KEL-21', 'the clock never moves backwards (a check stamped in the future must not block later checks)', async () => {
     ls.store[JOURNAL] = JSON.stringify([{ id: 'j', marketId: 'm', side: 'YES', resolved: false, resolutionCheckedAt: NOW + 365 * DAY }]);
     expect(await autoResolveJournal(async () => settledYes, { delayMs: 0, now: NOW })).toBe(1);
   });
 
-  broken('KEL-22', 'price history arrives oldest first', async () => {
+  tested('KEL-22', 'price history arrives oldest first', async () => {
     ls.store[JOURNAL] = JSON.stringify([{ id: 'j', side: 'YES', yesTokenId: 'y', marketPrice: 0.5, createdAt: new Date(NOW - 2 * DAY).toISOString() }]);
     const at = (NOW - DAY) / 1000;
     await updateMarkouts(async () => ({ history: [{ t: at - 60, p: 0.6 }, { t: at - 7200, p: 0.4 }] }), { now: NOW, delayMs: 0 });
     expect(getJournalEntries()[0].markout1d).toBeCloseTo(10, 6);
   });
 
-  broken('KEL-23', 'outcome 0 of a market is YES', () => {
+  tested('KEL-23', 'outcome 0 of a market is YES', () => {
     const raw = { closed: true, outcomes: '["No","Yes"]', outcomePrices: '["0","1"]' }; // Yes won
     expect(outcomeFromSettledMarket({ side: 'YES' }, raw)).toBe('WIN');
   });
@@ -338,7 +304,7 @@ describe('Calibration', () => {
     expect(bad).toEqual([]);
   });
 
-  broken('KEL-25', 'the same P(YES) lands in the same bucket whether it was entered on the YES or the NO slider', () => {
+  tested('KEL-25', 'the same P(YES) lands in the same bucket whether it was entered on the YES or the NO slider', () => {
     const bucket = (p) => computeCalibrationMetrics([{ resolved: true, outcome: 'WIN', side: 'YES', estProb: p }]).buckets[0].range;
     // KellyCalculator stores 1 - sideProb for a NO bet
     const differ = [10, 20, 30, 40, 50, 60, 70, 80, 90].filter((pct) => bucket(pct / 100) !== bucket(1 - (100 - pct) / 100));

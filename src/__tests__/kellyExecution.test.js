@@ -1,9 +1,9 @@
 /**
  * EV and Kelly at the all-in cost c̄ (fill price from the order book + taker
- * fee): EV/share = p − c̄, f* = (p − c̄)/(1 − c̄), λ = min(your setting, tier).
+ * fee): EV/share = p − c̄, f* = (p − c̄)/(1 − c̄), λ = your setting.
  */
 import { describe, it, expect } from 'vitest';
-import { calculateKelly, calculateKellyAtExecution, calculateScenarios, MAX_KELLY_FRACTION } from '../KellyEngine';
+import { calculateKelly, calculateKellyAtExecution, calculateScenarios } from '../KellyEngine';
 import { allInCost } from '../executionCost';
 import { resolveFeeParams } from '../feeCalculator';
 
@@ -31,15 +31,13 @@ describe('calculateKelly at an all-in cost', () => {
   it('an edge that fill and fee use up is no edge, and says so', () => {
     const k = calculateKelly(0.51, 0.5, 'YES', null, { cost: 0.5175 });
     expect(k.noEdge).toBe(true);
-    expect(k.reason).toBe('Fill price and fees use up your edge');
+    expect(k.reason).toBe('Your estimate is above the market price, but not above the cost of buying');
   });
 
-  it('λ is your setting, capped by the robustness tier', () => {
-    // ROBUST tier allows 0.5
-    expect(calculateKelly(0.85, 0.5, 'YES', null, { maxFraction: 0.25 }).fractionMultiplier).toBe(0.25);
-    expect(calculateKelly(0.85, 0.5, 'YES', null, { maxFraction: 1 }).fractionMultiplier).toBe(0.5);
-    // FRAGILE tier (gap < 2pp) caps a 0.25 setting at 0.125
-    expect(calculateKelly(0.515, 0.5, 'YES', null, { maxFraction: 0.25 }).fractionMultiplier).toBe(0.125);
+  it('λ is your setting, whatever the size of the gap', () => {
+    for (const estimate of [0.85, 0.515]) for (const maxFraction of [0.25, 1]) {
+      expect(calculateKelly(estimate, 0.5, 'YES', null, { maxFraction }).fractionMultiplier).toBe(maxFraction);
+    }
   });
 });
 
@@ -90,19 +88,6 @@ describe('calculateKellyAtExecution', () => {
     expect(kelly.cost).toBe(quote.cost);
   });
 
-  it('an edge of exactly 2 or 10 points gets the fraction for "2 or more" and "10 or more", at every cent', () => {
-    const wrong = [];
-    for (let ask = 1; ask < 90; ask++) for (const [edge, fraction] of [[2, 0.25], [10, 0.5]]) {
-      const est = ask + edge;
-      if (edge === 10 && Math.abs(est - 50) <= 20) continue; // never more than 1/4 there
-      const { kelly } = calculateKellyAtExecution({
-        estProb: est / 100, side: 'YES', marketPrice: ask / 100, bankroll: 1000, maxFraction: 0.5,
-        book: { bids: [], asks: [{ price: ask / 100, size: 1e6 }] },
-      });
-      if (kelly.fractionMultiplier !== fraction) wrong.push([ask, edge, kelly.fractionMultiplier]);
-    }
-    expect(wrong).toEqual([]);
-  });
 });
 
 describe('calculateScenarios at the all-in cost', () => {
@@ -117,12 +102,5 @@ describe('calculateScenarios at the all-in cost', () => {
     const up10 = s.partialScenarios.find((p) => p.label === 'Price +10c');
     expect(up10.newPrice).toBeCloseTo(0.6, 10);
     expect(up10.paperPnl).toBeCloseTo((100 / 0.5175) * 0.6 - 100, 8);
-  });
-});
-
-describe('λ setting', () => {
-  it('above the strongest tier (half Kelly) it has no further effect', () => {
-    expect(MAX_KELLY_FRACTION).toBe(0.5);
-    expect(calculateKelly(0.85, 0.5, 'YES', null, { maxFraction: 1 }).fractionMultiplier).toBe(MAX_KELLY_FRACTION);
   });
 });

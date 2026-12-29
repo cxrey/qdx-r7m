@@ -65,13 +65,13 @@ describe('module 5: catalog crawl', () => {
     expect(!complete || markets.some((m) => m.id === 'mmover')).toBe(true);
   });
 
-  broken('API-03', 'a reply with no events list is not taken as the end of the catalog', async () => {
+  tested('API-03', 'a reply with no events list is not taken as the end of the catalog', async () => {
     fetchStub.mockImplementation(async () => json({ error: 'temporarily unavailable' })); // HTTP 200
     const { complete } = await fetchCatalog(null);
     expect(complete).toBe(false);
   });
 
-  broken('API-04', 'a repeated cursor stops that band instead of using up the page budget all bands share', async () => {
+  tested('API-04', 'a repeated cursor stops that band instead of using up the page budget all bands share', async () => {
     fetchStub.mockImplementation(async (url) => {
       const top = /volume_min=250000/.test(url);
       return json({ events: [ev(top ? 'top' : url.match(/volume_min=(\d+)/)[1], 1)], next_cursor: top ? 'same' : null });
@@ -80,7 +80,7 @@ describe('module 5: catalog crawl', () => {
     expect(fetchStub.mock.calls.length).toBeLessThan(20);
   });
 
-  broken('API-05', 'one malformed market does not switch off validation for the rest', () => {
+  tested('API-05', 'one malformed market does not switch off validation for the rest', () => {
     const [good] = parseGammaMarkets([mk('1', { volume: '1500' }), mk('2', { description: null })]);
     expect(good.volume).toBe(1500); // the schema turns volume into a number
   });
@@ -95,37 +95,37 @@ describe('module 5: catalog crawl', () => {
 });
 
 describe('module 5: single-market lookups', () => {
-  broken('API-07', 'a pasted link shows the market it names, or nothing', async () => {
+  tested('API-07', 'a pasted link shows the market it names, or nothing', async () => {
     fetchStub.mockImplementation(async (url) => json(url.includes('_q=') ? [mk('77', { slug: 'some-other-market', question: 'Something else?' })] : []));
     const res = await fetchMarketBySlug('will-the-bridge-open-by-june');
     expect((res?.markets ?? []).every((m) => m.slug === 'will-the-bridge-open-by-june')).toBe(true);
   });
 
-  broken('API-08', 'dropping trailing numbers from a slug does not change which market is meant', async () => {
+  tested('API-08', 'dropping trailing numbers from a slug does not change which market is meant', async () => {
     fetchStub.mockImplementation(async (url) => json(/events\?slug=bridge-traffic-above$/.test(url) ? [ev('9', 1, [mk('9', { slug: 'bridge-traffic-above-500' })])] : []));
     const res = await fetchMarketBySlug('bridge-traffic-above-900');
     expect((res?.markets ?? []).map((m) => m.slug)).not.toContain('bridge-traffic-above-500');
   });
 
-  broken('API-09', 'a market looked up by ID is the one asked for', async () => {
+  tested('API-09', 'a market looked up by ID is the one asked for', async () => {
     fetchStub.mockResolvedValue(json(mk('999')));
     const res = await fetchMarketById('123');
     expect(res === null || res.markets[0].id === '123').toBe(true);
   });
 
-  broken('API-10', 'a market ID is encoded before it goes into the URL', async () => {
+  tested('API-10', 'a market ID is encoded before it goes into the URL', async () => {
     fetchStub.mockResolvedValue(json({}));
     await fetchMarketById('../events?limit=500');
     expect(fetchStub.mock.calls[0][0]).toBe(`${GAMMA_API}/markets/${encodeURIComponent('../events?limit=500')}`);
   });
 
-  broken('API-11', '"rate limited" is told apart from "no such market"', async () => {
+  tested('API-11', '"rate limited" is told apart from "no such market"', async () => {
     fetchStub.mockResolvedValueOnce(json({}, 429)).mockResolvedValueOnce(json({}, 404));
     const outcome = async () => { try { return await fetchMarketById('1'); } catch (e) { return e.status; } };
     expect(await outcome()).not.toEqual(await outcome());
   });
 
-  broken('API-12', 'a timed-out first lookup still tries the second ID type', async () => {
+  tested('API-12', 'a timed-out first lookup still tries the second ID type', async () => {
     fetchStub.mockImplementation(async (url) => {
       if (url.includes('clob_token_ids')) throw new DOMException('timed out', 'AbortError'); // withTimeout, not the user
       return json([mk('5', { positionIds: ['12345678901'] })]);
@@ -137,13 +137,13 @@ describe('module 5: single-market lookups', () => {
 describe('module 5: Data API paging', () => {
   const page = (rows, cursor) => json({ data: rows, pagination: { next_cursor: cursor, has_more: Boolean(cursor) } });
 
-  broken('API-13', 'a later page that is not JSON does not lose the pages already read', async () => {
+  tested('API-13', 'a later page that is not JSON does not lose the pages already read', async () => {
     fetchStub.mockResolvedValueOnce(page([{ a: 1 }], 'c1')).mockResolvedValueOnce(new Response(HTML, { status: 200 }));
     const res = await dataApiGet('/v2/positions', {}, { maxPages: 5 }).catch((e) => ({ threw: e.name }));
     expect(res).toMatchObject({ ok: true, rows: [{ a: 1 }] });
   });
 
-  broken('API-14', 'a position that appears on two pages is counted once', async () => {
+  tested('API-14', 'a position that appears on two pages is counted once', async () => {
     const pos = { token_id: 'y', condition_id: 'c', current_size: 100, avg_price: 0.5 };
     fetchStub.mockResolvedValueOnce(page([pos], 'c1')).mockResolvedValueOnce(page([pos], null));
     const { positions } = await fetchPositions('0x' + '1'.repeat(40));
@@ -151,7 +151,7 @@ describe('module 5: Data API paging', () => {
     expect(matched.reduce((s, p) => s + p.size, 0)).toBe(100);
   });
 
-  broken('API-15', 'price history is in time order, so the last point is the newest', async () => {
+  tested('API-15', 'price history is in time order, so the last point is the newest', async () => {
     fetchStub.mockResolvedValue(page([{ timestamp: 300, price: 0.7 }, { timestamp: 100, price: 0.2 }], null));
     const { history } = await fetchPriceHistory('tok', '1d', 60);
     expect(history.at(-1)).toEqual({ t: 300, p: 0.7 });
@@ -183,7 +183,7 @@ describe('module 5: timeouts, links and the proxy', () => {
     expect(add.mock.calls.length - remove.mock.calls.length).toBe(0);
   });
 
-  broken('API-19', 'typing a year searches for text, not for a market with that ID', () => {
+  tested('API-19', 'typing a year searches for text, not for a market with that ID', () => {
     expect(['2024', '2025', '2026', '2028'].map((y) => detectMarketLink(y).type)).toEqual(['TEXT', 'TEXT', 'TEXT', 'TEXT']);
   });
 
@@ -198,7 +198,7 @@ describe('module 5: timeouts, links and the proxy', () => {
     expect(detectMarketLink('100000000').type).toBe('MARKET_ID');
   });
 
-  broken('API-22', 'a link to one market inside an event keeps which market it was', () => {
+  tested('API-22', 'a link to one market inside an event keeps which market it was', () => {
     const url = 'https://polymarket.com/event/who-wins-the-cup/will-red-win-the-cup';
     expect(JSON.stringify(detectMarketLink(url))).toContain('will-red-win-the-cup');
   });

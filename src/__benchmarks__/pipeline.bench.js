@@ -17,37 +17,20 @@
  * Threshold B14: Under 10ms for large write (stringify ~5MB).
  * Threshold B16: Outbound clone under 50ms.
  */
-import { produce } from 'immer';
 import { benchSync, writeResults, resultsPath } from './helpers/harness.js';
-import { generateMarkets, generateBaseRates, defaultFilterConfig, defaultLookupState, defaultPortfolio } from './helpers/fixtures.js';
+import { generateMarkets, defaultFilterConfig, defaultLookupState, defaultPortfolio } from './helpers/fixtures.js';
 
 const results = [];
 
-const { processMarket, enrichWithBaseRate } = await import('../processMarket.js');
+const { processMarket } = await import('../processMarket.js');
 const { filterAndSort } = await import('../utils/filterAndSort.js');
 
 // ── B10: Initial load pipeline ──────────────────────────────────
 const rawMarkets = generateMarkets(2_000);
-const rates = generateBaseRates(42);
 const defaultFilters = defaultFilterConfig('volume');
 
-// Full pipeline: process → enrich → filter/sort
-// FIX: Use correct enrichment pattern (enrichMarketsUpdater style, not broken draft mutation)
+// Full pipeline: process → filter/sort
 results.push(benchSync('pipeline-full-2k', () => {
-  const processed = rawMarkets.map(m => processMarket(m));
-  const enriched = produce(processed, draft => {
-    for (let i = 0; i < draft.length; i++) {
-      const result = enrichWithBaseRate(draft[i], rates);
-      if (result !== draft[i]) {
-        draft[i] = result;
-      }
-    }
-  });
-  filterAndSort({ markets: enriched, filters: defaultFilters, searchLower: '', lookupState: defaultLookupState, portfolio: defaultPortfolio });
-}, { iterations: 10, warmup: 2 }));
-
-// Pipeline without enrichment to isolate its contribution
-results.push(benchSync('pipeline-no-enrich-2k', () => {
   const processed = rawMarkets.map(m => processMarket(m));
   filterAndSort({ markets: processed, filters: defaultFilters, searchLower: '', lookupState: defaultLookupState, portfolio: defaultPortfolio });
 }, { iterations: 10, warmup: 2 }));
@@ -79,20 +62,20 @@ console.log(`B14: Small data: ~${(JSON.stringify(smallData).length / 1024).toFix
 console.log(`B14: Large data: ~${(JSON.stringify(largeData).length / 1024 / 1024).toFixed(2)}MB`);
 
 results.push(benchSync('localStorage-write-small', () => {
-  store.set('baseRateCache', JSON.stringify(smallData));
+  store.set('cache', JSON.stringify(smallData));
 }, { iterations: 1000 }));
 
 results.push(benchSync('localStorage-read-small', () => {
-  const raw = store.get('baseRateCache');
+  const raw = store.get('cache');
   if (raw) JSON.parse(raw);
 }, { iterations: 1000 }));
 
 results.push(benchSync('localStorage-write-large', () => {
-  store.set('baseRateCache', JSON.stringify(largeData));
+  store.set('cache', JSON.stringify(largeData));
 }, { iterations: 100 }));
 
 results.push(benchSync('localStorage-read-large', () => {
-  const raw = store.get('baseRateCache');
+  const raw = store.get('cache');
   if (raw) JSON.parse(raw);
 }, { iterations: 100 }));
 

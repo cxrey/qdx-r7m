@@ -42,7 +42,8 @@ export function parseSliderValue(text) {
   const cleaned = String(text).replace(/[^0-9.kmb-]/gi, '');
   const match = cleaned.match(/^(-?\d*\.?\d+)([kmb])?$/i);
   if (!match) return NaN;
-  return Number(match[1]) * (SUFFIX_MULTIPLIER[match[2]?.toLowerCase()] ?? 1);
+  // (rounded because 1.025 × 1,000,000 is 1,024,999.9999…)
+  return Math.round(Number(match[1]) * (SUFFIX_MULTIPLIER[match[2]?.toLowerCase()] ?? 1) * 1e6) / 1e6;
 }
 
 /**
@@ -79,7 +80,7 @@ export default function DualRangeSlider({
   }
 
   // Accepts what the boxes display: "$15K", "1.5M", "50¢", "365". A K/M/B
-  // suffix scales the number — previously "$20K" was read as 20.
+  // suffix scales the number.
   function parseRaw(text) {
     return parseSliderValue(text);
   }
@@ -111,29 +112,20 @@ export default function DualRangeSlider({
     if (hiDebounceRef.current) clearTimeout(hiDebounceRef.current);
   }, []);
 
-  // --- Commit functions (only called on blur/enter/debounce expiry) ---
+  // --- Commit functions (only called on blur/enter/debounce expiry). Text that is
+  // not a number, or the value already in use, changes nothing. ---
+  function commit(a, b) {
+    const next = a > b ? [b, a] : [a, b]; // swapped if they crossed
+    if (next[0] !== lo || next[1] !== hi) onChange(next);
+  }
   function commitLo(text) {
-    let newLo = parseRaw(text);
-    if (isNaN(newLo)) newLo = lo;
-    newLo = clampVal(newLo);
-    // Auto-swap if needed
-    if (newLo > hi) {
-      onChange([hi, newLo]);
-    } else {
-      onChange([newLo, hi]);
-    }
+    const typed = parseRaw(text);
+    if (!isNaN(typed)) commit(clampVal(typed), hi);
   }
 
   function commitHi(text) {
-    let newHi = parseRaw(text);
-    if (isNaN(newHi)) newHi = hi;
-    newHi = clampVal(newHi);
-    // Auto-swap if needed
-    if (newHi < lo) {
-      onChange([newHi, lo]);
-    } else {
-      onChange([lo, newHi]);
-    }
+    const typed = parseRaw(text);
+    if (!isNaN(typed)) commit(lo, clampVal(typed));
   }
 
   // --- Text input handlers ---
@@ -209,12 +201,12 @@ export default function DualRangeSlider({
 
   const onMinSlider = useCallback((e) => {
     const pos = parseInt(e.target.value);
-    setLocalSliderLo(pos);
+    const curHi = localValueRef.current[1];
+    setLocalSliderLo(Math.min(pos, scale.toSlider(curHi))); // stops at the other thumb
     isDraggingRef.current = true;
     let raw = scale.fromSlider(pos);
     raw = smartRound(raw, min, max);
     raw = clampVal(raw);
-    const curHi = localValueRef.current[1];
     const newVal = [Math.min(raw, curHi), curHi];
     localValueRef.current = newVal;
     setLoText(fmt(newVal[0]));
@@ -222,12 +214,12 @@ export default function DualRangeSlider({
 
   const onMaxSlider = useCallback((e) => {
     const pos = parseInt(e.target.value);
-    setLocalSliderHi(pos);
+    const curLo = localValueRef.current[0];
+    setLocalSliderHi(Math.max(pos, scale.toSlider(curLo)));
     isDraggingRef.current = true;
     let raw = scale.fromSlider(pos);
     raw = smartRound(raw, min, max);
     raw = clampVal(raw);
-    const curLo = localValueRef.current[0];
     const newVal = [curLo, Math.max(raw, curLo)];
     localValueRef.current = newVal;
     setHiText(fmt(newVal[1]));
@@ -259,10 +251,10 @@ export default function DualRangeSlider({
       </div>
       <div className="relative mt-2">
         <input type="range" min={0} max={SLIDER_RESOLUTION} step={1} value={localSliderLo}
-          onChange={onMinSlider} onMouseUp={handleDragEnd} onTouchEnd={handleDragEnd}
+          onChange={onMinSlider} onMouseUp={handleDragEnd} onTouchEnd={handleDragEnd} onKeyUp={handleDragEnd} onBlur={handleDragEnd}
           className="w-full absolute" />
         <input type="range" min={0} max={SLIDER_RESOLUTION} step={1} value={localSliderHi}
-          onChange={onMaxSlider} onMouseUp={handleDragEnd} onTouchEnd={handleDragEnd}
+          onChange={onMaxSlider} onMouseUp={handleDragEnd} onTouchEnd={handleDragEnd} onKeyUp={handleDragEnd} onBlur={handleDragEnd}
           className="w-full relative" style={{ marginTop: '12px' }} />
       </div>
       {hint && <p className="mt-1 text-[10px] leading-snug text-gray-500">{hint}</p>}

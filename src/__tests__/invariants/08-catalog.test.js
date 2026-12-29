@@ -6,7 +6,7 @@
 import process from 'node:process';
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { tested, broken, given, rng } from '../helpers/invariant';
+import { tested, given, rng } from '../helpers/invariant';
 import { processAllInWorker, splitIntoChunks, terminateAnalysisWorker } from '../../workerManager';
 import { processMarket } from '../../processMarket';
 import { useMarkets } from '../../hooks/useMarkets';
@@ -78,7 +78,7 @@ describe('module 8: workers', () => {
     }
   });
 
-  broken('CAT-03', 'one market that cannot be processed does not stop the rest from loading', async () => {
+  tested('CAT-03', 'one market that cannot be processed does not stop the rest from loading', async () => {
     let result = null;
     processAllInWorker([raw(1), raw(2, { category: 7 }), raw(3)]).then((x) => { result = x; });
     const swallow = () => {}; // the fallback's error surfaces as an unhandled rejection
@@ -90,7 +90,7 @@ describe('module 8: workers', () => {
 });
 
 describe('module 8: loading', () => {
-  broken('CAT-04', 'a refresh that only partly succeeds does not remove markets', async () => {
+  tested('CAT-04', 'a refresh that only partly succeeds does not remove markets', async () => {
     const state = { top: [ev(1, [raw(1)])], rest: [ev(2, [raw(2)]), ev(3, [raw(3)])] };
     vi.stubGlobal('fetch', gamma(state));
     const { result } = renderHook(() => useMarkets());
@@ -114,7 +114,7 @@ describe('module 8: loading', () => {
     expect(result.current.loading).toBe(false);
   });
 
-  broken('CAT-06', 'a 429 during loading stops further requests for a while', async () => {
+  tested('CAT-06', 'a 429 during loading stops further requests for a while', async () => {
     const state = { top: [], status: 429 };
     vi.stubGlobal('fetch', gamma(state));
     renderHook(() => useMarkets());
@@ -144,28 +144,27 @@ describe('module 8: finding a pasted link', () => {
   const m = (id, slug, question = `Q${id}?`) => ({ id, slug, question });
   const paste = (res, slug) => { act(() => res.current.runLookup(`https://polymarket.com/event/${slug}`, true)); return res.current.foundInLoadedId; };
 
-  broken('CAT-08', 'a link finds the market with exactly that slug, whatever the order of the list', () => {
+  tested('CAT-08', 'a link finds the market with exactly that slug, whatever the order of the list', () => {
     const res = lookup([m('early', 'fed-cut'), m('exact', 'fed-cut-in-march')]);
     expect(paste(res, 'fed-cut-in-march')).toBe('exact');
   });
 
-  broken('CAT-09', 'a link to a market that is not loaded does not open a different one', () => {
+  tested('CAT-09', 'a link to a market that is not loaded does not open a different one', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
     const res = lookup([m('june', 'btc-above-100k-by-june-30')]);
     expect(paste(res, 'btc-above-100k')).toBeNull();
   });
 
-  broken('CAT-10', 'every title keeps some characters once cleaned for matching', () => {
+  tested('CAT-10', 'every title keeps some characters once cleaned for matching', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
     const res = lookup([m('cn', 'zh-market', '比特币会涨吗？')]);
     expect(paste(res, 'will-it-rain-in-paris')).toBeNull();
   });
 
-  broken('CAT-11', 'when several markets share an event link, more than the first is shown', () => {
+  tested('CAT-11', 'when several markets share an event link, more than the first is shown', () => {
     // processMarket stores the EVENT slug as `slug`, so all of an event's markets match equally.
     const res = lookup([m('a', 'fed-decision'), m('b', 'fed-decision'), m('c', 'fed-decision')]);
     paste(res, 'fed-decision');
-    const shown = res.current.foundInLoadedId ? 1 : 0;
-    expect(shown).toBe(3);
+    expect(res.current.foundIds).toEqual(['a', 'b', 'c']);
   });
 });

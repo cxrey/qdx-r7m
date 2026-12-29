@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { processMarket } from '../processMarket';
 import { filterAndSort } from '../utils/filterAndSort';
-import { computeMakerRebatePP } from '../feeCalculator';
+import { DEFAULT_FILTERS as APP_DEFAULTS } from '../filterDefaults';
+import { computeEffectiveFeeRate, feeCents, isFeeFree } from '../feeCalculator';
 
-// Integration test: fee data flows correctly from processMarket through filterAndSort.
-// Unlike processMarket.test.js (which mocks engines), this uses real engines
-// to verify the full pipeline end-to-end.
+// Integration test: the fee Polymarket states for a market flows from
+// processMarket through filterAndSort, with nothing mocked.
+
+const CRYPTO = { rate: 0.07, exponent: 1, rebateRate: 0.2, takerOnly: true };
+const SPORTS = { rate: 0.05, exponent: 1, rebateRate: 0.15, takerOnly: true };
 
 function makeRawMarket(overrides = {}) {
   return {
@@ -20,211 +23,60 @@ function makeRawMarket(overrides = {}) {
     active: true,
     closed: false,
     feesEnabled: true,
-    category: 'crypto',
+    feeSchedule: CRYPTO,
     events: [{ slug: 'btc-200k' }],
     ...overrides,
   };
 }
 
-const DEFAULT_FILTERS = {
-  volumeRange: [0, Infinity],
-  yesPriceRange: [0, 100],
-  noPriceRange: [0, 100],
-  daysLeftRange: [0, 9999],
-  categories: [],
-  volPriorities: [],
-  resolutionTypes: [],
-  conjunctionTypes: [],
-  minStrictness: 0,
-  minNarrativeGap: 0,
-  minTheta: 0,
-  minEstEdge: 0,
-  minConjunctionGap: 0,
-  flbOnly: false,
-  hideDeadMoney: false,
-  hideEfficient: false,
-  hideHeld: false,
-  positiveEdgeAfterFees: false,
-  baseRateConfidence: null,
-  sortBy: 'edgeScore',
-  sortAsc: false,
-  };
-
 const NO_LOOKUP = { isLookupActive: false, fetchedMarkets: [], foundInLoadedId: null };
 const NO_PORTFOLIO = { hasPortfolio: false, isMarketHeld: () => false };
+const fee = (m) => feeCents(m.yesPrice, m.feeParams);
 
 describe('Fee pipeline integration', () => {
   it('crypto at p=0.50 produces correct fee fields through processMarket', () => {
     const m = processMarket(makeRawMarket());
-
     // Docs worked example: fee = shares × 0.07 × p(1−p) → 1.75¢/share at 50¢
-    // takerFeePP = 0.07 × 0.25 × 100 = 1.75
-    expect(m.takerFeePP).toBeCloseTo(1.75, 4);
-    // effectiveTakerFee = feePerShare / price = 0.0175 / 0.50 = 0.035
-    expect(m.effectiveTakerFee).toBeCloseTo(0.035, 6);
-    expect(m.feeFree).toBe(false);
+    expect(fee(m)).toBeCloseTo(1.75, 4);
+    // feePerShare / price = 0.0175 / 0.50 = 0.035 of the money spent
+    expect(computeEffectiveFeeRate(m.yesPrice, m.feeParams)).toBeCloseTo(0.035, 6);
+    expect(isFeeFree(m.feeParams)).toBe(false);
   });
 
-  it('live feeSchedule on the market overrides the category table', () => {
-    const m = processMarket(makeRawMarket({
-      id: 'sched-1',
-      feeType: 'sports_fees_v2',
-      feeSchedule: { rate: 0.05, exponent: 1, rebateRate: 0.15, takerOnly: true },
-      category: 'crypto', // schedule must win over the crypto table entry
-    }));
-    // takerFeePP = 0.05 × 0.25 × 100 = 1.25 (sports schedule, not crypto's 1.75)
-    expect(m.takerFeePP).toBeCloseTo(1.25, 4);
-    expect(m.effectiveTakerFee).toBeCloseTo(0.025, 6);
-    // Resolved fee params + feeType are carried on the processed market
+  it('the fee comes from the schedule of the market, whatever its category', () => {
+    const m = processMarket(makeRawMarket({ id: 'sched-1', feeType: 'sports_fees_v2', feeSchedule: SPORTS, category: 'crypto' }));
+    expect(fee(m)).toBeCloseTo(1.25, 4); // 0.05 × 0.25 × 100, not crypto's 1.75
     expect(m.feeParams).toEqual({ feeRate: 0.05, exponent: 1, makerRebatePct: 0.15, enabled: true });
-    expect(m.feeType).toBe('sports_fees_v2');
-  });
-
-  it('feeType maps to the fee slug with priority over category/tags', () => {
-    const m = processMarket(makeRawMarket({
-      id: 'sched-2',
-      question: 'Will it rain tomorrow?',
-      feeType: 'finance_prices_fees',
-      category: undefined,
-      events: [{ slug: 'rain', tags: [{ label: 'Crypto', slug: 'crypto' }] }],
-    }));
-    expect(m.gammaCategory).toBe('business');
   });
 
   it('zero-rate live schedule marks the market fee-free', () => {
-    const m = processMarket(makeRawMarket({
-      id: 'sched-3',
-      feeSchedule: { rate: 0, exponent: 1, rebateRate: 0 },
-    }));
-    expect(m.feeFree).toBe(true);
-    expect(m.takerFeePP).toBe(0);
+    const m = processMarket(makeRawMarket({ id: 'sched-3', feeSchedule: { rate: 0, exponent: 1, rebateRate: 0 } }));
+    expect(isFeeFree(m.feeParams)).toBe(true);
+    expect(fee(m)).toBe(0);
   });
 
-  it('geopolitics market is fee-free', () => {
-    const m = processMarket(makeRawMarket({
-      id: 'geo-1',
-      question: 'Will the UN pass the resolution?',
-      category: 'world-politics',
-    }));
-    expect(m.effectiveTakerFee).toBe(0);
-    expect(m.takerFeePP).toBe(0);
-    expect(m.feeFree).toBe(true);
-  });
-
-  it('feesEnabled=false produces zero fee fields and a consistent fee-free flag', () => {
+  it('feesEnabled=false produces no fee and a consistent fee-free flag', () => {
     const m = processMarket(makeRawMarket({ feesEnabled: false }));
-    expect(m.effectiveTakerFee).toBe(0);
-    expect(m.takerFeePP).toBe(0);
-    expect(m.feeFree).toBe(true);
+    expect(fee(m)).toBe(0);
+    expect(isFeeFree(m.feeParams)).toBe(true);
   });
 
-  it('fee-free market gets edgeScore bonus vs same market with fees', () => {
-    const feeMarket = processMarket(makeRawMarket());
-    const freeMarket = processMarket(makeRawMarket({
-      id: 'geo-2',
-      question: 'Will Bitcoin hit $200K?',
-      category: 'world-politics',
-    }));
-    // The fee-free bonus is +2 in scoringConfig
-    // Both have same volume/price/days, so difference should include the fee bonus
-    expect(freeMarket.edgeScore).toBeGreaterThanOrEqual(feeMarket.edgeScore);
+  it('a fee Polymarket does not state is unknown, not the one of its category', () => {
+    const m = processMarket(makeRawMarket({ feeSchedule: undefined, category: 'crypto' }));
+    expect(fee(m)).toBeNull();
+    expect(isFeeFree(m.feeParams)).toBe(false);
   });
 
-  it('filterAndSort fee sort orders by effectiveTakerFee (taker mode)', () => {
-    const crypto = processMarket(makeRawMarket({ id: 'c1' }));
-    const sports = processMarket(makeRawMarket({ id: 's1', category: 'sports' }));
-    const free = processMarket(makeRawMarket({ id: 'f1', category: 'world-politics' }));
-    const markets = [crypto, sports, free];
-
+  it('filterAndSort fee sort orders by the fee per share', () => {
     const sorted = filterAndSort({
-      markets,
-      filters: { ...DEFAULT_FILTERS, sortBy: 'fee', sortAsc: true },
-      searchLower: '',
-      lookupState: NO_LOOKUP,
-      portfolio: NO_PORTFOLIO,
-      executionStyle: 'taker',
+      markets: [
+        processMarket(makeRawMarket({ id: 'c1' })),
+        processMarket(makeRawMarket({ id: 's1', feeSchedule: SPORTS })),
+        processMarket(makeRawMarket({ id: 'f1', feesEnabled: false })),
+      ],
+      filters: { ...APP_DEFAULTS, sortBy: 'fee', sortAsc: true },
+      searchLower: '', lookupState: NO_LOOKUP, portfolio: NO_PORTFOLIO,
     });
-
-    // Ascending by taker fee: free (0) < sports < crypto
-    expect(sorted[0].id).toBe('f1');
-    expect(sorted[sorted.length - 1].id).toBe('c1');
-  });
-
-  it('filterAndSort fee sort in maker mode sorts by negated rebate', () => {
-    const crypto = processMarket(makeRawMarket({
-      id: 'c1',
-      outcomePrices: JSON.stringify([0.20, 0.80]),
-    }));
-    const biz = processMarket(makeRawMarket({
-      id: 'b1',
-      category: 'business',
-      outcomePrices: JSON.stringify([0.20, 0.80]),
-    }));
-    const markets = [crypto, biz];
-
-    const sorted = filterAndSort({
-      markets,
-      filters: { ...DEFAULT_FILTERS, sortBy: 'fee', sortAsc: true },
-      searchLower: '',
-      lookupState: NO_LOOKUP,
-      portfolio: NO_PORTFOLIO,
-      executionStyle: 'maker',
-    });
-
-    // Maker sort uses the negated rebate — larger rebate → more negative → sorts first ascending
-    expect(sorted).toHaveLength(2);
-    const rebates = sorted.map((m) => computeMakerRebatePP(m.yesPrice, m.feeParams));
-    expect(rebates[0]).toBeGreaterThan(rebates[1]);
-    expect(rebates[1]).toBeGreaterThan(0);
-  });
-
-  describe('gammaCategory derivation from event tags', () => {
-    it('direct tag match: crypto tag on non-crypto question gets crypto fee slug', () => {
-      // Question has no crypto keywords — proves gammaCategory came from tag, not inferCategory
-      const m = processMarket(makeRawMarket({
-        id: 'tag-1',
-        question: 'Will it rain tomorrow?',
-        category: undefined,
-        feesEnabled: true,
-        events: [{ slug: 'rain', tags: [{ label: 'Crypto', slug: 'crypto' }] }],
-      }));
-      expect(m.gammaCategory).toBe('crypto');
-      expect(m.effectiveTakerFee).toBeCloseTo(0.035, 6);
-    });
-
-    it('mapped tag: politics tag resolves to us-politics fee slug', () => {
-      const m = processMarket(makeRawMarket({
-        id: 'tag-2',
-        question: 'Will it rain tomorrow?',
-        category: undefined,
-        feesEnabled: true,
-        events: [{ slug: 'rain', tags: [{ label: 'Politics', slug: 'politics' }] }],
-      }));
-      expect(m.gammaCategory).toBe('us-politics');
-    });
-
-    it('no tags falls through to DISPLAY_TO_FEE_SLUG via inferCategory', () => {
-      // "Bitcoin" in question → inferCategory returns 'Crypto' → DISPLAY_TO_FEE_SLUG → 'crypto'
-      const m = processMarket(makeRawMarket({
-        id: 'tag-3',
-        question: 'Will Bitcoin hit $300K?',
-        category: undefined,
-        feesEnabled: true,
-        events: [{ slug: 'btc' }],
-      }));
-      expect(m.gammaCategory).toBe('crypto');
-      expect(m.effectiveTakerFee).toBeCloseTo(0.035, 6);
-    });
-
-    it('rawCategory (if ever present) takes priority over tags', () => {
-      const m = processMarket(makeRawMarket({
-        id: 'tag-4',
-        question: 'Will it rain?',
-        category: 'sports',
-        feesEnabled: true,
-        events: [{ slug: 'rain', tags: [{ label: 'Crypto', slug: 'crypto' }] }],
-      }));
-      expect(m.gammaCategory).toBe('sports');
-    });
+    expect(sorted.map((m) => m.id)).toEqual(['f1', 's1', 'c1']);
   });
 });

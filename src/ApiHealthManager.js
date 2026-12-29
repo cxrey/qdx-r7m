@@ -38,14 +38,15 @@ const BACKOFF_RECOVERY_MS = 5 * 60 * 1000; // halves every 5min
 let rateLimited = false;
 let rateLimitListeners = [];
 let circuitRecoveryTimer = null;
-let currentRecoverySeconds = 0;
+let recoversAt = 0; // ms
 
 export function isClobRateLimited() {
   return rateLimited;
 }
 
+/** Seconds until requests resume, 0 when nothing is paused. */
 export function getClobRecoverySeconds() {
-  return currentRecoverySeconds;
+  return rateLimited ? Math.max(0, Math.ceil((recoversAt - Date.now()) / 1000)) : 0;
 }
 
 /**
@@ -62,34 +63,31 @@ function _tripCircuitBreaker(statusCode) {
   // 5-min 403 window must not make the UI promise recovery in 60s).
   if (rateLimited && statusCode !== 403) return false;
 
-  currentRecoverySeconds = recoveryTime / 1000;
+  const notify = statusCode === 403 || !circuitRecoveryTimer; // fresh trip or 403 upgrade
+  recoversAt = Date.now() + recoveryTime;
   rateLimited = true;
 
   console.warn(
     `[CLOB] ${statusCode === 403 ? 'Forbidden' : 'Rate limited'} — all CLOB fetches paused for ${recoveryTime / 1000}s`
   );
 
-  // Notify UI listeners on fresh trip or 403 upgrade
-  if (statusCode === 403 || !circuitRecoveryTimer) {
-    rateLimitListeners.forEach(fn => fn(true));
-  }
-
   // Clear existing timer and set new recovery window
   if (circuitRecoveryTimer) clearTimeout(circuitRecoveryTimer);
   circuitRecoveryTimer = setTimeout(() => {
     rateLimited = false;
     circuitRecoveryTimer = null;
-    currentRecoverySeconds = 0;
     console.log('[CLOB] Rate limit recovery — resuming fetches');
     rateLimitListeners.forEach(fn => fn(false));
   }, recoveryTime);
+
+  // Last, so that an exception in a listener can't leave requests paused for good
+  if (notify) rateLimitListeners.forEach(fn => fn(true));
 
   return true;
 }
 
 export function clearClobRateLimit() {
   rateLimited = false;
-  currentRecoverySeconds = 0;
   if (circuitRecoveryTimer) {
     clearTimeout(circuitRecoveryTimer);
     circuitRecoveryTimer = null;

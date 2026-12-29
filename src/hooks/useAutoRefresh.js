@@ -10,10 +10,10 @@ const LS_KEY = 'polymarket-scanner-auto-refresh';
  * @param {object} opts
  * @param {object[]} opts.rawMarkets       — current market array
  * @param {function} opts.setRawMarkets    — state setter for markets
- * @param {object}   opts.baseRatesRef     — ref to base rates data
  * @param {function} opts.refresh          — manual refresh function (for Tier 3 timer reset)
+ * @param {function} [opts.onRefreshed]    — () => void, after a background refresh replaced the list
  */
-export function useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refresh }) {
+export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed }) {
   const [enabled, setEnabled] = useState(() => {
     try {
       const saved = localStorage.getItem(LS_KEY);
@@ -89,6 +89,8 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refres
 
       onFullRefresh: (processed) => {
         setRawMarkets(processed);
+        marketsRef.current = processed;
+        onRefreshed?.();
       },
 
       onResolution: (marketId) => {
@@ -113,7 +115,6 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refres
       onToast: addToast,
 
       getCurrentMarkets: () => marketsRef.current,
-      baseRatesRef,
     });
 
     managerRef.current = manager;
@@ -141,20 +142,16 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refres
     }
   }, [enabled]);
 
-  // Rebuild asset index when markets change significantly (new load)
-  const prevMarketCountRef = useRef(0);
+  // Rebuild the asset index when other markets are loaded. A price tick makes a
+  // new array of the same markets, so it is the ids that count.
+  const indexedRef = useRef([]);
   useEffect(() => {
     const manager = managerRef.current;
     if (!manager || !enabled) return;
-
-    // Only rebuild if market count changed by more than 10 (new load, not incremental)
-    const countDiff = Math.abs(rawMarkets.length - prevMarketCountRef.current);
-    if (countDiff > 10) {
-      manager.rebuildAssetIndex(rawMarkets);
-    }
-    prevMarketCountRef.current = rawMarkets.length;
-  }, [rawMarkets.length, enabled]);
-
+    const indexed = indexedRef.current;
+    if (rawMarkets.length !== indexed.length || rawMarkets.some((m, i) => m.id !== indexed[i].id)) manager.rebuildAssetIndex(rawMarkets);
+    indexedRef.current = rawMarkets;
+  }, [rawMarkets, enabled]);
 
   // Toggle auto-refresh
   const toggleEnabled = useCallback(() => {

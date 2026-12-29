@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
+import { flushSync } from 'react-dom';
 import FilterPanel from './components/FilterPanel';
 import ResultsTable from './components/ResultsTable';
 import ToastContainer from './components/ToastContainer';
@@ -13,15 +14,21 @@ import { useDirectLookup } from './hooks/useDirectLookup';
 import { usePortfolio } from './hooks/usePortfolio';
 import { useEstimateOutcomes } from './hooks/useEstimateOutcomes';
 import { PortfolioProvider } from './contexts/PortfolioContext';
-import { useExecutionStyle } from './contexts/ExecutionContext';
 import { ALL_CATEGORIES } from './processMarket';
 import { buildIndexMap, diffPriceSnapshot, shouldRefilter, staleMarkChanged } from './utils/priceSnapshot';
 import { fetchLeaderboard, buildLeaderboardIndex, pruneWalletHistories } from './TradeFlowEngine';
 import { filterAndSort } from './utils/filterAndSort';
+import { detectMarketLink } from './utils/detectMarketLink';
 import { produce } from 'immer';
 import ErrorBoundary from './components/ErrorBoundary';
 import { PRICE_THROTTLE_MS, THROTTLE_LOG_EVERY } from './uiConfig';
 import { DEFAULT_FILTERS } from './filterDefaults';
+
+/** What the price status in the header means. */
+const PRICE_STATUS = {
+  connected: 'Prices on screen and of markets you hold update live. Beyond the first 5,000 markets, prices off screen are up to 10 minutes old.',
+  polling: 'No live connection: the prices on screen, of markets you hold and of the 300 markets with the most volume are read every 30 seconds, the rest every 10 minutes.',
+};
 
 const NO_FLASHES = {};
 const isEmpty = (obj) => Object.keys(obj).length === 0;
@@ -50,13 +57,12 @@ function applyPrices(markets, updates, idxMap) {
 }
 
 function App() {
-  const { rawMarkets, setRawMarkets, loading, error, progress, lastFetch, baseRatesLoading, gammaRateLimited, refresh, baseRatesRef } = useMarkets();
+  const { rawMarkets, setRawMarkets, loading, error, progress, lastFetch, refresh, noteRefreshed } = useMarkets();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   // Search box text lives outside `filters`: only the debounced value affects
   // results, so keystrokes must not change `filters` (which would re-run
   // filterAndSort and collapse the expanded row on every key).
   const [searchInput, setSearchInput] = useState('');
-  const { executionStyle } = useExecutionStyle();
 
   // Ref always points to latest markets array without triggering re-renders
   const rawMarketsRef = useRef(rawMarkets);
@@ -95,12 +101,22 @@ function App() {
     autoRefreshEnabled, toggleAutoRefresh, wsStatus,
     toasts, removeToast, handleManualRefresh, handleHistoryPrice, watchMarkets,
     pricesDirtyRef, pendingPriceUpdatesRef,
-  } = useAutoRefresh({ rawMarkets, setRawMarkets, baseRatesRef, refresh });
+  } = useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed: noteRefreshed });
 
   const debouncedSearch = useDebounce(searchInput, 300);
 
   // Portfolio hook
   const portfolio = usePortfolio(rawMarkets);
+
+  // Live prices for the markets on screen and for those you hold
+  const { heldMarketIds } = portfolio;
+  const onScreenRef = useRef([]);
+  const keepLive = useCallback((onScreen) => {
+    onScreenRef.current = onScreen;
+    const held = heldMarketIds.size > 0 ? rawMarketsRef.current.filter((m) => heldMarketIds.has(m.id)) : [];
+    watchMarkets?.([...onScreen, ...held]);
+  }, [heldMarketIds, watchMarkets]);
+  useEffect(() => keepLive(onScreenRef.current), [keepLive, rawMarkets.length]);
 
   // Records how the markets you estimated turned out, whichever tab is open
   const outcomes = useEstimateOutcomes();
@@ -141,15 +157,6 @@ function App() {
       bumpVersion();
     }
   }, [rawMarkets.length, bumpVersion]);
-
-  // Immediate re-filter when base rate enrichment completes
-  const prevBaseRatesLoadingRef = useRef(baseRatesLoading);
-  useEffect(() => {
-    if (prevBaseRatesLoadingRef.current && !baseRatesLoading) {
-      bumpVersion();
-    }
-    prevBaseRatesLoadingRef.current = baseRatesLoading;
-  }, [baseRatesLoading, bumpVersion]);
 
   // Immediate re-filter when a full refresh completes (Tier 3 or manual Refresh)
   const prevLastFetchRef = useRef(lastFetch);
@@ -207,7 +214,7 @@ function App() {
 
       // Re-filter only when there is something new: prices just applied, or
       // the markets array changed since the last filterAndSort (Tier 3
-      // replace, resolution patch, enrichment). Idle data costs nothing.
+      // replace, resolution patch). Idle data costs nothing.
       if (shouldRefilter(priceChanged, base, lastFilteredSourceRef.current)) {
         setMarketsVersion(v => v + 1);
       } else {
@@ -224,9 +231,9 @@ function App() {
   }, []);
 
   // Direct lookup
-  const lookup = useDirectLookup(rawMarkets, baseRatesRef);
+  const lookup = useDirectLookup(rawMarkets);
   const {
-    fetchedMarkets, foundInLoadedId,
+    fetchedMarkets, foundInLoadedId, foundIds,
     isLookupActive, runLookup, clearLookup,
   } = lookup;
   if (linked.from !== fetchedMarkets) setLinked({ from: fetchedMarkets, markets: fetchedMarkets });
@@ -248,12 +255,22 @@ function App() {
     setSearchInput(e.target.value);
   }, []);
 
+  // A pasted link replaces the text and is looked up at once. Any other text
+  // goes where the cursor is, as in every text box.
   const handleSearchPaste = useCallback((e) => {
-    e.preventDefault();
     const pasted = (e.clipboardData || window.clipboardData).getData('text');
     const cleaned = pasted.trim().replace(/^["']+|["']+$/g, '');
-    setSearchInput(cleaned);
-    runLookup(cleaned, true);
+    e.preventDefault();
+    if (detectMarketLink(cleaned).type !== 'TEXT') {
+      setSearchInput(cleaned);
+      runLookup(cleaned, true);
+      return;
+    }
+    const box = e.target;
+    const [from, to] = [box.selectionStart, box.selectionEnd];
+    const text = pasted.replace(/\s*[\r\n]+\s*/g, ' ');
+    flushSync(() => setSearchInput(box.value.slice(0, from) + text + box.value.slice(to)));
+    box.setSelectionRange(from + text.length, from + text.length);
   }, [runLookup]);
 
   const handleClearSearch = useCallback(() => {
@@ -271,12 +288,11 @@ function App() {
       markets: rawMarketsRef.current,
       filters,
       searchLower,
-      lookupState: { isLookupActive, fetchedMarkets: linked.markets, foundInLoadedId },
+      lookupState: { isLookupActive, fetchedMarkets: linked.markets, foundInLoadedId, foundIds },
       portfolio,
-      executionStyle,
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [marketsVersion, searchLower, filters, executionStyle, isLookupActive, linked.markets, foundInLoadedId, portfolio.hasPortfolio, portfolio.isMarketHeld]);
+  }, [marketsVersion, searchLower, filters, isLookupActive, linked.markets, foundInLoadedId, foundIds, portfolio.hasPortfolio, portfolio.isMarketHeld]);
 
   const handleFiltersChange = useCallback((updater) => {
     setFilters(updater);
@@ -290,11 +306,10 @@ function App() {
           <h1 className="text-lg font-bold text-emerald-400">Polymarket Scanner</h1>
           <span className="text-xs text-gray-500">
             {rawMarkets.length} markets loaded
-            {baseRatesLoading && ' \u00B7 Loading base rates...'}
           </span>
           {/* Live/Polling status indicator */}
           {autoRefreshEnabled && (
-            <span className="flex items-center gap-1.5 text-xs">
+            <span className="flex items-center gap-1.5 text-xs" title={PRICE_STATUS[wsStatus]}>
               <span
                 className={`w-2 h-2 rounded-full ${
                   wsStatus === 'connected' ? 'bg-emerald-400 animate-pulse' :
@@ -337,13 +352,9 @@ function App() {
               ✕
             </button>
           )}
-          {lookup.isLookupActive && (
+          {lookup.isLookupActive && !lookup.lookupError && (
             <div className="absolute left-0 top-full mt-1">
-              {lookup.lookupLoading ? (
-                <span className="text-xs" style={{ color: '#00d4aa' }}>⏳ Searching Polymarket...</span>
-              ) : (
-                <span className="text-xs" style={{ color: '#00d4aa' }}>Market link detected</span>
-              )}
+              <span className="text-xs" style={{ color: '#00d4aa' }}>{lookup.lookupLoading ? 'Searching Polymarket...' : 'Market link detected'}</span>
             </div>
           )}
           {lookup.lookupError && (
@@ -367,7 +378,7 @@ function App() {
             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2" />
             </svg>
-            {autoRefreshEnabled ? 'Auto' : 'Auto'}
+            {autoRefreshEnabled ? 'Auto' : 'Auto off'}
           </button>
           {/* Tab switcher */}
           <div className="flex bg-gray-800 rounded-lg p-0.5">
@@ -425,12 +436,6 @@ function App() {
       {/* Toast notifications */}
       <ToastContainer toasts={toasts} onRemove={removeToast} />
 
-      {gammaRateLimited && (
-        <div className="px-4 py-2 bg-yellow-900/50 text-yellow-300 text-sm border-b border-yellow-800">
-          Gamma API rate limited — partial data loaded. Resumes automatically in 30s.
-        </div>
-      )}
-
       {error && (
         <div className="px-4 py-2 bg-red-900/50 text-red-300 text-sm border-b border-red-800">
           Error: {error}
@@ -456,7 +461,7 @@ function App() {
                 leaderboardReady={leaderboardReady}
                 priceFlashes={priceFlashes}
                 onLivePriceUpdate={handleHistoryPrice}
-                onVisibleMarkets={watchMarkets}
+                onVisibleMarkets={keepLive}
               />
             </ErrorBoundary>
           </PortfolioProvider>

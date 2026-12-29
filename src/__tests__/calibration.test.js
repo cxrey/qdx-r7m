@@ -66,23 +66,13 @@ describe('scores', () => {
     expect(m.logLoss).toBeCloseTo(-Math.log(0.01), 10);
   });
 
-  it('skill is 0 when your estimates equal the market price', () => {
-    const m = computeCalibrationMetrics([
-      entry({ estProb: 0.6, marketPrice: 0.6 }),
-      entry({ side: 'NO', outcome: 'LOSS', estProb: 0.3, marketPrice: 0.7 }),
-    ]);
-    expect(m.skillScore).toBeCloseTo(0, 10);
-  });
-
-  it('skill is positive when you were closer than the market', () => {
+  it('the market is scored on the same bets', () => {
     const m = computeCalibrationMetrics([entry({ estProb: 0.8, marketPrice: 0.5 })]);
     expect(m.marketBrier).toBeCloseTo(0.25, 10);
-    expect(m.skillScore).toBeCloseTo(1 - 0.04 / 0.25, 10);
+    expect(m.brierScore).toBeCloseTo(0.04, 10);
+    expect(m.benchmarkCount).toBe(1);
   });
 
-  it('flags a small sample', () => {
-    expect(computeCalibrationMetrics([entry()]).smallSample).toBe(true);
-  });
 });
 
 describe('outcomeFromSettledMarket', () => {

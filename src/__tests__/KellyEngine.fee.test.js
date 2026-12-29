@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateKelly, calculateMultiOutcomeKelly } from '../KellyEngine';
+import { calculateKelly } from '../KellyEngine';
 import { resolveFeeParams } from '../feeCalculator';
 
 describe('calculateKelly with fee options', () => {
@@ -111,31 +111,5 @@ describe('calculateKelly with fee options', () => {
     }));
 
     expect(result.takerFeeRate).toBeCloseTo(0.056, 6);
-  });
-});
-
-describe('calculateMultiOutcomeKelly with fees', () => {
-  const crypto = resolveFeeParams({ gammaCategory: 'crypto', feesEnabled: true });
-  const free = resolveFeeParams({ gammaCategory: 'world-politics', feesEnabled: true });
-  const legs = (feeA, feeB) => [
-    { name: 'A', estProb: 0.60, marketPrice: 0.50, feeParams: feeA },
-    { name: 'B', estProb: 0.40, marketPrice: 0.45, feeParams: feeB },
-  ];
-
-  it('applies the fee params of each outcome', () => {
-    const result = calculateMultiOutcomeKelly(legs(crypto, free));
-    expect(result.outcomes[0].kelly.takerFeeRate).toBeCloseTo(0.035, 6);
-    expect(result.outcomes[1].kelly.takerFeeRate).toBe(0);
-  });
-
-  it('sizes fee-bearing legs smaller than the same legs fee-free', () => {
-    const withFees = calculateMultiOutcomeKelly(legs(crypto, crypto));
-    const noFees = calculateMultiOutcomeKelly(legs(free, free));
-    expect(withFees.outcomes[0].recommendedFraction).toBeLessThan(noFees.outcomes[0].recommendedFraction);
-  });
-
-  it('falls back to defaultFeeParams for outcomes without their own', () => {
-    const result = calculateMultiOutcomeKelly(legs(undefined, undefined), crypto);
-    expect(result.outcomes[0].kelly.takerFeeRate).toBeCloseTo(0.035, 6);
   });
 });

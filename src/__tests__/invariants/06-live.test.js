@@ -91,7 +91,7 @@ describe('module 6: quotes to prices', () => {
     expect(get('thin').yesPrice).toBeLessThan(0.25);
   });
 
-  broken('LIV-03', 'a late, older quote does not replace a newer one', () => {
+  tested('LIV-03', 'a late, older quote does not replace a newer one', () => {
     const { mgr, socket, get } = manager([mkt('m', 0.5)]);
     socket.message(quote('m-y', 0.70, 0.72, '2000'));
     socket.message(quote('m-y', 0.40, 0.42, '1000'));
@@ -114,7 +114,7 @@ describe('module 6: quotes to prices', () => {
     }
   });
 
-  broken('LIV-05', 'a polled price is a number', () => {
+  tested('LIV-05', 'a polled price is a number', () => {
     const pending = new Map();
     // What _pollPrices builds from outcomePrices '["n/a","0.4"]'
     mergePendingPrice(pending, 'm', { yesPrice: parseFloat('n/a'), noPrice: parseFloat('0.4') });
@@ -122,7 +122,7 @@ describe('module 6: quotes to prices', () => {
     expect(priceChanged && Number.isNaN(pending.get('m').yesPrice)).toBe(false);
   });
 
-  broken('LIV-06', 'one market with no prices does not stop the whole polling cycle', async () => {
+  tested('LIV-06', 'one market with no prices does not stop the whole polling cycle', async () => {
     const { mgr, get } = manager([mkt('a', 0.5), mkt('b', 0.5)]);
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([{ id: 'a', outcomePrices: '["0.6","0.4"]' }, { id: 'b', outcomePrices: 'null' }]))));
     await mgr._pollPrices();
@@ -138,7 +138,7 @@ describe('module 6: coverage and connection', () => {
     expect(mgr._ws.subscribedCount).toBe(12_000);
   });
 
-  broken('LIV-08', 'price moves that happen while the tab is hidden are shown when it returns', () => {
+  tested('LIV-08', 'price moves that happen while the tab is hidden are shown when it returns', () => {
     const { mgr, socket, get } = manager([mkt('m', 0.5)]);
     mgr._ws.pause();
     socket.message(quote('m-y', 0.90, 0.92));
@@ -148,7 +148,7 @@ describe('module 6: coverage and connection', () => {
     expect(get('m').yesPrice > 0.8 || askedAgain).toBe(true);
   });
 
-  broken('LIV-09', 'a market that resolves while the tab is hidden is marked closed on return', () => {
+  tested('LIV-09', 'a market that resolves while the tab is hidden is marked closed on return', () => {
     const { mgr, socket, get } = manager([mkt('m', 0.5)]);
     mgr._ws.pause();
     socket.message({ event_type: 'market_resolved', winning_asset_id: 'm-n', winning_outcome: 'No', assets_ids: ['m-y', 'm-n'] });
@@ -164,7 +164,7 @@ describe('module 6: coverage and connection', () => {
     expect(statuses).toContain('disconnected');
   });
 
-  broken('LIV-11', 'a server that accepts and then drops every connection leads to the polling fallback', () => {
+  tested('LIV-11', 'a server that accepts and then drops every connection leads to the polling fallback', () => {
     vi.useFakeTimers();
     const { statuses } = openStream();
     for (let i = 0; i < 100; i++) { sockets.at(-1).close(); vi.advanceTimersByTime(31_000); sockets.at(-1).open(); }
@@ -181,7 +181,7 @@ describe('module 6: coverage and connection', () => {
     expect(sockets.length).toBe(11);
   });
 
-  broken('LIV-13', 'a market removed while subscriptions are being sent stays unsubscribed', async () => {
+  tested('LIV-13', 'a market removed while subscriptions are being sent stays unsubscribed', async () => {
     vi.useFakeTimers();
     const { stream, socket } = openStream();
     stream.subscribe(Array.from({ length: 200 }, (_, i) => `t${i}`)); // sent 50 at a time
@@ -224,7 +224,7 @@ describe('module 6: full refresh', () => {
     expect(get('m').yesPrice).toBeCloseTo(0.8);
   });
 
-  broken('LIV-15', 'a market that resolves during a full refresh stays resolved', async () => {
+  tested('LIV-15', 'a market that resolves during a full refresh stays resolved', async () => {
     const { mgr, socket, get } = manager([mkt('m', 0.6)]);
     const finish = crawl();
     const run = mgr._runTier3();
@@ -237,7 +237,7 @@ describe('module 6: full refresh', () => {
     expect(get('m')).toMatchObject({ closed: true, yesPrice: 0 });
   });
 
-  broken('LIV-16', 'a market discovered during a full refresh is not removed by it', async () => {
+  tested('LIV-16', 'a market discovered during a full refresh is not removed by it', async () => {
     const { mgr, state } = manager([mkt('m', 0.5)]);
     const finish = crawl();
     const run = mgr._runTier3();
@@ -247,7 +247,7 @@ describe('module 6: full refresh', () => {
     expect(state.markets.map((m) => m.id)).toContain('fresh');
   });
 
-  broken('LIV-17', 'a refresh in which only volume, fees or dates changed is applied', async () => {
+  tested('LIV-17', 'a refresh in which only volume, fees or dates changed is applied', async () => {
     const { mgr, get } = manager([mkt('m', 0.5, { daysLeft: 10, volume: 100 })]);
     const finish = crawl();
     const run = mgr._runTier3();
@@ -256,7 +256,7 @@ describe('module 6: full refresh', () => {
     expect(get('m')).toMatchObject({ daysLeft: 9, volume: 900 });
   });
 
-  broken('LIV-18', 'an empty catalog is not accepted as a complete refresh', async () => {
+  tested('LIV-18', 'an empty catalog is not accepted as a complete refresh', async () => {
     const { mgr, state } = manager(Array.from({ length: 50 }, (_, i) => mkt(`m${i}`, 0.5)));
     const finish = crawl();
     const run = mgr._runTier3();
@@ -265,7 +265,7 @@ describe('module 6: full refresh', () => {
     expect(state.markets.length).toBe(50);
   });
 
-  broken('LIV-19', 'markets swapped in by a manual refresh get live prices, even if the total barely changes', () => {
+  tested('LIV-19', 'markets swapped in by a manual refresh get live prices, even if the total barely changes', () => {
     const index = vi.spyOn(RefreshManager.prototype, 'rebuildAssetIndex');
     vi.spyOn(RefreshManager.prototype, 'start').mockImplementation(() => {});
     const set = (tag) => Array.from({ length: 50 }, (_, i) => mkt(`${tag}${i}`, 0.5));
@@ -276,7 +276,7 @@ describe('module 6: full refresh', () => {
     expect(index).toHaveBeenCalled();
   });
 
-  broken('LIV-20', 'every resolution names a winner', () => {
+  tested('LIV-20', 'every resolution names a winner', () => {
     // e.g. a market settled 50/50
     const { mgr, socket, get } = manager([mkt('m', 0.6)]);
     socket.message({ event_type: 'market_resolved', winning_asset_id: null, assets_ids: ['m-y', 'm-n'] });
