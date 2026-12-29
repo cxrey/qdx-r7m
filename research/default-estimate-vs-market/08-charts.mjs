@@ -58,9 +58,10 @@ const span = (vals, step, pad = 0) => [Math.floor((Math.min(...vals) - pad) / st
 
 // ── 2. Share of the curve's correction that showed up ──
 {
-  const P = R.primary, A = R.actualClose, Q = R.robustness;
-  const rows = [['Main test: scheduled end, all horizons', P.pooled.k, true], ['   1 day before', P.h1.k], ['   7 days before', P.h7.k], ['   30 days before', P.h30.k], ['   Sports', Q.sports.k], ['   Everything else', Q.nonSports.k], ['   Much coarser groups', Q.coarseGroups.k], ['   Equal weight per market', Q.perMarket.k],
-    ['Actual close, all horizons', A.pooled.k, true], ['   1 day before', A.h1.k], ['   7 days before', A.h7.k], ['   30 days before', A.h30.k], ['Older markets, all horizons', R.older.pooled.k, true]];
+  const four = (label, v) => [[label, v.pooled.k, true], ['   1 day before', v.h1.k], ['   7 days before', v.h7.k], ['   30 days before', v.h30.k]];
+  const rows = [...four('A. All prices, scheduled end', R.primary), ...four('B. Trading both ways, scheduled end', R.primaryTraded),
+    ['A. All prices, actual close', R.actualClose.pooled.k, true], ['B. Trading both ways, actual close', R.actualCloseTraded.pooled.k, true],
+    ['First result, before the repair', R.registered.primary.pooled.k, true], ['Older markets, scheduled end', R.older.pooled.k, true]];
   const vals = rows.flatMap(([, k]) => [k.lo, k.hi]);
   const [min, max] = span([...vals, 0, 1], 0.5);
   forest('share-of-correction.svg', { title: "How much of the app's correction really showed up", sub: 'Above 0.5 the app is closer to the truth than the price; below 0.5 the price is closer. Bars are 95% intervals.', rows, value: (v) => v.toFixed(2).replace('-', '−'), min: Math.max(-3, min), max: Math.min(3, max), step: 0.5, tick: (v) => v.toFixed(1).replace('-', '−'), refs: [{ v: 0, label: 'Price right' }, { v: 0.5, label: 'Tie' }, { v: 1, label: 'App right' }] });
@@ -70,7 +71,8 @@ const span = (vals, step, pad = 0) => [Math.floor((Math.min(...vals) - pad) / st
 {
   const names = { noCosts: 'No spread, no fee', oneTick: '0.1c spread, real fees', base: 'Base: estimated spread, real fees', currentFees: "Estimated spread, app's current fee table", doubleSpread: 'Double spread, real fees' };
   const block = (label, b) => [[label, b.base.pooled?.roi, true], ...Object.entries(names).filter(([k]) => k !== 'base').map(([k, n]) => [`   ${n}`, b[k].pooled?.roi])];
-  const rows = [...block('Scheduled end: estimated spread, real fees', R.betting), ...block('Actual close: estimated spread, real fees', R.bettingClose)];
+  const rows = [...block('A. All prices: estimated spread, real fees', R.betting), ...block('B. Trading both ways: same costs', R.bettingTraded),
+    ['Actual close, all prices', R.bettingClose.base.pooled?.roi, true], ['Actual close, trading both ways', R.bettingTradedClose.base.pooled?.roi, true], ['First result, before the repair', R.registeredBetting.scheduledEnd.roi, true]];
   const [min, max] = span([...rows.filter(([, v]) => v).flatMap(([, v]) => [v.lo, v.hi]), 0, R.betting.base.pooled.claimedRoi], 0.01);
   forest('betting.svg', { title: "Return on the app's suggested bets", sub: 'Profit as a share of the money staked, 1 April to 21 December 2026. Bars are 95% intervals.', rows, value: (v) => `${pct(v)}%`, min, max, step: max - min > 0.1 ? 0.02 : 0.01, tick: (v) => `${pct(Math.abs(v) < 1e-9 ? 0 : v, 0)}%`, refs: [{ v: 0, label: 'Break-even' }, { v: R.betting.base.pooled.claimedRoi, label: `App expects ${pct(R.betting.base.pooled.claimedRoi)}%` }], left: 330 });
 }
