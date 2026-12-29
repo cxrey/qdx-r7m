@@ -5,13 +5,15 @@ import path from 'node:path';
 import { RAW, DAY, DATA_API, getJson, pool, readJsonl, appendJsonl } from './lib.mjs';
 
 const OUT = path.join(RAW, 'prices.jsonl');
-const done = new Set((await readJsonl(OUT)).map((r) => r.id));
-const todo = (await readJsonl(path.join(RAW, 'sample.jsonl'))).filter((m) => !done.has(m.id));
-console.log(`${done.size} done, ${todo.length} to fetch`);
+// Done = every wanted time is stored. If the sample grew, a market is fetched again; readers use its last row.
+const key = (o) => `${o.anchor}|${o.h}`;
+const have = new Map((await readJsonl(OUT)).map((r) => [r.id, new Set(r.obs.map(key))]));
+const todo = (await readJsonl(path.join(RAW, 'sample.jsonl'))).filter((m) => !m.want.every((w) => have.get(m.id)?.has(key(w))));
+console.log(`${have.size} stored, ${todo.length} to fetch`);
 const STALE = DAY;
 let n = 0, buf = [];
 
-await pool(todo, 24, async (m) => {
+await pool(todo, 40, async (m) => {
   let rows = [], cursor = null;
   do {
     const x = await getJson(`${DATA_API}/prices-history?token_id=${m.tokens[0]}&interval=all&bucket_seconds=21600`

@@ -62,13 +62,13 @@ async function measure(m, times) {
 
 if (process.argv[1]?.endsWith('04-trades.mjs')) {
   const byId = new Map((await readJsonl(path.join(RAW, 'sample.jsonl'))).map((m) => [m.id, m]));
-  const done = new Set((await readJsonl(OUT)).map((r) => r.id));
-  const todo = (await readJsonl(path.join(RAW, 'prices.jsonl')))
-    .filter((r) => !done.has(r.id))
+  const have = new Map((await readJsonl(OUT)).map((r) => [r.id, new Set(r.at.map((a) => a.t0))]));
+  const latest = new Map((await readJsonl(path.join(RAW, 'prices.jsonl'))).map((r) => [r.id, r])); // last row per market
+  const todo = [...latest.values()]
     .map((r) => ({ m: byId.get(r.id), times: [...new Set(r.obs.filter((o) => !o.why).map((o) => o.t0))] }))
-    .filter((r) => r.times.length)
+    .filter((r) => r.m && r.times.length && !r.times.every((t) => have.get(r.m.id)?.has(t)))
     .slice(0, Number(process.env.LIMIT ?? Infinity));
-  console.log(`${done.size} done, ${todo.length} to do`);
+  console.log(`${have.size} stored, ${todo.length} to do`);
   let n = 0, pages = 0;
   const t = Date.now();
   await pool(todo, 60, async ({ m, times }) => {

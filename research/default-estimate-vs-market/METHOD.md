@@ -167,4 +167,11 @@ size of surprises (a side priced at 80% or more that lost).
 
 ## Deviations
 
-None yet.
+1. **Larger test sample (2026-12-29, before any outcome was compared with a price).** With
+   the rates in §3, 60% of the drawn markets turned out not to have traded 15,000 shares by
+   the decision time. A blind power check (prices, horizons and groups only; outcomes
+   simulated from the prices) put the standard error of k at 0.31 to 0.37, too large to tell
+   k = 0 from k = 0.5. The newer period now uses **every** eligible event at all three
+   horizons (rates 100%/100%/100%). The older period is unchanged.
+2. **Spread window.** The trades used for a half-spread stop after the 1,000 latest ones
+   before t0 if the 24-hour window holds more.

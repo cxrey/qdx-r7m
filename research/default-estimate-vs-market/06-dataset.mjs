@@ -21,7 +21,8 @@ function outcome(prices) {
 }
 
 const rows = [];
-for (const r of await readJsonl(path.join(RAW, 'prices.jsonl'))) {
+const prices = new Map((await readJsonl(path.join(RAW, 'prices.jsonl'))).map((r) => [r.id, r])); // last row per market
+for (const r of prices.values()) {
   const m = markets.get(r.id), t = trades.get(r.id);
   const y = outcome(m.prices);
   for (const o of r.obs) {
