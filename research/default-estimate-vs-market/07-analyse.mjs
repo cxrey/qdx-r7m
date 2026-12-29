@@ -88,9 +88,15 @@ S.fault = () => Object.fromEntries([['end', test], ['closed', testClose]].map(([
     tradedAtMid: accuracy(atMid(traded(rows))), notTradedAtMid: accuracy(atMid(rows.filter((o) => !o.traded))), notTraded: accuracy(rows.filter((o) => !o.traded)),
     wideAtMid: accuracy(atMid(wide)), wideAtLast: accuracy(wide), narrow: accuracy(narrow),
     wideShare: wide.length / rows.length, noLastTrade: rows.filter((o) => o.last == null).length, medianLastAgeHours: med(rows.filter((o) => o.last != null).map((o) => o.lastAge)),
+    wideByLastTrade: [0, .02, .05, .10, .20, .35, .51].slice(0, -1).map((from, i, b) => { const to = [...b, .51][i + 1], s = rows.filter((o) => o.wide).map((o) => (o.p <= 0.5 ? o : { ...o, mid: 1 - o.mid, p: 1 - o.p, y: 1 - o.y })).filter((o) => o.p >= from && o.p < to); return { from, to, n: s.length, groups: new Set(s.map((o) => o.group)).size, midpoint: avg(s, (o) => o.mid), lastTrade: avg(s, (o) => o.p), happened: avg(s, (o) => o.y) }; }),
     unlikelySide: { n: long.length, midpoint: avg(long, (o) => o.mid), lastTrade: avg(long, (o) => o.p), happened: avg(long, (o) => o.y) },
   }];
 }));
+// Exploratory, added after the repaired result was seen: does the repair rule drive the answer?
+const reprice = (rows, cut) => rows.map((o) => { const wide = o.last > 0 && o.last < 1 && Math.abs(o.mid - o.last) > cut + 1e-9, p = wide ? o.last : o.mid; return { ...o, wide, p, e: estimate(p) }; });
+S.repairChecks = () => Object.fromEntries([['end', test], ['closed', testClose]].map(([a, rows]) => [a, {
+  cut2: accuracy(reprice(rows, 0.02)), cut10: accuracy(reprice(rows, 0.10)), lastEverywhere: accuracy(reprice(rows, 0)), dropWide: accuracy(rows.filter((o) => !o.wide)),
+}]));
 const robust = (rows) => ({
   coarseGroups: accuracy(rows, { group: 'broad', weightBy: 'group' }),
   perMarket: accuracy(rows, { perMarket: true }),
@@ -159,6 +165,9 @@ S.betting = () => bettingViews(withVoids('end'));
 S.bettingClose = () => bettingViews(withVoids('closed'));
 S.bettingTraded = () => bettingViews(traded(withVoids('end')));
 S.bettingTradedClose = () => bettingViews(traded(withVoids('closed')));
+// Exploratory, added after the result was seen: the bets of reading A that reading B leaves out
+S.bettingUntraded = () => bettingViews(withVoids('end').filter((o) => !o.traded));
+S.bettingUntradedClose = () => bettingViews(withVoids('closed').filter((o) => !o.traded));
 
 // ── Cost model and its checks ───────────────────────────────────────
 const newerTable = () => spreadTable(all.filter((o) => o.period === 'test'));

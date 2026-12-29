@@ -13,7 +13,7 @@ const text = (x, y, s, { size = 13, fill = C.soft, anchor = 'start', weight = 40
 const line = (x1, y1, x2, y2, stroke, w = 1, extra = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${w}" ${extra}/>`;
 const dot = (x, y, fill) => `<circle cx="${x}" cy="${y}" r="5" fill="${fill}" stroke="${C.surface}" stroke-width="2"/>`;
 const svg = (w, h, title, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(title)}" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"><rect width="${w}" height="${h}" fill="${C.surface}"/>${body}</svg>\n`;
-const pct = (v, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(100 * v).toFixed(d)}`;
+const pct = (v, d = 1) => { const s = Math.abs(100 * v).toFixed(d); return `${+s === 0 ? '' : v > 0 ? '+' : '−'}${s}`; };
 
 // ── 1. Favourites: what the app adds to the price, and what really happened ──
 {
