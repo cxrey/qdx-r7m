@@ -18,7 +18,12 @@ function describe(result) {
   return [
     added.length > 0
       ? `Added ${added.join(', ')}. Nothing that was here was replaced or removed.`
-      : 'Everything in this file was already here.',
+      : result.differing === 0 && result.settings !== 'kept' && result.skipped === 0
+        ? 'Everything in this file was already here.'
+        : 'Nothing was added.',
+    result.differing > 0 && (result.differing === 1
+      ? '1 result here differs from the one in the file and was kept.'
+      : `${result.differing.toLocaleString()} results here differ from those in the file and were kept.`),
     result.settings === 'kept' && 'Your settings here differ from those in the file and were kept.',
     result.skipped > 0 && `${count(result.skipped, 'item')} in the file could not be read and ${result.skipped === 1 ? 'was' : 'were'} skipped.`,
   ].filter(Boolean).join(' ');

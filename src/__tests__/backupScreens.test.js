@@ -59,6 +59,13 @@ describe('export and import on My Estimates', () => {
     expect(getEstimates('A').versions).toHaveLength(1);
   });
 
+  it('says so when a result here differs from the file, and does not claim that everything was here', async () => {
+    const bet = (outcome) => localStorage.setItem('pm_kelly_journal', JSON.stringify([{ id: 'a', marketId: '1', createdAt: '2026-12-01T00:00:00.000Z', side: 'YES', estProb: 0.6, marketPrice: 0.5, resolved: true, outcome }]));
+    bet('LOSS'); const file = exportData(); bet('WIN');
+    await start('My Estimates'); await pick(file);
+    expect(text()).toMatch(/1 result here differs from the one in the file and was kept/); expect(text()).not.toMatch(/Everything in this file was already here/);
+  });
+
   it('says why a file was refused', async () => {
     await start('My Estimates'); await pick('{"a":1}');
     expect(text()).toMatch(/not an export of this app/);

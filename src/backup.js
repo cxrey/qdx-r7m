@@ -3,8 +3,9 @@
  *
  * The file holds estimates with all their versions, the journal, positions entered by hand and
  * settings, plus whatever else the app ever saved except copies of Polymarket's data. Importing
- * adds what is missing here. It never deletes or replaces anything, so importing twice does nothing,
- * and either everything in the file is added or, when the browser is out of space, nothing.
+ * adds what is missing here. It never deletes or replaces anything, so importing twice adds nothing
+ * more. Where the file differs, what is here stays, and the app says so. Either everything in the
+ * file is added or, when the browser is out of space, nothing.
  */
 import { PREFIX as ESTIMATE_PREFIX, BACKUP_PREFIX as ESTIMATE_COPY } from './estimates';
 import { SETTINGS_KEY, JOURNAL_KEY, JOURNAL_BACKUP_PREFIX } from './KellyEngine';
@@ -111,7 +112,7 @@ const positionId = ({ market: _, ...position }) => content(position);
  * @returns {object} what the import adds
  */
 function plan(file, now, store) {
-  const result = { markets: 0, versions: 0, outcomes: 0, journal: 0, journalCompleted: 0, positions: 0, settings: 'same', wallet: null, other: 0, skipped: 0 };
+  const result = { markets: 0, versions: 0, outcomes: 0, journal: 0, journalCompleted: 0, positions: 0, settings: 'same', wallet: null, other: 0, differing: 0, skipped: 0 };
   const items = (list, isValid) => {
     const all = Array.isArray(list) ? list : [];
     const valid = all.filter(isValid);
@@ -140,6 +141,7 @@ function plan(file, now, store) {
       result.versions += from.versions.length;
       continue;
     }
+    if (here.outcome && from.outcome && here.outcome.result !== from.outcome.result) result.differing++;
     const { record, added } = mergeEstimate(here, from);
     if (content(record) === content(here)) continue;
     store.set(key, JSON.stringify(record));
@@ -163,6 +165,7 @@ function plan(file, now, store) {
   for (const from of items(file.journal, isBet)) {
     const at = bets.findIndex((e) => betId(e) === betId(from));
     if (at < 0) { bets.push(from); result.journal++; continue; }
+    if (bets[at].resolved && from.resolved && bets[at].outcome !== from.outcome) result.differing++;
     const merged = mergeBet(bets[at], from);
     if (content(merged) === content(bets[at])) continue;
     bets[at] = merged;
@@ -215,7 +218,7 @@ function plan(file, now, store) {
   return result;
 }
 
-/** @returns {{ ok: true, markets: number, versions: number, outcomes: number, journal: number, journalCompleted: number, positions: number, settings: 'added'|'kept'|'same', wallet: string|null, other: number, skipped: number } | { ok: false, error: string }} */
+/** @returns {{ ok: true, markets: number, versions: number, outcomes: number, journal: number, journalCompleted: number, positions: number, settings: 'added'|'kept'|'same', wallet: string|null, other: number, differing: number, skipped: number } | { ok: false, error: string }} */
 export function importData(text, now = Date.now()) {
   const file = parse(text);
   if (!isObject(file) || file.app !== APP || !Number.isInteger(file.format)) return { ok: false, error: 'This file is not an export of this app. Nothing was imported.' };

@@ -77,7 +77,7 @@ describe('import', () => {
     const file = exportData();
     const here = { 'pm_estimates:1': market('1', [version(5, 0.6)], outcome('NO')), pm_kelly_journal: [bet('a', 1, { resolved: true, outcome: 'WIN' })], pm_kelly_settings: { bankroll: 500 }, 'polymarket-portfolio-wallet': 'mine', pm_execution_style: 'taker' };
     load(here);
-    expect(importData(file)).toMatchObject({ ok: true, settings: 'kept', wallet: null });
+    expect(importData(file)).toMatchObject({ ok: true, settings: 'kept', wallet: null, differing: 1 });
     expect(read('pm_estimates:1')).toEqual(here['pm_estimates:1']); expect(read('pm_kelly_journal')).toEqual(here.pm_kelly_journal);
     expect(read('pm_kelly_settings')).toEqual({ bankroll: 500, extra: 1 });
     expect(localStorage.getItem('polymarket-portfolio-wallet')).toBe('mine'); expect(localStorage.getItem('pm_execution_style')).toBe('taker');
@@ -97,6 +97,12 @@ describe('import', () => {
     load({ pm_kelly_journal: [byHand] });
     expect(importData(file)).toMatchObject({ journal: 1, journalCompleted: 0, skipped: 0 });
     expect(read('pm_kelly_journal')).toEqual([byHand, { id: 'old', createdAt: '2026-01-01T00:00:00.000Z', note: 'x' }]);
+  });
+
+  it('counts results that differ from the file, for bets and for markets', () => {
+    load({ 'pm_estimates:1': market('1', [version(5, 0.6)], outcome('NO')), pm_kelly_journal: [bet('a', 1, { resolved: true, outcome: 'LOSS' }), bet('b', 1, { resolved: true, outcome: 'WIN' })] }); const file = exportData();
+    load({ 'pm_estimates:1': market('1', [version(5, 0.6)], outcome('YES')), pm_kelly_journal: [bet('a', 1, { resolved: true, outcome: 'WIN' }), bet('b', 1, { resolved: true, outcome: 'WIN' })] }); const before = all();
+    expect(importData(file)).toMatchObject({ ok: true, differing: 2 }); expect(all()).toEqual(before);
   });
 
   it('does not connect a wallet that is not an address', () => {

@@ -1160,7 +1160,7 @@ These were written before the code and seen to fail first.
 ## Tests changed when estimates were protected and measured
 
 Two additions: export, import, permanent storage and a reminder; and an interval on My Estimates that stays valid
-however often it is looked at. 1,012 tests before, 1,061 after.
+however often it is looked at. 1,012 tests before, 1,063 after.
 
 ### Removed
 
