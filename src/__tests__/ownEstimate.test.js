@@ -11,6 +11,8 @@ import { compareWithMarket } from '../estimateScoring';
 const ASK = 'Enter your own estimate to get a bet size.';
 const NOW = Date.parse('2026-06-01T12:00:00Z');
 const FEES = { feeRate: 0.07, exponent: 1, makerRebatePct: 0.2, enabled: true };
+/** The market below has ended by then: only then does it count. */
+const AFTER_THE_END = Date.parse('2026-06-11T00:00:00.000Z');
 const market = (over = {}) => ({
   id: '101', question: 'Will A win?', slug: 'a-vs-b', outcomes: ['Yes', 'No'], yesPrice: 0.4, noPrice: 0.6, spread: 0.02, bestBid: 0.39, bestAsk: 0.41, priceStale: false,
   endDateIso: '2026-06-10T00:00:00.000Z', daysLeft: 9, closed: false, feeParams: FEES, ...over,
@@ -111,7 +113,7 @@ describe('sides', () => {
     const score = () => {
       const [record] = listEstimates().records;
       const settled = { ...record, outcome: { result: 'YES', closedAt: '2026-06-10T00:00:00.000Z', recordedAt: '2026-06-10T00:00:00.000Z', eventId: '1', tags: [] } };
-      return compareWithMarket([settled]).summary;
+      return compareWithMarket([settled], AFTER_THE_END).summary;
     };
     open(); enter(75); await pass(2000);
     const [before, scoreBefore] = [localStorage.getItem('pm_estimates:101'), score()];
@@ -131,8 +133,8 @@ describe('sides', () => {
     expect(b).toMatchObject({ side: 'YES', yes: 0.75, yesPrice: 0.4, noPrice: 0.6 });
     const raw = { closed: true, outcomePrices: '["1","0"]', closedTime: '2026-06-10 00:00:00+00', events: [{ id: '1', slug: 'x' }], tags: [] };
     recordOutcome('101', raw); recordOutcome('102', raw);
-    const [x, y] = ['101', '102'].map((id) => compareWithMarket([getEstimates(id)]).summary);
-    expect(x).toEqual(y);
+    const [x, y] = ['101', '102'].map((id) => compareWithMarket([getEstimates(id)], AFTER_THE_END).summary);
+    expect(x).toEqual(y); expect(x.mine).toBeCloseTo(0.0625, 12);
   });
 
   it('a No estimate gives the bet the engine works out for No', () => {

@@ -12,10 +12,10 @@ import { outcomeNames, yesFirst } from './utils/outcomes';
 
 // ─── Settings & Storage ─────────────────────────────────────────────
 
-const SETTINGS_KEY = 'pm_kelly_settings';
-const JOURNAL_KEY = 'pm_kelly_journal';
+export const SETTINGS_KEY = 'pm_kelly_settings';
+export const JOURNAL_KEY = 'pm_kelly_journal';
 /** Copies of a stored journal that could not be read, made before saving over it. */
-const JOURNAL_BACKUP_PREFIX = 'pm_kelly_journal_unreadable:';
+export const JOURNAL_BACKUP_PREFIX = 'pm_kelly_journal_unreadable:';
 
 const JOURNAL_LIST_SIZE = 200;
 

@@ -6,6 +6,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { isLate, listEstimates, marketEstimate, onEstimatesChange, sideLabel } from '../estimates';
 import { compareWithMarket } from '../estimateScoring';
 import { formatPrice } from '../formatters';
+import BackupPanel from './BackupPanel';
 
 const CARD = 'rounded-lg border border-[#1f2937] bg-[#111827]';
 
@@ -14,6 +15,7 @@ const error = (x) => (x == null ? '—' : x.toFixed(4));
 /** With its sign, and a real minus: "−0.0250". */
 const signed = (x) => (x == null ? '—' : `${x < 0 ? '−' : '+'}${Math.abs(x).toFixed(4)}`);
 const when = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'unknown');
+const dateOf = (ms) => new Date(ms).toLocaleDateString([], { dateStyle: 'medium' });
 const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 
 const VERDICTS = {
@@ -21,8 +23,9 @@ const VERDICTS = {
   market: { text: 'The market was more accurate than your estimates', cls: 'text-amber-400' },
 };
 
-function verdictDetail({ markets, groups, verdict }) {
+function verdictDetail({ markets, groups, verdict }, notCounted) {
   if (verdict) return 'The 95% interval leaves out zero.';
+  if (markets === 0 && notCounted > 0) return `${plural(notCounted, 'settled market')} will count later: see below.`;
   if (markets === 0) return 'None of the markets you estimated has been scored yet.';
   if (groups < 2) return 'An interval needs at least two independent groups of markets.';
   return 'The 95% interval still includes zero, so the difference could be luck.';
@@ -59,6 +62,12 @@ function Versions({ record }) {
       </tbody>
     </table>
   );
+}
+
+/** Whether a settled market is in the figures yet. */
+function countedText({ counted, countsFrom }, now) {
+  if (counted) return 'counted';
+  return countsFrom > now ? `from ${dateOf(countsFrom)}` : 'when a related market settles';
 }
 
 /** Rows of saved markets, each opening to show every version. `cells(row)` gives the middle columns. */
@@ -128,14 +137,20 @@ const newestFirst = (rows, time) => [...rows].sort((a, b) => (time(b) > time(a) 
 const lastEntered = ({ record }) => record.versions.at(-1).at;
 const endOf = ({ record }) => record.versions.at(-1).endDate;
 
-/** `outcomes`: from useEstimateOutcomes — { checking, failed, check }. */
-export default function EstimatesPage({ outcomes }) {
+/** `outcomes`: from useEstimateOutcomes — { checking, failed, check }; `backup`: from useBackup. */
+export default function EstimatesPage({ outcomes, backup }) {
   const [saved, setSaved] = useState(listEstimates);
-  useEffect(() => onEstimatesChange(() => setSaved(listEstimates())), []);
+  const [now, setNow] = useState(Date.now); // markets start to count as time passes
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    const stop = onEstimatesChange(() => { setSaved(listEstimates()); setNow(Date.now()); });
+    return () => { clearInterval(timer); stop(); };
+  }, []);
   const { check, checking, failed } = outcomes;
   useEffect(() => { check(); }, [check]);
 
-  const { scored, waiting, leftOut, summary } = useMemo(() => compareWithMarket(saved.records), [saved]);
+  const { scored, waiting, leftOut, summary } = useMemo(() => compareWithMarket(saved.records, now), [saved, now]);
+  const notCounted = scored.filter((s) => !s.counted).length;
   const verdict = VERDICTS[summary.verdict] ?? { text: 'Not enough data', cls: 'text-gray-100' };
   const scoredRows = useMemo(() => newestFirst(scored, (s) => s.record.outcome.closedAt ?? s.record.outcome.recordedAt), [scored]);
   const waitingRows = useMemo(() => newestFirst(waiting.map((record) => ({ record })), lastEntered), [waiting]);
@@ -169,7 +184,7 @@ export default function EstimatesPage({ outcomes }) {
 
       <div className={`${CARD} p-4`}>
         <div className={`text-xl font-bold ${verdict.cls}`}>{verdict.text}</div>
-        <div className="text-xs text-gray-400 mt-1">{verdictDetail(summary)}</div>
+        <div className="text-xs text-gray-400 mt-1">{verdictDetail(summary, notCounted)}</div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -181,15 +196,17 @@ export default function EstimatesPage({ outcomes }) {
           value={summary.low == null ? '—' : `${signed(summary.low)} to ${signed(summary.high)}`}
           detail="For the difference. Related markets are grouped."
         />
-        <Tile label="Independent groups" value={summary.groups.toLocaleString()} detail={`From ${plural(summary.markets, 'market')}.`} />
+        <Tile label="Independent groups" value={summary.groups.toLocaleString()} detail={`From ${plural(summary.markets, 'market')}.${notCounted
+          ? ` ${plural(notCounted, 'more settled market')} ${notCounted === 1 ? 'does' : 'do'} not count yet.` : ''}`} />
       </div>
 
       <p className="text-[11px] text-gray-500 max-w-4xl">
         Markets on the same match, event or story (such as one week of Bitcoin prices) rise and fall together, so they
-        form one group, and each group counts once in every figure above. The interval is never narrower than chance alone
-        would make it. Decide in advance how many groups you will wait for: in simulations, checking after every new group
-        and stopping at the first verdict gave one by luck alone about 1 time in 5 by 100 groups. Estimates are kept in
-        this browser only.
+        form one group, and each group counts once in every figure above. Look as often as you like: the chance that the
+        interval is ever wrong is at most 5%, over all looks together. For that, a market counts from its scheduled end on, even
+        if it settled earlier (“will it happen by December?” settles early only if it happens), and a group counts once all
+        of it is due. Telling a true 5-point advantage near 50¢ from luck typically takes about 2,800 groups, and a 10-point one about
+        700.
       </p>
 
       {saved.records.length === 0 && (
@@ -201,11 +218,11 @@ export default function EstimatesPage({ outcomes }) {
       {scored.length > 0 && (
         <Section title={`Scored (${scored.length})`} note="All probabilities are for Yes, whichever side was selected.">
           <MarketTable
-            headers={['Estimate entered', 'You', 'Market', 'Outcome', 'Your error', 'Market\'s error', 'Difference']}
+            headers={['Estimate entered', 'You', 'Market', 'Outcome', 'Your error', 'Market\'s error', 'Difference', 'In the figures above']}
             rows={scoredRows}
             cells={(s) => [
               when(s.version.at), pct(s.version.yes), pct(s.marketYes), sideLabel(s.record, s.record.outcome.result),
-              error(s.mine), error(s.market), signed(s.difference),
+              error(s.mine), error(s.market), signed(s.difference), countedText(s, now),
             ]}
           />
         </Section>
@@ -229,6 +246,8 @@ export default function EstimatesPage({ outcomes }) {
           <MarketTable headers={['Why']} rows={leftOut} cells={({ reason }) => [reason]} />
         </Section>
       )}
+
+      <BackupPanel backup={backup} />
     </main>
   );
 }

@@ -8,10 +8,10 @@ import { dataApiGet, toV1Row } from './dataApi';
 import { outcomeNames, yesFirst } from './utils/outcomes';
 
 // ── localStorage keys (grouped at top for visibility) ──
-const MANUAL_KEY = 'polymarket-portfolio-manual';
+export const MANUAL_KEY = 'polymarket-portfolio-manual';
 /** Copies of stored positions that could not be read, made before saving over them. */
-const MANUAL_BACKUP_PREFIX = 'polymarket-portfolio-manual-unreadable:';
-const WALLET_KEY = 'polymarket-portfolio-wallet';
+export const MANUAL_BACKUP_PREFIX = 'polymarket-portfolio-manual-unreadable:';
+export const WALLET_KEY = 'polymarket-portfolio-wallet';
 const PORTFOLIO_CACHE_KEY = 'polymarket-portfolio-cache';
 
 // ── Position Fetching ──

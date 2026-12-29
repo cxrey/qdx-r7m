@@ -81,7 +81,7 @@ default sort is 24-hour volume. **A new number on screen needs a reason under th
 - `processMarket`: prices, outcomes, categories from Polymarket's tags, trading IDs, spread from the best bid and offer
 - The fee from the market's own schedule, unknown when Polymarket does not state it
 
-### Your Estimates (`estimates.test.js`, `estimateScoring.test.js`, `ownEstimate.test.js`, `estimatesPage.test.js`, `correctionTable.test.js`)
+### Your Estimates (`estimates.test.js`, `estimateScoring.test.js`, `confidenceSequence.test.js`, `ownEstimate.test.js`, `estimatesPage.test.js`, `correctionTable.test.js`)
 
 Tests the estimates you enter: how they are saved, how they are scored, and that nothing else sets them.
 
@@ -89,11 +89,22 @@ Tests the estimates you enter: how they are saved, how they are scored, and that
 - Every version of an estimate is kept, as the probability of Yes, with the market price of its moment
 - Only the last version before the scheduled end is scored; 50/50 outcomes and late estimates are left out
 - Existing and unreadable saved data is never overwritten
-- Squared errors, grouping of related markets, and how often the 95% interval misses the truth in simulated markets
+- Squared errors, grouping of related markets, and how often the interval ever shows a false verdict in simulated markets when looked at after every group
 - The sizer: no bet without an estimate, changing side converts it, fees shown and counted
 - The price correction in `FLBEngine.js` is not imported by the app and changes nothing in it
 
 **Mock pattern:** Real `localStorage` (jsdom) and real components; only the network calls in `../api` are mocked.
+
+### Export and Import (`backup.test.js`, `backupScreens.test.js`)
+
+Tests that everything you saved can be taken out of one browser and added to another.
+
+**What's covered:**
+- The file holds every estimate version, the journal, positions, settings and anything older versions of the app left behind
+- An import never replaces, removes or doubles anything, and stores all of it or nothing
+- The reminder after 7 days, and the request to the browser to keep the storage permanently
+
+**Mock pattern:** Real `localStorage` (jsdom); `navigator.storage` and the download link are replaced.
 
 ### UI Logic (`filterAndSort.test.js`, `dualRangeSlider.test.js`)
 

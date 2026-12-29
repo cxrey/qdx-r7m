@@ -1,0 +1,83 @@
+{
+  "false: near 50c, 5 points apart, truth midway": {
+    "histories": 10000,
+    "by100": 0.0021,
+    "by200": 0.0037,
+    "by1000": 0.012
+  },
+  "false: near 50c, 10 points apart, truth midway": {
+    "histories": 10000,
+    "by100": 0.0048,
+    "by200": 0.0102,
+    "by1000": 0.026
+  },
+  "false: near 50c, 10 points apart, market right": {
+    "histories": 10000,
+    "by100": 0,
+    "by200": 0,
+    "by1000": 0
+  },
+  "false: longshots at 2-10c, truth midway": {
+    "histories": 10000,
+    "by100": 0,
+    "by200": 0.0004,
+    "by1000": 0.0019
+  },
+  "false: favourites at 85-97c, truth midway": {
+    "histories": 10000,
+    "by100": 0.0006,
+    "by200": 0.0013,
+    "by1000": 0.0045
+  },
+  "false: any price, up to 30 points apart, truth midway": {
+    "histories": 10000,
+    "by100": 0.0038,
+    "by200": 0.0086,
+    "by1000": 0.0259
+  },
+  "false: any price, up to 30 points apart, market right": {
+    "histories": 10000,
+    "by100": 0,
+    "by200": 0,
+    "by1000": 0
+  },
+  "false: bolder after every win, truth midway": {
+    "histories": 10000,
+    "by100": 0.0125,
+    "by200": 0.0187,
+    "by1000": 0.0296
+  },
+  "false: groups of 1 to 5 markets with one outcome, truth midway": {
+    "histories": 10000,
+    "by100": 0.0001,
+    "by200": 0.002,
+    "by1000": 0.0148
+  },
+  "old interval: near 50c, 10 points apart, truth midway": {
+    "histories": 10000,
+    "by100": 0.2411,
+    "by200": 0.303,
+    "by1000": 0.4323
+  },
+  "needed: 5 points": {
+    "histories": 2000,
+    "half": 2811,
+    "eightyPercent": 4983,
+    "ninetyFivePercent": 7878,
+    "by1000": 0.116,
+    "wrongVerdicts": 0
+  },
+  "needed: 10 points": {
+    "histories": 2000,
+    "half": 713,
+    "eightyPercent": 1184,
+    "ninetyFivePercent": 1862,
+    "by1000": 0.7055,
+    "wrongVerdicts": 1
+  },
+  "timeline: settles early only on Yes": {
+    "histories": 400,
+    "falseVerdictEver": 0.0125,
+    "ifCountedAsSoonAsSettled": 1
+  }
+}

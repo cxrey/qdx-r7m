@@ -9,9 +9,9 @@
 
 import { outcomeNames, yesFirst } from './utils/outcomes';
 
-const PREFIX = 'pm_estimates:';
+export const PREFIX = 'pm_estimates:';
 /** Copies of stored text that could not be read, made before saving over it. */
-const BACKUP_PREFIX = 'pm_estimates_unreadable:';
+export const BACKUP_PREFIX = 'pm_estimates_unreadable:';
 const LOOKUP_SIZE = 100; // markets per request
 
 const listeners = new Set();
