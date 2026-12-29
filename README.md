@@ -349,7 +349,7 @@ The last line should now end with `qdx-r7m>`.
 npm ci
 ```
 
-This can take a few minutes. You should see a line like `added 280 packages`.
+This can take a few minutes. You should see a line like `added 281 packages`.
 
 You will also see warnings about "deprecated" packages, "vulnerabilities" and "install-scripts". You can go on. Do not run the commands that these warnings suggest, such as `npm audit fix`. They change the app's files, and later updates can fail.
 
@@ -662,7 +662,7 @@ Do not use the app at 5174. What you save there does not appear at 5173.
 
 **Cause:** Almost always, you are at another address, in another browser, or in a private window. The data is still in the old place.
 
-**Fix:** Look at the address in your browser. If it is not `localhost:5173`, stop the app and follow [Port 5173 is in use](#port-5173-is-in-use). If it is, try the other browsers on your computer.
+**Fix:** Look at the address in your browser. If it is not `localhost:5173`, stop the app, start it again, and open <http://localhost:5173>. If the app then starts at 5174, follow [Port 5173 is in use](#port-5173-is-in-use). If the address was right, try the other browsers on your computer.
 
 If you saved data at `localhost:5174`, you can move it to 5173:
 
