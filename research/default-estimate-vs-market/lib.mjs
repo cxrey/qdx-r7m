@@ -7,8 +7,8 @@ import path from 'node:path';
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** Raw downloads (large, git-ignored). Override with RAW_DIR. */
 export const RAW = process.env.RAW_DIR ?? path.join(HERE, 'raw');
-/** Compact derived data (committed). */
-export const DATA = path.join(HERE, 'data');
+/** Compact derived data (committed). Override with DATA_DIR. */
+export const DATA = process.env.DATA_DIR ?? path.join(HERE, 'data');
 mkdirSync(RAW, { recursive: true });
 mkdirSync(DATA, { recursive: true });
 
@@ -17,6 +17,8 @@ export const DATA_API = 'https://data-api.polymarket.com/v2';
 export const CLOB = 'https://clob.polymarket.com';
 export const DAY = 86_400;
 
+/** How often an API asked to slow down (429) or failed, for the logs. */
+export const trouble = {};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** GET JSON, retrying 429, 5xx and network errors with backoff. A 4xx throws. */
@@ -26,6 +28,7 @@ export async function getJson(url, { tries = 7 } = {}) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
       if (res.ok) return await res.json();
+      trouble[res.status] = (trouble[res.status] ?? 0) + 1;
       last = new Error(`HTTP ${res.status} ${url} ${(await res.text()).slice(0, 200)}`);
       if (res.status < 500 && res.status !== 429 && res.status !== 408) { last.fatal = true; throw last; }
       const after = Number(res.headers.get('retry-after'));

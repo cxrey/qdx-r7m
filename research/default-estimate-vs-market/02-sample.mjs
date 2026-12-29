@@ -6,13 +6,9 @@ import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { RAW, DAY, readJsonl } from './lib.mjs';
+import { SPLIT, TRAIN_FROM, LAST, HORIZONS, RATES } from './constants.mjs';
 import { sampleUnit, groupOf, broadGroupOf, categoryOf } from './grouping.mjs';
 
-export const SPLIT = Date.parse('2026-04-01T00:00:00Z') / 1000;
-export const TRAIN_FROM = Date.parse('2024-01-01T00:00:00Z') / 1000;
-export const LAST = Date.parse('2026-12-22T00:00:00Z') / 1000;
-export const HORIZONS = [1, 7, 30];
-export const RATES = { train: { 1: 0.05, 7: 0.15, 30: 0.6 }, test: { 1: 0.15, 7: 0.3, 30: 1 } };
 const MIN_VOLUME = 15_000;
 
 const u = (s) => createHash('sha256').update(`flb-test-1:${s}`).digest().readUInt32BE(0) / 2 ** 32;
