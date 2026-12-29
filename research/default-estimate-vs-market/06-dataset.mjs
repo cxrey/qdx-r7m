@@ -5,6 +5,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { RAW, DATA, readJsonl } from './lib.mjs';
 import { SPLIT, TRAIN_FROM } from './constants.mjs';
+import { marketPrice } from './analysis.mjs';
 
 const MIN_VOLUME = 15_000;
 const markets = new Map((await readJsonl(path.join(RAW, 'sample.jsonl'))).map((m) => [m.id, m]));
@@ -42,7 +43,8 @@ for (const r of prices.values()) {
   }
 }
 // Every favourite at 80% or more that lost, with its question, so surprises can be read
-const upsets = rows.filter((r) => r[7] !== 0.5 && (r[6] >= 0.8 ? r[7] === 0 : r[6] <= 0.2 && r[7] === 1))
+const upsets = rows.map((r) => Object.assign([...r], { 6: marketPrice(r[6], r[11]).price })) // Deviation 3
+  .filter((r) => r[7] !== 0.5 && (r[6] >= 0.8 ? r[7] === 0 : r[6] <= 0.2 && r[7] === 1))
   .map((r) => { const m = markets.get(r[0]); return { id: r[0], period: r[1], anchor: r[2], h: r[3], price: r[6], outcome: r[7], favouriteAt: +Math.max(r[6], 1 - r[6]).toFixed(4), volume: Math.round(m.vol), question: m.q, event: m.evTitle, slug: m.evSlug }; });
 writeFileSync(path.join(DATA, 'surprises.json.gz'), gzipSync(JSON.stringify(upsets), { level: 9 }));
 const head = 'id,period,anchor,h,t0,lead_days,price,outcome,volume_by_t0,half_spread,spread_pairs,last_trade,last_trade_age_h,group,broad_group,category,fees_enabled,fee_rate,fee_exponent,fee_type,closed_days_early';
