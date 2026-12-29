@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# Mac runners are scarce: a new push stops the checks of the version before it,
+# which would otherwise wait for the same machines.
+concurrency:
+  group: install-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   mac:
     name: Mac (Apple Silicon), Node.js ${{ matrix.node }}
