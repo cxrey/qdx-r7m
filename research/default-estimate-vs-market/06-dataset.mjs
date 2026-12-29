@@ -34,6 +34,7 @@ for (const r of prices.values()) {
     if (a.end === 'low volume' || (a.volTo != null && a.volTo < MIN_VOLUME)) { drop(o, 'under 15,000 shares by then'); continue; }
     if (!(o.p > 0 && o.p < 1)) { drop(o, 'price exactly 0 or 1'); continue; }
     if (y == null) { drop(o, 'not settled to 0, 1 or 50/50'); continue; }
+    if (a.end === 'known' && !('last' in a)) throw new Error(`market ${m.id} has no last trade recorded: finish step 4 first`);
     const k = `${period}|${o.anchor}|${o.h}`; kept[k] = (kept[k] ?? 0) + 1;
     const f = m.feeSchedule;
     rows.push([m.id, period, o.anchor, o.h, o.t0, +((m[o.anchor] - o.t0) / 86400).toFixed(2), o.p, y, a.volTo == null ? '' : Math.round(a.volTo),

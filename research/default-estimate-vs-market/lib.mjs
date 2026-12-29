@@ -21,10 +21,16 @@ export const DAY = 86_400;
 export const trouble = {};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** GET JSON, retrying 429, 5xx and network errors with backoff. A 4xx throws. */
+// At most RATE requests a second (default 20): faster runs were refused for an hour
+const GAP = 1000 / Number(process.env.RATE ?? 20);
+let slot = 0;
+const turn = () => { slot = Math.max(slot + GAP, Date.now()); return sleep(slot - Date.now()); };
+
+/** GET JSON, retrying 429, 5xx and network errors with backoff. A 4xx throws, and so does a 429 that asks for over a minute: stop, and run again later. */
 export async function getJson(url, { tries = 7 } = {}) {
   let last;
   for (let i = 0; i < tries; i++) {
+    await turn();
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
       if (res.ok) return await res.json();
@@ -32,7 +38,8 @@ export async function getJson(url, { tries = 7 } = {}) {
       last = new Error(`HTTP ${res.status} ${url} ${(await res.text()).slice(0, 200)}`);
       if (res.status < 500 && res.status !== 429 && res.status !== 408) { last.fatal = true; throw last; }
       const after = Number(res.headers.get('retry-after'));
-      if (after > 0) { await sleep(Math.min(after, 60) * 1000); continue; }
+      if (after > 60 || /refused for up to/.test(last.message)) { last.fatal = true; throw last; }
+      if (after > 0) { await sleep(after * 1000); continue; }
     } catch (e) {
       if (e.fatal) throw e;
       last = e;
