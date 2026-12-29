@@ -4,6 +4,9 @@
 import { gunzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { fork } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { DATA } from './lib.mjs';
 import { defaultBet, resolveFeeParams } from './app.mjs';
 import { getFeeParams } from '../../src/feeCalculator.js';
@@ -53,17 +56,16 @@ for (const o of all) o.e = defaultBet({ yesPrice: o.p, spread: 0, feeParams: nul
 const pick = (period, anchor, f = () => true) => all.filter((o) => o.period === period && o.anchor === anchor && o.y !== 0.5 && f(o));
 const test = pick('test', 'end'), testClose = pick('test', 'closed'), train = pick('train', 'end');
 
-const R = { generatedFrom: 'data/observations.csv.gz', observations: all.length };
+// Each section below is independent; they are shared out among processes at the end.
+const S = {};
 
 // ── Accuracy ────────────────────────────────────────────────────────
 const views = (rows) => ({
   pooled: accuracy(rows),
   h1: accuracy(rows.filter((o) => o.h === 1)), h7: accuracy(rows.filter((o) => o.h === 7)), h30: accuracy(rows.filter((o) => o.h === 30)),
 });
-R.primary = views(test);
-R.actualClose = views(testClose);
-R.verdict = verdict(R.primary.pooled, R.actualClose.pooled);
-R.verdictByHorizon = Object.fromEntries(['h1', 'h7', 'h30'].map((h) => [h, verdict(R.primary[h], R.actualClose[h])]));
+S.primary = () => views(test);
+S.actualClose = () => views(testClose);
 const robust = (rows) => ({
   coarseGroups: accuracy(rows, { group: 'broad', weightBy: 'group' }),
   perMarket: accuracy(rows, { perMarket: true }),
@@ -72,14 +74,16 @@ const robust = (rows) => ({
   prices1to99: accuracy(rows.filter((o) => o.p >= 0.01 && o.p <= 0.99)),
   knownVolumeOnly: accuracy(rows.filter((o) => o.vol != null)),
 });
-R.robustness = robust(test);
-R.robustnessClose = robust(testClose);
-R.byCategory = Object.fromEntries([...new Set(test.map((o) => o.cat))].sort().map((c) => [c, accuracy(test.filter((o) => o.cat === c))]));
-R.older = { ...views(train), close: accuracy(pick('train', 'closed')) };
+S.robustness = () => robust(test);
+S.robustnessClose = () => robust(testClose);
+S.byCategory = () => Object.fromEntries([...new Set(test.map((o) => o.cat))].sort().map((c) => [c, accuracy(test.filter((o) => o.cat === c))]));
+S.older = () => ({ ...views(train), close: accuracy(pick('train', 'closed')) });
 
 // A curve re-scaled on older markets (§8.2)
-const kOld = R.older.pooled.k.est;
-R.rescaled = { k: kOld, test: accuracy(test.map((o) => ({ ...o, e: o.p + kOld * (o.e - o.p) }))) };
+S.rescaled = () => {
+  const k = accuracy(train).k.est;
+  return { k, test: accuracy(test.map((o) => ({ ...o, e: o.p + k * (o.e - o.p) }))) };
+};
 
 // ── Price ranges ────────────────────────────────────────────────────
 const ranges = (rows) => ({
@@ -87,8 +91,8 @@ const ranges = (rows) => ({
   favourite: byPrice(rows.map(favouriteSide), FAV_BINS),
   favouriteByHorizon: Object.fromEntries([1, 7, 30].map((h) => [`h${h}`, byPrice(rows.filter((o) => o.h === h).map(favouriteSide), FAV_BINS)])),
 });
-R.ranges = ranges(test);
-R.rangesClose = ranges(testClose);
+S.ranges = () => ranges(test);
+S.rangesClose = () => ranges(testClose);
 
 // ── Surprises ───────────────────────────────────────────────────────
 const upsets = (rows) => [0.8, 0.9, 0.95].map((c) => {
@@ -97,7 +101,7 @@ const upsets = (rows) => [0.8, 0.9, 0.95].map((c) => {
   const w = weigh(f), W = w.reduce((a, b) => a + b, 0);
   return { favouriteAtLeast: c, observations: f.length, lost: lost.length, lostGroups: new Set(lost.map((o) => o.group)).size, lostShare: f.reduce((s, o, i) => s + (o.y === 0 ? w[i] : 0), 0) / W, priceImplied: f.reduce((s, o, i) => s + w[i] * (1 - o.p), 0) / W, appImplied: f.reduce((s, o, i) => s + w[i] * (1 - o.e), 0) / W };
 });
-R.surprises = { scheduledEnd: upsets(test), actualClose: upsets(testClose) };
+S.surprises = () => ({ scheduledEnd: upsets(test), actualClose: upsets(testClose) });
 
 // ── Betting (§9) ────────────────────────────────────────────────────
 const SLUG = { Sports: 'sports', Crypto: 'crypto', 'Finance & economy': 'business', Politics: 'us-politics', Geopolitics: 'world-politics', Weather: 'weather', 'Tweets & mentions': 'mentions', 'Culture & tech': 'culture', Other: 'other' };
@@ -125,25 +129,43 @@ const bettingViews = (rows) => Object.fromEntries(Object.entries(SCENARIOS).map(
   return [name, { observations: rows.length, pooled: betting(bets), ...Object.fromEntries([1, 7, 30].map((h) => [`h${h}`, betting(bets.filter((b) => b.h === h))])), voids: bets.filter((b) => b.win === 0.5).length, meanStake: bets.length ? mean(bets.map((b) => b.stake)) : null, meanPrice: bets.length ? mean(bets.map((b) => b.price)) : null }];
 }));
 const withVoids = (anchor) => all.filter((o) => o.period === 'test' && o.anchor === anchor);
-R.betting = bettingViews(withVoids('end'));
-R.bettingClose = bettingViews(withVoids('closed'));
+S.betting = () => bettingViews(withVoids('end'));
+S.bettingClose = () => bettingViews(withVoids('closed'));
 
 // ── Cost model and its checks ───────────────────────────────────────
-const newer = spreadTable(all.filter((o) => o.period === 'test'));
+const newerTable = () => spreadTable(all.filter((o) => o.period === 'test'));
 const live = JSON.parse(readFileSync(path.join(DATA, 'live-books.json'), 'utf8'));
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
-R.costModel = TAIL.map((t, i) => VOL.map((v, j) => {
+S.costModel = () => { const newer = newerTable(); return TAIL.map((t, i) => VOL.map((v, j) => {
   const c = live.rows.filter((r) => tailOf(r.mid) === i && volOf(r.vol) === j);
   const s = c.filter((r) => r.s50 != null).map((r) => r.s50);
   return { pointsFrom0or100: `${i ? TAIL[i - 1] * 100 : 0}-${Math.min(50, t * 100)}`, volume: ['15-50K', '50-250K', 'over 250K'][j], fitted: table[i][j], newerPeriod: newer[i][j], live50: { n: c.length, median: med(s), mean: s.length ? mean(s) : null, bookTooThin: c.length - s.length } };
-}));
-R.live = { takenAt: live.takenAt, openMarkets: live.openMarkets, sampled: live.sampled, noTwoSidedBook: live.noTwoSidedBook };
+})); };
+S.live = () => ({ takenAt: live.takenAt, openMarkets: live.openMarkets, sampled: live.sampled, noTwoSidedBook: live.noTwoSidedBook });
 
 // ── Sample description ──────────────────────────────────────────────
 const desc = (rows) => ({ observations: rows.length, markets: new Set(rows.map((o) => o.id)).size, groups: new Set(rows.map((o) => o.group)).size, voids: rows.filter((o) => o.y === 0.5).length, assumedVolume: rows.filter((o) => o.vol == null).length, medianLead: med(rows.map((o) => o.lead)), byCategory: rows.reduce((c, o) => { c[o.cat] = (c[o.cat] ?? 0) + 1; return c; }, {}) });
-R.sample = {};
-for (const period of ['train', 'test']) for (const anchor of ['end', 'closed']) for (const h of [1, 7, 30]) R.sample[`${period}|${anchor}|${h}`] = desc(all.filter((o) => o.period === period && o.anchor === anchor && o.h === h));
-R.sampleTotals = { train: desc(all.filter((o) => o.period === 'train')), test: desc(all.filter((o) => o.period === 'test')), testPrimary: desc(all.filter((o) => o.period === 'test' && o.anchor === 'end')), testClose: desc(all.filter((o) => o.period === 'test' && o.anchor === 'closed')) };
+S.sample = () => { const out = {}; for (const period of ['train', 'test']) for (const anchor of ['end', 'closed']) for (const h of [1, 7, 30]) out[`${period}|${anchor}|${h}`] = desc(all.filter((o) => o.period === period && o.anchor === anchor && o.h === h)); return out; };
+S.sampleTotals = () => ({ train: desc(all.filter((o) => o.period === 'train')), test: desc(all.filter((o) => o.period === 'test')), testPrimary: desc(all.filter((o) => o.period === 'test' && o.anchor === 'end')), testClose: desc(all.filter((o) => o.period === 'test' && o.anchor === 'closed')) });
 
-writeFileSync(path.join(DATA, 'results.json'), JSON.stringify(R, (_, v) => (typeof v === 'number' ? +v.toPrecision(7) : v), 1));
-console.log('VERDICT:', R.verdict);
+// ── Run: this process hands out sections, its children compute them ──
+if (process.send) {
+  process.on('message', (name) => process.send({ name, value: S[name]() }));
+  process.send({ ready: true });
+} else {
+  const queue = Object.keys(S), done = {}; // longest sections come first in S, near enough
+  await Promise.all(Array.from({ length: Math.min(os.cpus().length, queue.length) }, () => new Promise((ok, fail) => {
+    const c = fork(fileURLToPath(import.meta.url), { serialization: 'advanced' });
+    c.on('message', (m) => { if (m.name) done[m.name] = m.value; if (queue.length) c.send(queue.shift()); else { c.disconnect(); ok(); } });
+    c.on('error', fail).on('exit', (code) => (code ? fail(new Error(`a section failed (exit ${code})`)) : ok()));
+  })));
+  const R = { generatedFrom: 'data/observations.csv.gz', observations: all.length };
+  for (const name of Object.keys(S)) {
+    if (!(name in done)) throw new Error(`section ${name} is missing`);
+    R[name] = done[name];
+  }
+  R.verdict = verdict(R.primary.pooled, R.actualClose.pooled);
+  R.verdictByHorizon = Object.fromEntries(['h1', 'h7', 'h30'].map((h) => [h, verdict(R.primary[h], R.actualClose[h])]));
+  writeFileSync(path.join(DATA, 'results.json'), JSON.stringify(R, (_, v) => (typeof v === 'number' ? +v.toPrecision(7) : v), 1));
+  console.log('VERDICT:', R.verdict);
+}
