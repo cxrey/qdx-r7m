@@ -272,7 +272,7 @@ echo %PROCESSOR_ARCHITECTURE%
 **Git** is a program that downloads the app and later fetches its updates.
 
 1. Open the official download page: [git-scm.com/install/windows](https://git-scm.com/install/windows).
-2. Click the link at the top of the page to download the latest version. On an ARM64 PC, choose **ARM64** under "Standalone Installer".
+2. On an x64 PC, click **Click here to download**. On an ARM64 PC, click **Git for Windows/ARM64 Setup** instead.
 3. Open the downloaded file from your **Downloads** folder. If Windows asks whether the app may make changes, click **Yes**.
 4. The installer asks many questions. Keep every setting as it is. Click **Next** until you can click **Install**, and then **Finish**.
 5. Close Command Prompt and open it again. A window that was already open does not find the new program.
@@ -410,7 +410,7 @@ This walkthrough takes you from the opened app to a bet size. Nothing here place
 8. **Choose a side.** Click **Buy Yes** or **Buy No**. With **Buy No**, the slider shows the chance of No.
 9. **Read the result.** If your estimate is higher than what a share costs, scroll down in the sizer to **Suggested Position Size**. If it is not, the sizer says "No Suggested Bet". You can try the other side.
 
-[![The bet sizer with a made-up estimate of 55% for Yes, while the market says 44.5%. A share costs 45.25 cents with the fee. The highlighted table row shows a bet size of $45.](docs/images/bet-sizer.png)](docs/images/bet-sizer.png)
+<a href="docs/images/bet-sizer.png"><img src="docs/images/bet-sizer.png" width="428" alt="The bet sizer with a made-up estimate of 55% for Yes, while the market says 44.5%. A share costs 45.25 cents with the fee. The highlighted table row shows a bet size of $45."></a>
 
 *An example with a made-up estimate. The market's price is 44.5%, and a share costs 45.25¢ with the fee. The estimate is 55% and the bankroll is $1,000. The app suggests $45. It assumes that 55% is right. If the true chance is lower than the cost, a bet like this loses money on average.*
 
@@ -819,16 +819,15 @@ vite.config.js     the build settings and the proxies to Polymarket
 
 ### How prices and data move through the app
 
-```mermaid
-flowchart LR
-  subgraph Browser
-    UI[React page]
-    LS[(localStorage)]
-  end
-  UI <--> LS
-  UI -- "/gamma-api, /clob-api, /data-api" --> V[Vite server on localhost]
-  V -- HTTPS --> P[Polymarket APIs]
-  P -- "live prices over WebSocket" --> UI
+```text
+Browser page  <-->  localStorage (saved data)
+     |  ^
+     |  +--- live prices (WebSocket) --- Polymarket
+     v
+Vite server on localhost
+     |  /gamma-api, /clob-api, /data-api
+     v
+Polymarket APIs
 ```
 
 1. **Markets.** At the start, `src/api.js` reads all open events with at least $15,000 of volume from the Gamma API, in several volume bands at once. Web workers turn them into rows (`src/processMarket.js`).
