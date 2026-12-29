@@ -59,11 +59,11 @@ jobs:
           dir "C:\Program Files\nodejs"
           echo C:\Program Files\nodejs>> %GITHUB_PATH%
       - run: where node & node -v & node -p process.arch & git --version & ver
-      - run: cd "%USERPROFILE%" && git clone https://github.com/cxrey/qdx-r7m.git
-      - run: cd "%USERPROFILE%\qdx-r7m" && npm ci
+      - run: cd /d "%USERPROFILE%" && git clone https://github.com/cxrey/qdx-r7m.git
+      - run: cd /d "%USERPROFILE%\qdx-r7m" && npm ci
       - name: servers
         run: |
-          cd "%USERPROFILE%\qdx-r7m"
+          cd /d "%USERPROFILE%\qdx-r7m"
           start "a" /min cmd /c "npm run dev > %TEMP%\a.log 2>&1"
           ping -n 10 127.0.0.1 > nul
           type %TEMP%\a.log
@@ -73,12 +73,12 @@ jobs:
           start "b" /min cmd /c "npm run dev > %TEMP%\b.log 2>&1"
           ping -n 6 127.0.0.1 > nul
           type %TEMP%\b.log
-          mkdir %TEMP%\pw & cd %TEMP%\pw & call npm i playwright-core@1 > nul 2>&1
+          mkdir %TEMP%\pw & cd /d %TEMP%\pw & call npm i playwright-core@1 > nul 2>&1
           > t.cjs echo const { chromium } = require('playwright-core'); (async () =^> { const b = await chromium.launch({ channel: 'msedge' }); const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); await p.goto('http://localhost:5173/'); await p.waitForSelector('text=Last refresh', { timeout: 90000 }); await p.waitForTimeout(8000); console.log((await p.locator('header').innerText()).replace(/\s+/g, ' ')); console.log('rows', await p.locator('.market-row').count()); await b.close(); })().catch(e =^> console.log('BROWSER', e.message));
           node t.cjs
       - name: npm ci while the app runs
         continue-on-error: true
-        run: cd "%USERPROFILE%\qdx-r7m" && npm ci
+        run: cd /d "%USERPROFILE%\qdx-r7m" && npm ci
       - name: missing commands, one per line
         continue-on-error: true
         run: |
