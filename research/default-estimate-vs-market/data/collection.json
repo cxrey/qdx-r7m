@@ -1,0 +1,165 @@
+{
+ "builtAt": "2026-12-29T18:15:57.155Z",
+ "population": {
+  "train|closed|1": {
+   "markets": 135322,
+   "events": 81557,
+   "sampledMarkets": 6423,
+   "sampledEvents": 4141
+  },
+  "train|closed|7": {
+   "markets": 52056,
+   "events": 17364,
+   "sampledMarkets": 7722,
+   "sampledEvents": 2671
+  },
+  "train|end|1": {
+   "markets": 111682,
+   "events": 70862,
+   "sampledMarkets": 5376,
+   "sampledEvents": 3641
+  },
+  "train|end|7": {
+   "markets": 41765,
+   "events": 21722,
+   "sampledMarkets": 6248,
+   "sampledEvents": 3299
+  },
+  "train|closed|30": {
+   "markets": 12962,
+   "events": 4097,
+   "sampledMarkets": 7766,
+   "sampledEvents": 2488
+  },
+  "train|end|30": {
+   "markets": 11046,
+   "events": 3532,
+   "sampledMarkets": 6685,
+   "sampledEvents": 2156
+  },
+  "test|closed|1": {
+   "markets": 192563,
+   "events": 89756,
+   "sampledMarkets": 192563,
+   "sampledEvents": 89756
+  },
+  "test|closed|7": {
+   "markets": 80547,
+   "events": 20872,
+   "sampledMarkets": 80547,
+   "sampledEvents": 20872
+  },
+  "test|closed|30": {
+   "markets": 13557,
+   "events": 3856,
+   "sampledMarkets": 13557,
+   "sampledEvents": 3856
+  },
+  "test|end|1": {
+   "markets": 164721,
+   "events": 75391,
+   "sampledMarkets": 164721,
+   "sampledEvents": 75391
+  },
+  "test|end|7": {
+   "markets": 89587,
+   "events": 38641,
+   "sampledMarkets": 89587,
+   "sampledEvents": 38641
+  },
+  "test|end|30": {
+   "markets": 11623,
+   "events": 3313,
+   "sampledMarkets": 11623,
+   "sampledEvents": 3313
+  }
+ },
+ "kept": {
+  "train|end|30": 3417,
+  "train|closed|30": 4166,
+  "train|end|1": 1042,
+  "train|end|7": 2246,
+  "train|closed|1": 1537,
+  "train|closed|7": 2322,
+  "test|closed|1": 27371,
+  "test|closed|7": 12441,
+  "test|closed|30": 5386,
+  "test|end|1": 19049,
+  "test|end|7": 11858,
+  "test|end|30": 4073
+ },
+ "drops": {
+  "train|closed|1": {
+   "under 15,000 shares by then": 3347,
+   "no snapshot": 1508,
+   "stale": 31
+  },
+  "train|end|1": {
+   "under 15,000 shares by then": 2887,
+   "no snapshot": 1432,
+   "stale": 15
+  },
+  "train|end|30": {
+   "under 15,000 shares by then": 2973,
+   "not settled to 0, 1 or 50/50": 1,
+   "no snapshot": 292,
+   "stale": 2
+  },
+  "train|closed|30": {
+   "under 15,000 shares by then": 3310,
+   "no snapshot": 289,
+   "not settled to 0, 1 or 50/50": 1
+  },
+  "train|end|7": {
+   "under 15,000 shares by then": 3788,
+   "not settled to 0, 1 or 50/50": 2,
+   "no snapshot": 194,
+   "stale": 18
+  },
+  "train|closed|7": {
+   "under 15,000 shares by then": 3483,
+   "no snapshot": 1903,
+   "not settled to 0, 1 or 50/50": 2,
+   "stale": 12
+  },
+  "test|closed|1": {
+   "stale": 5153,
+   "under 15,000 shares by then": 115763,
+   "no snapshot": 20132,
+   "before open": 24143,
+   "not settled to 0, 1 or 50/50": 1
+  },
+  "test|closed|7": {
+   "under 15,000 shares by then": 55986,
+   "stale": 3608,
+   "no snapshot": 4744,
+   "before open": 3768
+  },
+  "test|closed|30": {
+   "stale": 875,
+   "under 15,000 shares by then": 7016,
+   "no snapshot": 220,
+   "before open": 60
+  },
+  "test|end|1": {
+   "stale": 4081,
+   "under 15,000 shares by then": 102122,
+   "no snapshot": 17189,
+   "before open": 22278,
+   "snapshot falls outside the period": 2
+  },
+  "test|end|7": {
+   "under 15,000 shares by then": 71982,
+   "stale": 3482,
+   "no snapshot": 1823,
+   "before open": 440,
+   "snapshot falls outside the period": 2
+  },
+  "test|end|30": {
+   "stale": 501,
+   "under 15,000 shares by then": 6862,
+   "no snapshot": 162,
+   "before open": 25
+  }
+ }
+}
