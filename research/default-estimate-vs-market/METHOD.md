@@ -175,3 +175,9 @@ size of surprises (a side priced at 80% or more that lost).
    horizons (rates 100%/100%/100%). The older period is unchanged.
 2. **Spread window.** The trades used for a half-spread stop after the 1,000 latest ones
    before t0 if the 24-hour window holds more.
+
+## Correction
+
+§3 dates the repository's first commit to 2026-03-29. That came from a shortened copy of the
+history. In the full history the first commit is `3338a63`, 2026-03-28, and it holds the same
+curve. The reason given in §3 is unaffected: the curve is older than the test period.
