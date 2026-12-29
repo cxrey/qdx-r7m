@@ -203,6 +203,8 @@ You should see this, with other numbers in the first line:
   ➜  Local:   http://localhost:5173/
 ```
 
+There may also be a line with `DeprecationWarning`. You can ignore it.
+
 Check that the address ends with **5173**. If it ends with 5174, read [Port 5173 is in use](#port-5173-is-in-use) first.
 
 No new line with `%` appears this time. The app runs for as long as this window is open. **Leave the window open.**
@@ -363,6 +365,8 @@ You should see this, with other numbers in the first line:
   ➜  Local:   http://localhost:5173/
 ```
 
+There may also be a line with `DeprecationWarning`. You can ignore it.
+
 Check that the address ends with **5173**. If it ends with 5174, read [Port 5173 is in use](#port-5173-is-in-use) first.
 
 No new line with `>` appears this time. The app runs for as long as this window is open. **Leave the window open.**
@@ -450,7 +454,7 @@ Closing the window also stops the app. Your saved data stays in the browser.
 
 Updates come only when you fetch them.
 
-1. Stop the app, as described above. You are still in the app's folder.
+1. Stop the app, as described above. You are still in the app's folder. If the app was not running, open a window and go to the folder, as described under [Start](#start).
 2. Fetch the new version. You should see a list of changed files, or `Already up to date.`
 
    ```bash
@@ -708,6 +712,20 @@ If the message says `Polymarket is limiting requests`, wait a minute and click *
 | **Polling** (yellow) | There is no live connection. Prices still update, but only every 30 seconds or slower. | Reload the page. If it returns, your network, a VPN, or a browser extension may block the connection. |
 | **Offline** (grey) | There is no live connection at this moment. | Check your internet connection. The app tries again by itself. |
 | Nothing, and the button says **Auto off** | Automatic updates are turned off. | Click **Auto off** to turn them on. |
+
+### Windows: "EPERM: operation not permitted"
+
+You see `npm error code EPERM` during `npm ci`.
+
+**Cause:** The app is still running, so Windows does not let npm replace its files. The app's folder is now incomplete, but your saved data is safe in the browser.
+
+**Fix:** Stop the app in every Command Prompt window with **Ctrl + C**. Then run this again. You should see `added` and a number of packages.
+
+```bat
+npm ci
+```
+
+If the message comes back, restart your PC and try once more.
 
 ### Errors about a native binding or the wrong processor type
 
