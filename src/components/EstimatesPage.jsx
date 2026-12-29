@@ -186,8 +186,9 @@ export default function EstimatesPage({ outcomes }) {
       <p className="text-[11px] text-gray-500 max-w-4xl">
         Markets on the same match, event or story (such as one week of Bitcoin prices) rise and fall together, so they
         form one group, and each group counts once in every figure above. The interval is never narrower than chance alone
-        would make it. Looking often and stopping at the first verdict makes a lucky one more likely than 5%, so decide in
-        advance how many groups you will wait for. Estimates are kept in this browser only.
+        would make it. Decide in advance how many groups you will wait for: in simulations, checking after every new group
+        and stopping at the first verdict gave one by luck alone about 1 time in 5 by 100 groups. Estimates are kept in
+        this browser only.
       </p>
 
       {saved.records.length === 0 && (

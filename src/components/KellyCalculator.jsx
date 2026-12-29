@@ -478,11 +478,15 @@ export default function KellyCalculator({ market, portfolio, bookData = null, bo
     saved.enter(market, yes / 100, side, e.nativeEvent.type === 'input');
   };
   // React's onChange fires on every step of a drag; the browser's own "change"
-  // event only when the slider is let go
+  // event only when the slider is let go, and not if it is back where it began
   const { rest } = saved;
   const sliderRef = useCallback((slider) => {
     slider?.addEventListener('change', rest);
-    return () => slider?.removeEventListener('change', rest);
+    window.addEventListener('pointerup', rest);
+    return () => {
+      slider?.removeEventListener('change', rest);
+      window.removeEventListener('pointerup', rest);
+    };
   }, [rest]);
 
   // Fee context resolved once in processMarket — without it, calculateKelly

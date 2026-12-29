@@ -210,12 +210,42 @@ describe('saving', () => {
     expect(versions().map((v) => v.yes)).toEqual([0.55]);
   });
 
+  it('saves an estimate dragged away and back to where the slider started', async () => {
+    // The browser then sends no "change": the value is the same as before the drag
+    const dragBack = () => { fireEvent.input(slider(), { target: { value: '55' } }); fireEvent.input(slider(), { target: { value: '40' } }); };
+    open(); dragBack();
+    await pass(5000);
+    expect(versions()).toEqual([]); // still held
+    fireEvent.pointerUp(document.body); // released with the mouse off the slider
+    await pass(1000);
+    expect(versions().map((v) => v.yes)).toEqual([0.4]);
+    expect(text()).toContain('Saved: 40.0% for Yes');
+    cleanup();
+    open(market({ id: '102' })); dragBack(); fireEvent.blur(slider());
+    expect(versions('102').map((v) => v.yes)).toEqual([0.4]);
+    await pass(5000);
+    fireEvent.pointerUp(document.body); await pass(5000);
+    expect(versions('102')).toHaveLength(1); // once
+  });
+
   it('loses nothing when the panel closes, the page is left or the side changes straight away', () => {
+    const saved = (id) => versions(id).map((v) => [v.yes, v.side]);
     open(); enter(70); cleanup();
-    open(market({ id: '102' })); enter(60); window.dispatchEvent(new Event('pagehide')); cleanup();
-    open(market({ id: '103' })); enter(55); pick('No'); cleanup();
-    open(market({ id: '104' })); enter(52); fireEvent.click(screen.getByText('collapse')); cleanup();
-    expect(['101', '102', '103', '104'].map((id) => versions(id).map((v) => [v.yes, v.side]))).toEqual([[[0.7, 'YES']], [[0.6, 'YES']], [[0.55, 'YES']], [[0.52, 'YES']]]);
+    expect(saved('101')).toEqual([[0.7, 'YES']]);
+    // The rest are checked before the panel closes, which would save them anyway
+    open(market({ id: '102' })); enter(60); window.dispatchEvent(new Event('pagehide'));
+    expect(saved('102')).toEqual([[0.6, 'YES']]); cleanup();
+    open(market({ id: '103' })); enter(55); pick('No');
+    expect(saved('103')).toEqual([[0.55, 'YES']]); cleanup();
+    open(market({ id: '104' })); enter(52); fireEvent.click(screen.getByText('collapse'));
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(saved('104')).toEqual([[0.52, 'YES']]); cleanup();
+    open(market({ id: '105' })); enter(51); fireEvent.blur(slider());
+    expect(saved('105')).toEqual([[0.51, 'YES']]); cleanup();
+    open(market({ id: '106' })); enter(53);
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(saved('106')).toEqual([[0.53, 'YES']]);
   });
 
   it('an estimate belongs to the market it was entered on, even if the sizer is given another one', async () => {

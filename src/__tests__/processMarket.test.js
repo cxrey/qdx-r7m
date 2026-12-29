@@ -211,6 +211,13 @@ describe('processMarket', () => {
     expect(m._engineFailures).toContain('theta');
   });
 
+  it('keeps the names of the two outcomes, and copes without them', () => {
+    const names = (outcomes) => processMarket(makeRawMarket({ outcomes })).outcomes;
+    expect(names('["Over","Under"]')).toEqual(['Over', 'Under']);
+    expect(names(['76ers', 'Kings'])).toEqual(['76ers', 'Kings']);
+    for (const bad of [undefined, null, '', 'not json', '["One"]', '{"a":1}', 5]) expect(names(bad)).toBeNull();
+  });
+
   it('sets baseRate to null (injected later by consumers)', () => {
     const m = processMarket(makeRawMarket());
     expect(m.baseRate).toBeNull();

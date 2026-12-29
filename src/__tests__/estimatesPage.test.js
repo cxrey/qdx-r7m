@@ -62,6 +62,35 @@ describe('My Estimates', () => {
     expect(getEstimates('1').outcome.result).toBe('YES');
   });
 
+  it('looks again when the page is opened', async () => {
+    save('1', 0.8, 0.6);
+    render(h(App)); await settle();
+    expect(ctl.fetchClosedMarkets).toHaveBeenCalledTimes(1);
+    ctl.fetchClosedMarkets.mockResolvedValue([settled('1', true)]);
+    fireEvent.click(screen.getByText('My Estimates'));
+    expect(await screen.findByText('Scored (1)', {}, { timeout: 5000 })).toBeTruthy();
+  });
+
+  it('looks again every five minutes, and never twice at the same time', async () => {
+    save('1', 0.8, 0.6);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      let answer;
+      ctl.fetchClosedMarkets.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+      await openPage(); // opening the page asks too, while the first request is still running
+      fireEvent.click(screen.getByText('Checking...'));
+      vi.advanceTimersByTime(5 * 60_000);
+      expect(ctl.fetchClosedMarkets).toHaveBeenCalledTimes(1);
+      await act(async () => answer([])); await settle();
+      ctl.fetchClosedMarkets.mockResolvedValue([settled('1', true)]);
+      vi.advanceTimersByTime(5 * 60_000); await settle();
+      expect(ctl.fetchClosedMarkets).toHaveBeenCalledTimes(2);
+      expect(screen.getByText('Scored (1)')).toBeTruthy(); // the open page shows it straight away
+      vi.advanceTimersByTime(5 * 60_000); await settle();
+      expect(ctl.fetchClosedMarkets).toHaveBeenCalledTimes(2); // nothing is waiting any more
+    } finally { vi.useRealTimers(); }
+  });
+
   it('shows both squared errors, the difference, the interval and the number of groups', async () => {
     save('1', 0.8, 0.6); save('2', 0.3, 0.4); save('3', 0.5, 0.2);
     ctl.fetchClosedMarkets.mockResolvedValue([settled('1', true), settled('2', false), settled('3', false, { events: [{ id: 'ev-2', slug: 'event-2' }] })]);

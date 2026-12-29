@@ -9,8 +9,8 @@ const REST_MS = 1000;
  *
  * `enter` notes each new slider value with the market as shown at that moment.
  * `rest` says the user has let go of the slider: the last value is saved a
- * second later, or straight away by `flush`, or when the panel closes or the
- * page is left. Values passed while dragging are not estimates.
+ * second later. `flush` saves it straight away, as do closing the panel and
+ * leaving the page. Values passed while dragging are not estimates.
  */
 export function useSavedEstimate(marketId) {
   const [saved, setSaved] = useState(() => ({ record: getEstimates(marketId), failed: false, now: false }));
@@ -18,9 +18,7 @@ export function useSavedEstimate(marketId) {
   const timer = useRef(null);
 
   const flush = useCallback(() => {
-    if (timer.current == null) return;
     clearTimeout(timer.current);
-    timer.current = null;
     if (!entered.current) return;
     const { market, ...estimate } = entered.current;
     entered.current = null;
@@ -36,7 +34,7 @@ export function useSavedEstimate(marketId) {
   /** @param {boolean} moving — still being dragged: wait for `rest` */
   const enter = useCallback((market, yes, side, moving) => {
     entered.current = { market, yes, side, at: Date.now() };
-    if (moving) { clearTimeout(timer.current); timer.current = null; }
+    if (moving) clearTimeout(timer.current);
   }, []);
 
   useEffect(() => {
