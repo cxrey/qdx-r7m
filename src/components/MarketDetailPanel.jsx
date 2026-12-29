@@ -1,27 +1,22 @@
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { fetchOrderBook } from '../api';
 import {
-  TIMEFRAMES, DEFAULT_TIMEFRAME, fetchTimeframeHistory, toYesHistory,
+  TIMEFRAMES, DEFAULT_TIMEFRAME, fetchTimeframeHistory,
   priceCacheKey, bookCacheKey, PRICE_CACHE_TTL, BOOK_CACHE_TTL,
 } from '../detailPanelData';
 import { useFetchWithCache } from '../hooks/useFetchWithCache';
-import { annualizedYield, daysToResolution, formatYield } from '../yieldUtils';
+import { calculateSpread, mirrorBook } from '../SpreadFrictionEngine';
 import PriceChart from './PriceChart';
 import DepthChart from './DepthChart';
 import OrderBookTable from './OrderBookTable';
-import ThetaCard from './ThetaCard';
-import ResolutionCard from './ResolutionCard';
-import VolumeEfficiencyCard from './VolumeEfficiencyCard';
-import BaseRateCard from './BaseRateCard';
 import SpreadFrictionCard from './SpreadFrictionCard';
-import ConjunctionCard from './ConjunctionCard';
-import PortfolioImpact from './PortfolioImpact';
 import TradeFlowPanel from './TradeFlowPanel';
-import { formatVolume } from '../formatters';
-import { computeRoundTripCostPP, computeFeePP } from '../feeCalculator';
+import { formatVolume, formatPrice, formatCents } from '../formatters';
+import { computeRoundTripCostPP, computeEffectiveFeeRate, feeCents, isFeeFree, isFeeKnown } from '../feeCalculator';
 import { usePortfolioDetails } from '../contexts/PortfolioContext';
 import { STALE_PRICE } from '../utils/quotePrice';
 import { orderBookProblem, BOOK_MAX_AGE } from '../utils/orderBookStatus';
+import { endDateText, timeLeftText } from '../utils/daysLeft';
 
 // Code-split heavy components
 const KellyCalculator = lazy(() => import('./KellyCalculator'));
@@ -29,38 +24,6 @@ const LazyFallback = <div className="text-gray-500 text-xs p-2">Loading...</div>
 
 const CYAN = '#00d4aa';
 const PINK = '#ff4d6a';
-
-
-// Cache helpers moved to useFetchWithCache hook
-
-function formatTimeRemaining(days) {
-  if (days == null) return 'N/A';
-  if (days <= 0) return 'Expired';
-  const d = Math.floor(days);
-  const h = Math.floor((days - d) * 24);
-  return `${d}d ${h}h`;
-}
-
-function EdgeBadge({ score }) {
-  let cls = 'bg-red-900/60 text-red-300';
-  if (score >= 70) cls = 'bg-emerald-900/60 text-emerald-300';
-  else if (score >= 40) cls = 'bg-yellow-900/60 text-yellow-300';
-  return <span className={`px-2 py-0.5 rounded text-xs font-bold ${cls}`}>{score}</span>;
-}
-
-// Held-to-resolution yield of each side, if it wins (bought at ~the ask, fees included)
-function YieldLine({ market, yesPrice, noPrice }) {
-  const days = daysToResolution(market);
-  const yes = annualizedYield(yesPrice, days, market.feeParams ?? null, market.spread ?? null);
-  const no = annualizedYield(noPrice, days, market.feeParams ?? null, market.spread ?? null);
-  if (!yes && !no) return null;
-  const fmt = (y) => (y ? `+${(y.simpleReturn * 100).toFixed(1)}% (${formatYield(y.annualized)}/yr)` : '—');
-  return (
-    <div className="text-[10px] text-gray-500 mt-2">
-      If held to resolution and it wins: Yes {fmt(yes)} · No {fmt(no)}
-    </div>
-  );
-}
 
 function Skeleton({ className }) {
   return <div className={`animate-pulse bg-gray-800 rounded ${className}`} />;
@@ -79,9 +42,8 @@ function useExpired(fetchedAt, maxAge) {
   return expired;
 }
 
-export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdate }) {
-  // Full portfolio (hasPortfolio, summary, screenTrade) for Portfolio Impact
-  // and the Kelly constraints. Read from its own context: MarketRow used to
+export default function MarketDetailPanel({ market, onBookData, onFlowData, onLivePriceUpdate }) {
+  // Full portfolio (hasPortfolio, summary) for the sizer's limits. Read from its own context: MarketRow used to
   // pass a copy with hasPortfolio stripped out, which silently disabled both.
   const portfolio = usePortfolioDetails();
   const [side, setSide] = useState('yes'); // 'yes' or 'no'
@@ -147,9 +109,11 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
     loadOrderBook();
   }, [loadPriceHistory, loadOrderBook]);
 
-  // ThetaCard measures the history against the YES theta, so it always gets
-  // YES prices (with No selected, the NO history's complement)
-  const yesPriceHistory = useMemo(() => toYesHistory(priceData, side), [priceData, side]);
+  // The costs below are the same whichever side is selected: the No token's
+  // book is the Yes token's seen from the other side
+  const yesBook = useMemo(() => (side === 'yes' ? bookData : mirrorBook(bookData)), [bookData, side]);
+  // From the order book once it is loaded, else as Polymarket lists it
+  const spread = useMemo(() => (yesBook ? calculateSpread(yesBook)?.absoluteSpread ?? null : market.spread), [yesBook, market.spread]);
 
   // ↻ must fetch a new book: a plain load serves the cache (up to 30 s old,
   // possibly filled by the hover prefetch)
@@ -161,25 +125,14 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
     loading: bookLoading, error: bookError, fetchedAt: bookFetchedAt, expired: bookExpired,
   });
 
-  // Price delta
+  // The change over the selected chart. The current price is the live one of
+  // the table: the history's last point can be minutes old.
   const history = priceData?.history || [];
-  const currentPrice = history.length > 0 ? history[history.length - 1].p * 100 : null;
-  const firstPrice = history.length > 0 ? history[0].p * 100 : null;
-  const delta = currentPrice != null && firstPrice != null ? currentPrice - firstPrice : null;
-
-  // Live prices from CLOB price history — overrides stale Gamma outcomePrices.
-  // NOTE: Order book midpoint is NOT a reliable price source on Polymarket — books
-  // can have huge spreads (e.g. bid 0.1¢, ask 99.9¢ → midpoint 50¢) on illiquid markets.
-  // Price history's last data point is the most recent trade/quote and is authoritative.
-  const liveCurrentSide = currentPrice != null ? currentPrice / 100 : null;
-  const liveYesPrice = liveCurrentSide != null
-    ? (side === 'yes' ? liveCurrentSide : 1 - liveCurrentSide)
-    : null;
-  const liveNoPrice = liveYesPrice != null ? 1 - liveYesPrice : null;
-
-  // Display prices: prefer live CLOB prices over stale Gamma prices
-  const displayYesPrice = liveYesPrice ?? market.yesPrice;
-  const displayNoPrice = liveNoPrice ?? market.noPrice;
+  const delta = history.length > 0 ? (history[history.length - 1].p - history[0].p) * 100 : null;
+  const { yesPrice, noPrice } = market;
+  const sidePrice = side === 'yes' ? yesPrice : noPrice;
+  const [yesName, noName] = market.outcomes ?? [];
+  const otherNames = yesName && noName && !(/^yes$/i.test(yesName) && /^no$/i.test(noName));
 
   const sideColor = side === 'yes' ? CYAN : PINK;
 
@@ -200,13 +153,14 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
               </span>
             </div>
             <div className="flex items-center gap-4 text-xs text-[#9ca3af] flex-wrap">
-              <span>Closes: <span className="text-gray-300">{market.endDate}</span></span>
-              <span>Yes: <span style={{ color: CYAN }}>{displayYesPrice != null ? `${(displayYesPrice * 100).toFixed(1)}¢` : '—'}</span></span>
-              <span>No: <span style={{ color: PINK }}>{displayNoPrice != null ? `${(displayNoPrice * 100).toFixed(1)}¢` : '—'}</span></span>
+              <span>Scheduled end: <span className="text-gray-300">{endDateText(market)}</span></span>
+              <span>Yes: <span style={{ color: CYAN }}>{formatPrice(yesPrice)}</span></span>
+              <span>No: <span style={{ color: PINK }}>{formatPrice(noPrice)}</span></span>
               {market.priceStale && <span className="text-amber-400" title={STALE_PRICE}>price out of date</span>}
               <span>Volume: <span className="text-gray-300">{formatVolume(market.volume)}</span></span>
-              <span>Time left: <span className="text-gray-300">{formatTimeRemaining(market.daysLeft)}</span></span>
+              <span>Time left: <span className="text-gray-300">{timeLeftText(market)}</span></span>
             </div>
+            {otherNames && <div className="text-xs text-gray-300 mt-1">Yes means {yesName}, No means {noName}</div>}
           </div>
           <a href={polymarketUrl} target="_blank" rel="noopener noreferrer"
             className="shrink-0 text-xs hover:text-white transition-colors" style={{ color: CYAN }}>
@@ -256,17 +210,11 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
 
               {/* Current Price + Delta */}
               <div className="flex items-baseline gap-3 mb-2">
-                {currentPrice != null ? (
-                  <>
-                    <span className="text-2xl font-bold text-white">{currentPrice.toFixed(1)}¢</span>
-                    {delta != null && (
-                      <span className={`text-sm font-semibold ${delta >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                        {delta >= 0 ? '+' : ''}{delta.toFixed(1)}¢
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-2xl font-bold text-gray-600">—</span>
+                <span className="text-2xl font-bold text-white">{formatPrice(sidePrice)}</span>
+                {delta != null && !priceLoading && (
+                  <span className="text-sm text-gray-400" title="The last price of this chart minus its first">
+                    {delta >= 0 ? '+' : ''}{formatPrice(delta / 100)} over {timeframe.label}
+                  </span>
                 )}
               </div>
             </div>
@@ -323,8 +271,7 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
             </div>
           </div>
 
-          {/* Trade Flow & Position Intelligence */}
-          <TradeFlowPanel market={market} bookData={bookData} />
+          <TradeFlowPanel market={market} onLoaded={onFlowData} />
 
           {/* Order Book Table */}
           <div className="rounded-lg border border-[#1f2937]" style={{ background: '#111827' }}>
@@ -352,83 +299,42 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
               <div>
                 <div className="text-xs text-gray-500 mb-1">Yes</div>
                 <div className="text-xl font-bold" style={{ color: CYAN }}>
-                  {displayYesPrice != null ? `${(displayYesPrice * 100).toFixed(1)}¢` : '—'}
+                  {formatPrice(yesPrice)}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-gray-500 mb-1">No</div>
                 <div className="text-xl font-bold" style={{ color: PINK }}>
-                  {displayNoPrice != null ? `${(displayNoPrice * 100).toFixed(1)}¢` : '—'}
+                  {formatPrice(noPrice)}
                 </div>
               </div>
             </div>
-            <YieldLine market={market} yesPrice={displayYesPrice} noPrice={displayNoPrice} />
           </div>
 
           {/* Details Card */}
           <div className="rounded-lg border border-[#1f2937] p-4" style={{ background: '#111827' }}>
             <div className="text-xs font-semibold text-gray-400 uppercase mb-3">Details</div>
             <div className="space-y-2 text-sm">
-              <Row label="Resolution" value={market.endDate} />
-              <Row label="Spread" value={
-                market.spread != null
-                  ? `${(market.spread * 100).toFixed(2)}¢ (${displayYesPrice != null && displayNoPrice != null
-                    ? `${((market.spread / ((displayYesPrice + displayNoPrice) / 2)) * 100).toFixed(1)}%`
-                    : 'N/A'})`
-                  : 'N/A'
-              } />
-              <Row label="Category" value={market.category || 'N/A'} />
+              <Row label="Scheduled end" value={endDateText(market)} />
+              <Row label="Spread" value={formatCents(spread)} />
+              <Row label="Category" value={market.categories?.join(', ') || '—'} />
               <Row label="Volume" value={formatVolume(market.volume)} />
-              <Row label="24hr Volume" value={formatVolume(market.volume24hr)} />
-              <Row label="Edge Score">
-                <EdgeBadge score={market.edgeScore} />
-              </Row>
-              <Row label="Book Depth" value={
+              <Row label="24-hour volume" value={formatVolume(market.volume24hr)} />
+              <Row label="Prices in the order book" value={
                 bookData
                   ? `${bookData.bids?.length || 0} bids / ${bookData.asks?.length || 0} asks`
-                  : bookLoading ? 'Loading...' : 'N/A'
+                  : bookLoading ? 'Loading...' : '—'
               } />
             </div>
           </div>
 
-          {/* Theta Time Decay */}
-          <ThetaCard theta={market.theta} market={market} priceHistory={yesPriceHistory} />
-
-          {/* Volume-Price Efficiency */}
-          <VolumeEfficiencyCard market={market} bookData={bookData} />
-
-          {/* Spread & Friction */}
-          <SpreadFrictionCard market={market} bookData={bookData} />
-
-          {/* Trading Costs */}
-          <TradingCostsCard market={market} />
-
-          {/* Fee at different prices */}
-          {!market.feeFree && (
-            <FeePriceBandCard market={market} />
-          )}
-
-          {/* Base Rate Analysis */}
-          <BaseRateCard baseRate={market.baseRate} />
-
-          {/* Resolution Analysis */}
-          <ResolutionCard resolution={market.resolutionAnalysis} yesPrice={market.yesPrice} />
-
-          {/* Conjunction Analysis — only for multi-condition markets; SIMPLE
-              markets have no conditions to combine (and no card labels) */}
-          {market.conjunction?.isConjunction && (
-            <ConjunctionCard conjunction={market.conjunction} market={market} />
-          )}
+          <SpreadFrictionCard bookData={yesBook} />
+          <FeesCard market={market} spread={spread} />
 
           {/* Kelly Position Sizer */}
           <Suspense fallback={LazyFallback}>
             <KellyCalculator market={market} portfolio={portfolio} bookData={bookData} bookSide={side === 'yes' ? 'YES' : 'NO'} bookProblem={bookProblem} />
           </Suspense>
-
-          {/* Portfolio Impact */}
-          {portfolio?.hasPortfolio && (
-            <PortfolioImpact screening={portfolio.screenTrade(market)} />
-          )}
 
           {/* Description */}
           <div className="rounded-lg border border-[#1f2937] p-4" style={{ background: '#111827' }}>
@@ -452,95 +358,49 @@ export default function MarketDetailPanel({ market, onBookData, onLivePriceUpdat
   );
 }
 
-const PRICE_BAND_POINTS = [0.20, 0.35, 0.50, 0.65, 0.80, 0.95];
+const FEE_PRICES = [0.05, 0.20, 0.35, 0.50, 0.65, 0.80, 0.95];
 
-function FeePriceBandCard({ market }) {
-  const rows = PRICE_BAND_POINTS.map(p => {
-    const feePP = computeFeePP(p, market.feeParams);
-    const feeRate = feePP / (p * 100); // back to rate for display
-    const isCurrent = market.yesPrice != null && Math.abs(p - market.yesPrice) < 0.075;
-    return { price: p, feePP, feeRate, isCurrent };
-  });
-  // Find sweet spot: price range where feePP < 0.25pp
-  const sweetSpot = PRICE_BAND_POINTS.filter(p =>
-    computeFeePP(p, market.feeParams) < 0.25
-  );
-  const sweetLabel = sweetSpot.length > 0
-    ? `${(sweetSpot[0] * 100).toFixed(0)}-${(sweetSpot[sweetSpot.length - 1] * 100).toFixed(0)}¢`
-    : null;
-
+function FeesCard({ market, spread }) {
+  const { yesPrice, feeParams } = market;
+  const costs = yesPrice == null ? null : computeRoundTripCostPP(yesPrice, spread, feeParams);
+  const cents = (value) => `${value.toFixed(2)}¢`;
   return (
     <div className="rounded-lg border border-[#1f2937] p-4" style={{ background: '#111827' }}>
-      <div className="text-xs font-semibold text-gray-400 uppercase mb-2">Fee by Price</div>
-      <div className="space-y-0.5 text-xs font-mono">
-        {rows.map(r => (
-          <div key={r.price} className={`flex justify-between ${r.isCurrent ? 'text-gray-100 font-semibold' : 'text-gray-400'}`}>
-            <span>{(r.price * 100).toFixed(0)}¢{r.isCurrent ? ' ←' : ''}</span>
-            <span>{r.feePP.toFixed(2)}pp ({(r.feeRate * 100).toFixed(2)}%)</span>
-          </div>
-        ))}
-      </div>
-      {sweetLabel && (
-        <div className="mt-2 text-xs text-emerald-400">
-          Sweet spot: {sweetLabel} where fee &lt; 0.25pp
-        </div>
+      <div className="text-xs font-semibold text-gray-400 uppercase mb-2">Trading Costs per share</div>
+      {!isFeeKnown(feeParams) ? (
+        <div className="text-xs text-gray-400">Polymarket says this market charges a fee, but not how much.</div>
+      ) : (
+        <>
+          {isFeeFree(feeParams) && <div className="text-xs text-gray-400 mb-2">Polymarket charges no fee on this market.</div>}
+          {costs && (
+            <div className="space-y-1 text-xs">
+              <Row label={`Fee to buy at ${formatPrice(yesPrice)}`} value={cents(costs.entryFeePP)} />
+              <Row label={`Fee to sell at ${formatPrice(yesPrice)}`} value={cents(costs.exitFeePP)} />
+              <Row label="Best offer minus best bid" value={formatCents(spread)} />
+              <div className="pt-1 border-t border-gray-700">
+                <Row label="Total Cost of buying and selling again" value={spread == null ? '—' : cents(costs.totalCostPP)} />
+              </div>
+            </div>
+          )}
+          {!isFeeFree(feeParams) && (
+            <div className="mt-3 space-y-0.5 text-xs">
+              <div className="text-[10px] text-gray-500 uppercase">Fee when buying at other prices</div>
+              {FEE_PRICES.map((price) => (
+                <Row key={price} label={`${(price * 100).toFixed(0)}¢`} value={`${cents(feeCents(price, feeParams))} (${(computeEffectiveFeeRate(price, feeParams) * 100).toFixed(2)}% of the cost)`} />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
 }
 
-function TradingCostsCard({ market }) {
-  if (market.feeFree) {
-    return (
-      <div className="rounded-lg border border-[#1f2937] p-4" style={{ background: '#111827' }}>
-        <div className="text-xs font-semibold text-gray-400 uppercase mb-2">Trading Costs</div>
-        <div className="text-sm text-emerald-400 font-semibold">Fee-Free Market &#x2713;</div>
-        {market.spread != null && (
-          <div className="mt-2 text-xs text-gray-500">
-            Spread cost only: {(market.spread * 100).toFixed(2)}pp round-trip
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  const rt = computeRoundTripCostPP(market.yesPrice, market.spread, market.feeParams);
-
-  return (
-    <div className="rounded-lg border border-[#1f2937] p-4" style={{ background: '#111827' }}>
-      <div className="text-xs font-semibold text-gray-400 uppercase mb-2">Trading Costs</div>
-      <div className="space-y-1 text-sm font-mono">
-        <div className="flex justify-between">
-          <span className="text-gray-500">Entry Fee</span>
-          <span className="text-gray-300">{rt.entryFeePP.toFixed(2)}pp <span className="text-gray-600">({(market.effectiveTakerFee * 100).toFixed(2)}%)</span></span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-gray-500">Exit Fee</span>
-          <span className="text-gray-300">{rt.exitFeePP.toFixed(2)}pp</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-gray-500">Spread Cost</span>
-          <span className="text-gray-300">{rt.spreadCostPP.toFixed(2)}pp</span>
-        </div>
-        <div className="flex justify-between pt-1 border-t border-gray-700">
-          <span className="text-gray-400 font-semibold">Total Cost</span>
-          <span className="text-gray-200 font-semibold">{rt.totalCostPP.toFixed(2)}pp</span>
-        </div>
-      </div>
-      {market.takerFeePP > 0 && (
-        <div className="mt-2 text-xs text-gray-500">
-          Geopolitics markets are fee-free (saves {market.takerFeePP.toFixed(2)}pp per trade)
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Row({ label, value, children }) {
+function Row({ label, value }) {
   return (
     <div className="flex items-center justify-between">
       <span className="text-[#9ca3af]">{label}</span>
-      {children || <span className="text-gray-200">{value}</span>}
+      <span className="text-gray-200">{value}</span>
     </div>
   );
 }

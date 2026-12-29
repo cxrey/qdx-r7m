@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 4: market processing and scoring. See INVARIANTS.md.
- * Uses the real engines (unlike processMarket.test.js, which mocks them).
+ * Invariant audit, module 4: market processing. See INVARIANTS.md.
  */
 import process from 'node:process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -10,10 +9,12 @@ import { createElement as h } from 'react';
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { proved, tested, broken, TICKS, rng } from '../helpers/invariant';
-import { processMarket, calculateEdgeScore, enrichWithBaseRate, tradingAssetIds } from '../../processMarket';
+import { processMarket, tradingAssetIds } from '../../processMarket';
 import { analyzeFLB, getAdjustedProbability } from '../../FLBEngine';
-import { inferCategory as inferShared } from '../../categoryPatterns';
+import { daysLeft, daysLeftText, endDateText } from '../../utils/daysLeft';
+import { isFeeKnown } from '../../feeCalculator';
 import KellyCalculator from '../../components/KellyCalculator';
+import { formatVolume } from '../../formatters';
 import * as engineConfig from '../../engineConfig';
 
 const DAY = 86_400_000;
@@ -46,14 +47,6 @@ describe('module 4: favourite-longshot correction', () => {
   proved('PRO-02', 'a higher price never gives a lower adjusted probability, at every 0.001 tick for a single-condition market', () => {
     const drops = TICKS.filter((p, i) => i > 0 && getAdjustedProbability(p) < getAdjustedProbability(TICKS[i - 1]) - 1e-12);
     expect(drops).toEqual([]);
-  });
-
-  tested('PRO-03', 'every "and" in the rules is a separate condition', () => {
-    // One condition. The word "and" only joins names and places.
-    const text = 'This market resolves to "Yes" if the bridge between Kent and Essex opens. '
-      + 'Lanes and ramps are included, and the source is the county and state websites.';
-    const { resolutionAnalysis } = processMarket(raw({ description: text }));
-    expect(resolutionAnalysis.conditionCount).toBeLessThanOrEqual(1);
   });
 
   tested('PRO-04', 'the sizer has no default bet, and the same entered estimate gives the same bet however many times the rules say "and"', () => {
@@ -98,123 +91,81 @@ describe('module 4: reading a market', () => {
       for (const k of ['outcomePrices', 'clobTokenIds', 'question', 'description', 'endDate', 'createdAt', 'feeType']) if (k in over) over[k] = text(over[k]);
       if ('events' in over) over.events = null;
       const m = processMarket(raw(over));
-      for (const k of ['yesPrice', 'noPrice', 'spread', 'gammaBestBid']) expect(m[k] === null || Number.isFinite(m[k])).toBe(true);
+      for (const k of ['yesPrice', 'noPrice', 'spread', 'bestBid', 'bestAsk', 'volume', 'volume24hr']) expect(m[k] === null || Number.isFinite(m[k])).toBe(true);
     }
   });
 
-  broken('PRO-07', 'a market with unreadable volume gets a number for its volume', () => {
-    expect(Number.isFinite(processMarket(raw({ volume: 'n/a' })).volume)).toBe(true);
+  tested('PRO-07', 'a market with unreadable volume has no volume, shown as a dash, never NaN', () => {
+    const { volume } = processMarket(raw({ volume: 'n/a' }));
+    expect(volume).toBeNull();
+    expect(formatVolume(volume)).toBe('—');
   });
 
-  broken('PRO-08', 'prices are probabilities between 0 and 1', () => {
+  tested('PRO-08', 'prices are probabilities between 0 and 1', () => {
     const m = processMarket(raw({ outcomePrices: '["55","45"]' })); // cents instead of dollars
     expect(m.yesPrice === null || (m.yesPrice >= 0 && m.yesPrice <= 1)).toBe(true);
   });
 
-  broken('PRO-09', 'the price labelled YES is the price of the outcome named "Yes"', () => {
+  tested('PRO-09', 'the price labelled YES is the price of the outcome named "Yes"', () => {
     const m = processMarket(raw({ outcomes: '["No","Yes"]', outcomePrices: '["0.90","0.10"]' }));
     expect(m.yesPrice).toBe(0.10);
   });
 
-  broken('PRO-10', 'outcome prices sent as an array are read, as clobTokenIds and positionIds are', () => {
-    expect(tradingAssetIds({ version: 'v1', clobTokenIds: ['y', 'n'] }).ids).toEqual(['y', 'n']);
+  tested('PRO-10', 'outcome prices sent as an array are read, as clobTokenIds and positionIds are', () => {
+    expect(tradingAssetIds({ version: 'v1', clobTokenIds: ['y', 'n'] })).toEqual(['y', 'n']);
     expect(processMarket(raw({ outcomePrices: ['0.10', '0.90'] })).yesPrice).toBe(0.10);
   });
 
-  broken('PRO-11', 'a market with no quoted spread is not scored as having the tightest one', () => {
-    // No bid or ask, prices sum to 1: the fallback calls that a spread of 0
-    const none = processMarket(raw({ bestBid: null, bestAsk: null }));
-    const wide = processMarket(raw({ bestBid: 0.05, bestAsk: 0.15 }));
-    expect(none.edgeScore).toBeLessThanOrEqual(wide.edgeScore);
+  tested('PRO-11', 'a market with no quoted spread has none, rather than the tightest one', () => {
+    expect(processMarket(raw({ bestBid: null, bestAsk: null })).spread).toBeNull();
   });
 
-  broken('PRO-12', 'a market past its end date is told apart from one that ends today', () => {
+  tested('PRO-12', 'a market past its end date is told apart from one that ends today', () => {
     const ended = processMarket(raw({ endDate: new Date(NOW - 20 * DAY).toISOString() }));
     const today = processMarket(raw({ endDate: new Date(NOW).toISOString() }));
-    expect(ended.daysLeft).not.toBe(today.daysLeft);
+    expect(daysLeftText(ended)).toBe('passed');
+    expect(daysLeftText(today, NOW - 1)).toBe('1d');
   });
 
-  broken('PRO-13', 'days left stays correct while the market object is on screen', () => {
+  tested('PRO-13', 'days left stays correct while the market object is on screen', () => {
     const m = processMarket(raw({ endDate: new Date(NOW + 2 * DAY).toISOString() }));
     vi.setSystemTime(NOW + DAY + 1000);
     const now = Math.ceil((new Date(m.endDateIso) - Date.now()) / DAY);
-    expect(m.daysLeft).toBe(now);
+    expect(daysLeft(m)).toBe(now);
   });
 
-  broken('PRO-14', 'the displayed end date is the date in the market data, in any time zone', () => {
+  tested('PRO-14', 'the displayed end date is the date in the market data, in any time zone', () => {
     // Midnight UTC on 1 Jan is still 31 Dec in New York
     const tz = process.env.TZ;
     try {
       process.env.TZ = 'America/New_York';
       expect(new Date(0).getHours()).toBe(19); // the switch took effect
-      expect(processMarket(raw({ endDate: '2027-01-01T00:00:00Z' })).endDate).toBe('1/1/2027');
+      expect(endDateText(processMarket(raw({ endDate: '2027-01-01T00:00:00Z' })))).toBe('Jan 1, 2027 (UTC)');
     } finally { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
   });
 
-  broken('PRO-15', 'an event tag cannot crash processing, whatever its name', () => {
+  tested('PRO-15', 'an event tag cannot crash processing, whatever its name', () => {
     expect(() => processMarket(raw({ events: [{ slug: 'x', tags: [{ slug: 'constructor' }] }], feesEnabled: true }))).not.toThrow();
   });
 
-  broken('PRO-16', 'the fee category does not depend on the order of the event\'s tags', () => {
-    const fee = (tags) => processMarket(raw({ feesEnabled: true, events: [{ slug: 'x', tags: tags.map((slug) => ({ slug })) }] })).feeParams.feeRate;
-    expect(fee(['crypto', 'geopolitics'])).toBe(fee(['geopolitics', 'crypto']));
+  tested('PRO-16', 'the fee category does not depend on the order of the event\'s tags', () => {
+    const fee = (tags) => processMarket(raw({ feesEnabled: true, events: [{ slug: 'x', tags: tags.map((slug) => ({ slug })) }] })).feeParams;
+    expect(fee(['crypto', 'geopolitics'])).toEqual(fee(['geopolitics', 'crypto']));
   });
 });
 
 describe('module 4: categories', () => {
-  const cat = (question) => processMarket(raw({ question, slug: '', events: [], description: '' })).category;
-
-  broken('PRO-17', 'category keywords match whole words', () => {
-    expect({
-      conflict: cat('Will the border conflict end this year?'),
-      hegseth: cat('Will Pete Hegseth leave office?'),
-      coinbase: cat('Will Coinbase list a new asset?'),
-      apollo: cat('Will Apollo acquire the company?'),
-    }).toEqual({ conflict: 'Geopolitics', hegseth: 'Other', coinbase: 'Other', apollo: 'Other' });
+  tested('PRO-18', 'a keyword accident does not change the fee used in sizing', () => {
+    // No feeSchedule: the fee is unknown, whatever the question says
+    for (const question of ['Will Pete Hegseth leave office?', 'Will Pete Smith leave office?']) {
+      expect(isFeeKnown(processMarket(raw({ question, slug: '', events: [], feesEnabled: true })).feeParams)).toBe(false);
+    }
   });
 
-  broken('PRO-18', 'a keyword accident does not change the fee used in sizing', () => {
-    // No feeSchedule and no tags: the fee comes from the inferred category
-    const fee = (question) => processMarket(raw({ question, slug: '', events: [], feesEnabled: true })).feeParams.feeRate;
-    expect(fee('Will Pete Hegseth leave office?')).toBe(fee('Will Pete Smith leave office?'));
-  });
-
-  broken('PRO-19', 'the two category classifiers agree', () => {
-    const qs = ['Will the governor win the primary?', 'Will Drake release a song?', 'Who wins the World Cup?', 'Will Tesla launch a robot?', 'Will Dogecoin hit $1?'];
-    expect(qs.filter((q) => cat(q) !== inferShared(q))).toEqual([]);
-  });
 });
 
-describe('module 4: scoring', () => {
-  const base = { volume: 0, yesPrice: 0.5, noPrice: 0.5, daysLeft: 30, spread: 0.005, flb: null, theta: null, resolutionAnalysis: null, volumeEfficiency: null, baseRate: null, conjunction: null, takerFeePP: 0, feeFree: false };
-
-  broken('PRO-20', 'the volume bands have no gaps', () => {
-    const at = (volume) => calculateEdgeScore({ ...base, volume });
-    expect(at(5_000_000.5)).toBeGreaterThanOrEqual(Math.min(at(5_000_000), at(5_000_001)));
-  });
-
-  proved('PRO-21', 'every whole number of days from 0 to 4,000 gets exactly the score its band documents', () => {
-    const zero = calculateEdgeScore({ ...base, daysLeft: null });
-    const want = (d) => (d <= 13 ? 15 : d <= 56 ? 25 : d <= 120 ? 15 : d <= 180 ? 10 : 5);
-    for (let d = 0; d <= 4000; d++) expect(calculateEdgeScore({ ...base, daysLeft: d }) - zero).toBe(want(d));
-  });
-
-  broken('PRO-22', 'the edge score is never negative', () => {
-    const m = processMarket(raw({ outcomePrices: '["0.96","0.04"]', bestBid: 0.7, bestAsk: 0.99, volume: '16000', volume24hr: '0',
-      endDate: undefined, feesEnabled: true, feeSchedule: { rate: 0.07, exponent: 1, rebateRate: 0.2 } }));
-    expect(m._engineFailures).toEqual([]);
-    expect(m.edgeScore).toBeGreaterThanOrEqual(0);
-  });
-
-  broken('PRO-23', 'the base rate gap follows the price', () => {
-    const rates = { global: { total: 500, yesResolved: 150 }, byCategory: {}, byDuration: {}, byCategoryAndDuration: {} };
-    const at50 = enrichWithBaseRate(processMarket(raw({ outcomePrices: '["0.50","0.50"]' })), rates);
-    expect(at50.baseRate.gapCents).toBeCloseTo(20); // 50c against a 30% base rate
-    const at90 = enrichWithBaseRate({ ...at50, yesPrice: 0.9, noPrice: 0.1 }, rates);
-    expect(at90.baseRate.gapCents).toBeCloseTo(60);
-  });
-
-  broken('PRO-24', 'every tunable value in engineConfig.js is read by an engine', () => {
+describe('module 4: settings', () => {
+  tested('PRO-24', 'every tunable value in engineConfig.js is read by an engine', () => {
     const files = [];
     const walk = (d) => readdirSync(d).forEach((f) => {
       const p = join(d, f);

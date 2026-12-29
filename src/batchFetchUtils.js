@@ -28,8 +28,7 @@ import { SPREAD_FETCH_DELAY, FLOW_FETCH_DELAY } from './uiConfig';
 // was refetched on every pass — and, being first in the visible list, it took
 // the gap filler's few slots every 5s, so rows after it were never filled.
 // Such markets are now skipped for a while. Failures are NOT remembered.
-//   - Books: 60s. Real spreads, once found, are kept without expiry, so this
-//     is fresher than the cache's normal policy.
+//   - Books: 60s, the same as a spread that was found.
 //   - Trades: 5 min, the same lifetime as cached flow analyses.
 const EMPTY_BOOK_TTL = 60_000;
 const EMPTY_FLOW_TTL = CACHE_TTL_5M;
@@ -45,10 +44,29 @@ function isRecentlyEmpty(map, id) {
   return false;
 }
 
+// ── Age of the spreads found ─────────────────────────────────────
+// Looked up again after a minute. Until that worked, an older one is shown for
+// one more minute, and then no longer.
+const SPREAD_TTL = 60_000;
+const SPREAD_MAX_AGE = 2 * SPREAD_TTL;
+const spreadFoundAt = new Map(); // marketId → ms
+
+/** Note that a spread for this market was just taken from an order book. */
+export function noteSpreadFound(marketId) { spreadFoundAt.set(marketId, Date.now()); }
+
+/** Whether the last spread found for a market is recent enough to show. */
+export function isSpreadCurrent(marketId) { return Date.now() - spreadFoundAt.get(marketId) <= SPREAD_MAX_AGE; }
+
 /** Whether a market still needs its order-book spread fetched. */
 export function needsSpread(market, spreadHas) {
-  return Boolean(market.clobTokenIds?.[0]) && !spreadHas(market.id) && !isRecentlyEmpty(emptyBooks, market.id);
+  if (!market.clobTokenIds?.[0] || isRecentlyEmpty(emptyBooks, market.id)) return false;
+  return !spreadHas(market.id) || Date.now() - spreadFoundAt.get(market.id) > SPREAD_TTL;
 }
+
+// When the gap filler last tried a market, so that a few whose books keep
+// failing don't hold up the rows after them
+const triedAt = new Map(); // marketId → ms
+const leastRecentlyTried = (a, b) => (triedAt.get(a.id) ?? 0) - (triedAt.get(b.id) ?? 0);
 
 /** Whether a market still needs its trade flow fetched. */
 export function needsFlow(market) {
@@ -59,6 +77,8 @@ export function needsFlow(market) {
 export function resetEmptyResults() {
   emptyBooks.clear();
   emptyFlows.clear();
+  spreadFoundAt.clear();
+  triedAt.clear();
 }
 
 // Trade flow comes from the Data API, not the CLOB: it waits on the Data
@@ -77,7 +97,7 @@ async function fetchFlowTrades(market) {
 
 function storeSpread(cache, market, book) {
   const spread = calculateSpread(book);
-  if (spread) { cache.set(market.id, spread.absoluteSpread); return true; }
+  if (spread) { noteSpreadFound(market.id); cache.set(market.id, spread.absoluteSpread); return true; }
   markEmpty(emptyBooks, market.id, EMPTY_BOOK_TTL); // one-sided or empty book
   return false;
 }
@@ -214,7 +234,7 @@ export async function runFlowBatch(markets, opts = {}) {
   return runBatchSequential(toFetch, {
     fetchOne: fetchFlowTrades,
     processOne: (market, trades) => {
-      const analysis = analyzeTradeFlow(trades, null, lbIndex, market, null);
+      const analysis = analyzeTradeFlow(trades, null, lbIndex, market);
       setCachedTradeFlow(market.id, analysis);
       cache.set(market.id, analysis);
     },
@@ -257,7 +277,9 @@ export async function runGapFill(markets, opts = {}) {
   // stops trade flow, and a Data API pause no longer stops spreads.
   const spreadMissing = isRL() ? [] : markets
     .filter((m) => needsSpread(m, (id) => spreadCache.has(id)))
+    .sort(leastRecentlyTried)
     .slice(0, 3);
+  spreadMissing.forEach((m) => triedAt.set(m.id, Date.now()));
   const flowMissing = isFlowRateLimited() ? [] : markets
     .filter((m) => needsFlow(m) && !flowCache.has(m.id))
     .slice(0, 2);
@@ -283,7 +305,7 @@ export async function runGapFill(markets, opts = {}) {
     flowResult = await runBatchSequential(flowMissing, {
       fetchOne: fetchFlowTrades,
       processOne: (market, trades) => {
-        const analysis = analyzeTradeFlow(trades, null, lbIndex, market, null);
+        const analysis = analyzeTradeFlow(trades, null, lbIndex, market);
         setCachedTradeFlow(market.id, analysis);
         flowCache.set(market.id, analysis);
       },

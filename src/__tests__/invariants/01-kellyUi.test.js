@@ -5,7 +5,7 @@ import { render, screen, cleanup, fireEvent, within } from '@testing-library/rea
 import KellyCalculator from '../../components/KellyCalculator';
 import CalibrationTracker from '../../components/CalibrationTracker';
 import { getJournalEntries } from '../../KellyEngine';
-import { broken, tested } from '../helpers/invariant';
+import { tested } from '../helpers/invariant';
 
 vi.mock('../../api', () => ({ fetchMarketById: vi.fn(async () => null), fetchPriceHistory: vi.fn(async () => null) }));
 
@@ -22,7 +22,7 @@ describe('Position sizer UI', () => {
     for (const [y, n] of [[0, 1], [1, 0], [null, null]]) {
       render(h(KellyCalculator, { market: { id: 'x', question: '?', yesPrice: y, noPrice: n } }));
       expand();
-      expect(screen.getByText(/mathematical sizing tool/)).toBeTruthy();
+      expect(screen.getByText(/It assumes your estimate is right/)).toBeTruthy();
       cleanup();
     }
   });
@@ -34,7 +34,7 @@ describe('Position sizer UI', () => {
     expect(screen.queryByText('Suggested Position Size')).toBeNull();
   });
 
-  broken('KEL-28', 'one sizer instance only ever shows one market (the estimate resets when the market changes)', () => {
+  tested('KEL-28', 'one sizer instance only ever shows one market (the estimate resets when the market changes)', () => {
     const { rerender } = render(h(KellyCalculator, { market: marketA }));
     expand();
     setEstimate(60); // your view on market A
@@ -42,7 +42,7 @@ describe('Position sizer UI', () => {
     expect(screen.getByRole('slider').value).toBe('10');
   });
 
-  broken('KEL-29', 'all open sizers use the same saved settings', () => {
+  tested('KEL-29', 'all open sizers use the same saved settings', () => {
     render(h('div', null,
       h('section', { 'data-testid': 'one' }, h(KellyCalculator, { market: marketA })),
       h('section', { 'data-testid': 'two' }, h(KellyCalculator, { market: marketB }))));
@@ -55,7 +55,7 @@ describe('Position sizer UI', () => {
     expect(within(screen.getByTestId('two')).queryByText(/Bankroll: \$50\./)).toBeTruthy();
   });
 
-  broken('KEL-30', 'one decision is recorded once, even on a double click', () => {
+  tested('KEL-30', 'one decision is recorded once, even on a double click', () => {
     render(h(KellyCalculator, { market: marketA }));
     expand();
     setEstimate(60);
@@ -65,7 +65,7 @@ describe('Position sizer UI', () => {
     expect(getJournalEntries()).toHaveLength(1);
   });
 
-  broken('KEL-31', 'a journal entry that could not be stored is reported to the user', () => {
+  tested('KEL-31', 'a journal entry that could not be stored is reported to the user', () => {
     render(h(KellyCalculator, { market: marketA }));
     expand();
     setEstimate(60);
@@ -87,13 +87,13 @@ describe('Position sizer UI', () => {
 });
 
 describe('Decision journal UI', () => {
-  broken('KEL-33', 'a damaged journal still renders', () => {
+  tested('KEL-33', 'a damaged journal still renders', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     localStorage.setItem('pm_kelly_journal', '{}');
     expect(() => render(h(CalibrationTracker))).not.toThrow();
   });
 
-  broken('KEL-34', 'a re-evaluated probability is between 0% and 100%', () => {
+  tested('KEL-34', 'a re-evaluated probability is between 0% and 100%', () => {
     localStorage.setItem('pm_kelly_journal', JSON.stringify([{
       id: 'j', marketQuestion: 'A?', side: 'YES', estProb: 0.6, marketPrice: 0.5, gapPp: 10, betSize: 10,
       createdAt: '2026-12-01T00:00:00Z', reEvaluations: [], resolved: false, outcome: null, endDate: '2099-01-01T00:00:00Z',

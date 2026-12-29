@@ -3,7 +3,7 @@
 ## Quick Start
 
 ```bash
-npm test              # Run all 285 tests (~260ms)
+npm test              # Run every test
 npm test -- --watch   # Watch mode for development
 npm test -- api       # Run a single test file by name
 ```
@@ -12,19 +12,9 @@ npm test -- api       # Run a single test file by name
 
 ```
 src/__tests__/
-├── helpers/
-│   ├── marketFixtures.js     # Shared factory functions (2 pipeline stages)
-│   └── mockLocalStorage.js   # Reusable localStorage spy
-├── api.test.js               # 48 tests — HTTP client functions
-├── backgroundFetch.test.js   # 19 tests — batch orchestration algorithms
-├── baseRateEngine.test.js    # 24 tests — resolved market analysis
-├── clobRateLimit.test.js     # 15 tests — circuit breaker module
-├── dualRangeSlider.test.js   # 30 tests — scale mapper + rounding
-├── fetchUtils.test.js        # 13 tests — AbortSignal timeout utility
-├── filterAndSort.test.js     # 48 tests — market filtering and sorting
-├── hoverPrefetch.test.js     # 12 tests — debounced prefetch algorithm
-├── processMarket.test.js     # 61 tests — market processing pipeline
-└── tradeFlowEngine.test.js   # 16 tests — trade/holder/leaderboard fetching
+├── helpers/          # Made-up markets, Data API replies, localStorage, invariant labels
+├── invariants/       # One file per module of the audit in INVARIANTS.md
+└── *.test.js         # Everything else, named after what it tests
 ```
 
 ## Test Categories
@@ -41,7 +31,7 @@ Tests the HTTP client functions that talk to Polymarket's CLOB, Gamma, and Data 
 - `fetchMarketBySlug` 5-stage fallback chain: events → markets → truncated slug → truncated markets → text search
 - `fetchMarketTrades` dual-URL fallback
 - `fetchMarketHolders` 3-endpoint sequential fallback
-- `fetchLeaderboard` and `fetchWalletActivity` with localStorage caching
+- `fetchLeaderboard` with localStorage caching
 - `withTimeout` AbortSignal chaining, timer cleanup, and caller signal propagation
 
 **Mock pattern:** `vi.stubGlobal('fetch', vi.fn())` with per-call `mockImplementation` for conditional responses. `fetchUtils.withTimeout` is mocked as a passthrough — timeout behavior is tested in isolation in `fetchUtils.test.js`.
@@ -78,18 +68,18 @@ Tests the batch fetch algorithms that coordinate CLOB requests across spread, fl
 
 **Mock pattern:** `vi.mock('../api')`, `vi.mock('../clobRateLimit')` with coupled mock behavior (triggerClobRateLimit mutates isClobRateLimited's return to replicate production coupling). `vi.useFakeTimers()` for delay verification.
 
-### Data Processing (`processMarket.test.js`, `baseRateEngine.test.js`)
+### Only Facts (`onlyFacts.test.js`)
 
-Tests the market processing pipeline and base rate statistical analysis.
+The app may show, filter by or sort by something only if it is a measured fact, an exact calculation from facts or
+from your own inputs, or a prediction tested against real outcomes that worked. These tests hold it to that: what was
+deleted stays deleted, every screen uses plain values with units, every rate says how many it is based on, and the
+default sort is 24-hour volume. **A new number on screen needs a reason under that rule first.**
+
+### Data Processing (`processMarket.test.js`, `feePipeline.integration.test.js`)
 
 **What's covered:**
-- `processMarket`: price extraction, category inference, edge score calculation, days-left computation, engine integration wiring (theta, resolution, volume efficiency, base rate, conjunction)
-- `computeBaseRates`: YES/NO resolution counting, price bucket distribution, ambiguous resolution filtering
-- `analyzeBaseRate`: weighted average from 4 sources (catPrice×3, category×2, price×2, duration×1), gap classification (NARRATIVE_PREMIUM, NARRATIVE_DISCOUNT, FAIR), null guards for insufficient data
-- `getBaseRateEdgeConfidence`: confidence passthrough
-- `fetchResolvedMarkets`: localStorage cache (24h TTL), concurrent page fetching, exponential backoff with Retry-After header, abort handling
-
-**Mock pattern:** All engine modules mocked via `vi.mock()` — processMarket tests wiring, not engine internals. Base rate engine tests mock `fetch` and `localStorage` for network tests, use real `computeBaseRates`/`analyzeBaseRate` for pure computation tests.
+- `processMarket`: prices, outcomes, categories from Polymarket's tags, trading IDs, spread from the best bid and offer
+- The fee from the market's own schedule, unknown when Polymarket does not state it
 
 ### Your Estimates (`estimates.test.js`, `estimateScoring.test.js`, `ownEstimate.test.js`, `estimatesPage.test.js`, `correctionTable.test.js`)
 
@@ -110,8 +100,8 @@ Tests the estimates you enter: how they are saved, how they are scored, and that
 Tests filtering, sorting, and UI utility functions.
 
 **What's covered:**
-- Multi-criteria filtering: category, price range, volume range, days-left range, edge score, text search
-- Sorting by all columns (volume, price, edge, days left, etc.)
+- Multi-criteria filtering: category, price range, volume range, days-left range, held markets, text search
+- Sorting: 24-hour and total volume, days left, prices, fee
 - `createScaleMapper`: linear and cubic (log) scale mapping with round-trip fidelity
 - `smartRound`: adaptive rounding based on value magnitude (integers for small ranges, $100K increments for large)
 - Defensive inputs: NaN, Infinity, null markets, empty arrays, inverted ranges
@@ -161,7 +151,7 @@ Returns `{ mock, store }` where all methods (`getItem`, `setItem`, `removeItem`)
 ### Assertion Style
 
 - Exact counts over ranges: `expect(callCount).toBe(300)` not `toBeGreaterThan(0)`
-- Exact values over tolerances: `expect(result.baseRate).toBeCloseTo(0.5625, 4)` with worked-out calculation in comment
+- Exact values over tolerances, with the worked-out calculation in a comment
 - URL assertions on specific `mockFetch.mock.calls[n][0]` indices
 - Error shape assertions: `rejects.toMatchObject({ status: 429 })`
 
@@ -175,4 +165,3 @@ Returns `{ mock, store }` where all methods (`getItem`, `setItem`, `removeItem`)
 
 1. **TD-1 (deferred):** `backgroundFetch.test.js` and `hoverPrefetch.test.js` replicate algorithms from `ResultsTable.jsx` instead of importing them. Extraction into standalone modules is planned.
 2. **TD-7 (deferred):** No integration test between real `clobRateLimit` module and consumer fetch loops. The coupling is tested via mock coordination in `backgroundFetch.test.js`.
-3. **No React component tests:** No `@testing-library/react` installed. Component behavior is tested as standalone async functions.

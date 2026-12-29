@@ -64,7 +64,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('a holding without a price', () => {
   it('counts $1 a share toward the limit, and nothing toward value or P&L', async () => {
     const result = await load([row('a'), row('thin', { current_size: 500 })]);
-    expect(result.current.summary).toMatchObject({ totalPositions: 2, totalValue: 50, winRate: 100 });
+    expect(result.current.summary).toMatchObject({ totalPositions: 2, totalValue: 50, inProfit: 1, withPnl: 1 });
     expect(result.current.summary.totalPnl).toBeCloseTo(10);
     expect(result.current.allPositions[1]).toMatchObject({ priceUnavailable: true, currentPrice: null, currentValue: null, unrealizedPnl: null });
     const sized = bet(result.current); // $600 limit − $50 − 500 × $1

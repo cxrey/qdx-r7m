@@ -6,26 +6,55 @@ import {
   fetchMarketByConditionId,
   fetchMarketByTokenId,
 } from '../api';
-import { processMarket, enrichWithBaseRate } from '../processMarket';
+import { processMarkets } from '../processMarkets';
 
 // Shared empty result: clearing state with a fresh [] each time would change
 // fetchedMarkets' identity and force an extra filterAndSort in App.
-const NO_MARKETS = [];
+const NONE = [];
+
+const lower = (text) => String(text ?? '').toLowerCase();
+
+/** The loaded markets a link or ID names. An event's link names all its markets. */
+function findLoaded(markets, { type, extracted, marketSlug }) {
+  if (type === 'MARKET_ID') return markets.filter((m) => String(m.id) === extracted);
+  if (type === 'CONDITION_ID') return markets.filter((m) => lower(m.conditionId) === extracted);
+  // Decimal IDs are trading IDs, never condition IDs
+  if (type === 'TOKEN_ID') return markets.filter((m) => m.clobTokenIds?.some((t) => String(t) === extracted));
+  // `slug` is the event's. Only the whole slug counts: "btc-above-100k" is not
+  // "btc-above-100k-by-june-30".
+  if (marketSlug) return markets.filter((m) => lower(m.marketSlug) === marketSlug);
+  const byMarket = markets.filter((m) => lower(m.marketSlug) === extracted);
+  return type === 'MARKET_URL' && byMarket.length > 0 ? byMarket : [...new Set([...markets.filter((m) => lower(m.slug) === extracted), ...byMarket])];
+}
+
+/** The markets Polymarket has for a link or ID → { markets, event, exact? } or null. */
+async function askPolymarket({ type, extracted, marketSlug }, signal) {
+  if (type === 'MARKET_ID') return fetchMarketById(extracted, signal);
+  if (type === 'CONDITION_ID') return fetchMarketByConditionId(extracted, signal);
+  if (type === 'TOKEN_ID') return fetchMarketByTokenId(extracted, signal);
+  const result = await fetchMarketBySlug(extracted, signal);
+  if (!result?.event) return result;
+  // A nested market lacks what it shares with its event, such as the category
+  const { markets: _nested, ...event } = result.event;
+  const markets = result.markets.map((m) => ({ ...m, events: m.events ?? [event] }));
+  const named = markets.filter((m) => marketSlug && lower(m.slug) === marketSlug);
+  const open = markets.filter((m) => !m.closed && m.active !== false);
+  return { ...result, markets: named.length > 0 ? named : open.length > 0 ? open : markets };
+}
 
 /**
  * Hook that manages direct market lookup by URL/slug/ID.
  *
  * @param {Array} rawMarkets - The loaded markets array
- * @param {Object|null} baseRatesRef - Ref to base rates data (or null)
  * @returns {Object} lookup state and actions
  */
-export function useDirectLookup(rawMarkets, baseRatesRef) {
+export function useDirectLookup(rawMarkets) {
   // Detection result from the last input
   const [detection, setDetection] = useState(null);
   // Fetched markets from API (not found in loaded data)
-  const [fetchedMarkets, setFetchedMarkets] = useState(NO_MARKETS);
-  // The ID of a market found in loaded data
-  const [foundInLoadedId, setFoundInLoadedId] = useState(null);
+  const [fetchedMarkets, setFetchedMarkets] = useState(NONE);
+  // The IDs of the markets found in loaded data
+  const [foundIds, setFoundIds] = useState(NONE);
   // Loading state
   const [lookupLoading, setLookupLoading] = useState(false);
   // Error message
@@ -35,8 +64,8 @@ export function useDirectLookup(rawMarkets, baseRatesRef) {
   const debounceRef = useRef(null);
 
   // Read markets through a ref: listing rawMarkets as a dependency gave
-  // searchLoaded/runLookup a new identity on every price tick, which re-ran
-  // App's lookup effect ~once per second and kept aborting in-flight fetches.
+  // runLookup a new identity on every price tick, which re-ran App's lookup
+  // effect ~once per second and kept aborting in-flight fetches.
   const marketsRef = useRef(rawMarkets);
   marketsRef.current = rawMarkets;
 
@@ -48,140 +77,21 @@ export function useDirectLookup(rawMarkets, baseRatesRef) {
   // re-checked against the loaded set, so loaded-state is part of the key.
   const lastImmediateRef = useRef(null);
 
-  /**
-   * Search loaded markets for a match.
-   */
-  const searchLoaded = useCallback(
-    (det) => {
-      const { type, extracted } = det;
+  const stopPending = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    clearTimeout(debounceRef.current);
+    debounceRef.current = null;
+  }, []);
 
-      for (const m of marketsRef.current) {
-        // Slug matching
-        if (
-          type === 'EVENT_URL' ||
-          type === 'MARKET_URL' ||
-          type === 'SCAN_URL' ||
-          type === 'SLUG'
-        ) {
-          const slug = extracted.toLowerCase();
-          // Exact slug match
-          if (m.slug && m.slug.toLowerCase() === slug) return m;
-          // Partial: loaded slug is prefix of pasted slug (trailing numeric IDs)
-          if (m.slug && slug.startsWith(m.slug.toLowerCase())) return m;
-          // Partial: pasted slug is prefix of loaded slug
-          if (m.slug && m.slug.toLowerCase().startsWith(slug)) return m;
-          // Sanitized title match
-          const sanitized = m.question
-            .toLowerCase()
-            .replace(/[^a-z0-9\s-]/g, '')
-            .replace(/\s+/g, '-');
-          if (sanitized === slug || slug.startsWith(sanitized)) return m;
-        }
-
-        // Market ID matching
-        if (type === 'MARKET_ID') {
-          if (String(m.id) === extracted) return m;
-        }
-
-        // Condition ID matching (0x-hex, compared case-insensitively)
-        if (type === 'CONDITION_ID') {
-          const cond = String(m.conditionId || m.condition_id || '').toLowerCase();
-          if (cond && cond === extracted) return m;
-        }
-
-        // Token ID matching (decimal trading IDs)
-        if (type === 'TOKEN_ID') {
-          if (
-            m.clobTokenIds &&
-            m.clobTokenIds.some((t) => String(t) === extracted)
-          )
-            return m;
-        }
-      }
-
-      return null;
-    },
-    []
-  );
-
-  /**
-   * Process raw API market through the full pipeline with graceful fallback.
-   */
-  const processApiMarket = useCallback(
-    (raw) => {
-      try {
-        const processed = processMarket(raw);
-        // Enrich with base rate if available
-        if (baseRatesRef?.current) {
-          try {
-            const enriched = enrichWithBaseRate(processed, baseRatesRef.current);
-            return { ...enriched, _fromLookup: true };
-          } catch {
-            // Defense-in-depth: if enrichWithBaseRate throws despite its
-            // own try-catch, fall through to return the un-enriched market.
-          }
-        }
-        return { ...processed, _fromLookup: true };
-      } catch (err) {
-        console.warn('[DirectLookup] processMarket failed for', raw.id, err);
-        // Return a minimal object so we can still display something
-        return {
-          id: raw.id,
-          question: raw.question || raw.title || 'Untitled',
-          slug: raw.slug || '',
-          description: raw.description || '',
-          yesPrice: null,
-          noPrice: null,
-          volume: parseFloat(raw.volume || 0),
-          volume24hr: parseFloat(raw.volume24hr || 0),
-          daysLeft: null,
-          endDate: 'N/A',
-          category: 'Other',
-          edgeScore: 0,
-          spread: null,
-          theta: null,
-          resolutionAnalysis: null,
-          volumeEfficiency: null,
-          baseRate: null,
-          clobTokenIds: [],
-          active: raw.active,
-          closed: raw.closed,
-          _fromLookup: true,
-        };
-      }
-    },
-    [baseRatesRef]
-  );
-
-  /**
-   * Fetch from API based on detection type.
-   */
-  const fetchFromApi = useCallback(
-    async (det, signal) => {
-      const { type, extracted } = det;
-
-      if (type === 'MARKET_ID') {
-        return fetchMarketById(extracted, signal);
-      }
-      if (
-        type === 'EVENT_URL' ||
-        type === 'MARKET_URL' ||
-        type === 'SCAN_URL' ||
-        type === 'SLUG'
-      ) {
-        return fetchMarketBySlug(extracted, signal);
-      }
-      if (type === 'CONDITION_ID') {
-        return fetchMarketByConditionId(extracted, signal);
-      }
-      if (type === 'TOKEN_ID') {
-        // Condition IDs are 0x-hex, so a decimal ID is only ever a token
-        return fetchMarketByTokenId(extracted, signal);
-      }
-      return null;
-    },
-    []
-  );
+  /** Set the whole state at once. */
+  const show = useCallback((det, { fetched = NONE, ids = NONE, loading = false, error = null } = {}) => {
+    setDetection(det);
+    setFetchedMarkets(fetched);
+    setFoundIds(ids);
+    setLookupLoading(loading);
+    setLookupError(error);
+  }, []);
 
   /**
    * Run the full detection + lookup pipeline.
@@ -197,123 +107,62 @@ export function useDirectLookup(rawMarkets, baseRatesRef) {
         if (last && last.value === inputValue && last.marketsLoaded === marketsLoaded) return;
         lastImmediateRef.current = null;
       }
-
-      // Cancel any in-flight request
-      if (abortRef.current) {
-        abortRef.current.abort();
-        abortRef.current = null;
-      }
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-        debounceRef.current = null;
-      }
-
-      // Clear state if input is empty
-      if (!inputValue || !inputValue.trim()) {
-        setDetection(null);
-        setFetchedMarkets(NO_MARKETS);
-        setFoundInLoadedId(null);
-        setLookupLoading(false);
-        setLookupError(null);
-        return;
-      }
+      stopPending();
 
       const det = detectMarketLink(inputValue);
-
       // Not a link — clear lookup state, let normal search handle it
       if (det.type === 'TEXT') {
-        setDetection(null);
-        setFetchedMarkets(NO_MARKETS);
-        setFoundInLoadedId(null);
-        setLookupLoading(false);
-        setLookupError(null);
+        show(null);
         return;
       }
-
-      setDetection(det);
-      setLookupError(null);
 
       // Step 1: search loaded data
-      const found = searchLoaded(det);
-      if (found) {
-        setFoundInLoadedId(found.id);
-        setFetchedMarkets(NO_MARKETS);
-        setLookupLoading(false);
+      const found = findLoaded(marketsRef.current, det);
+      if (found.length > 0) {
+        show(det, { ids: found.map((m) => m.id) });
         return;
       }
-
-      setFoundInLoadedId(null);
+      show(det);
 
       // Step 2: fetch from API (with debounce for rapid input, immediate for paste)
       const doFetch = async () => {
         const controller = new AbortController();
         abortRef.current = controller;
         setLookupLoading(true);
-        setFetchedMarkets(NO_MARKETS);
-
-        try {
-          const result = await fetchFromApi(det, controller.signal);
-          if (controller.signal.aborted) return;
-
-          if (result && result.markets && result.markets.length > 0) {
-            const processed = result.markets.map((m) => processApiMarket(m));
-            setFetchedMarkets(processed);
-            setLookupError(null);
-          } else {
-            setFetchedMarkets(NO_MARKETS);
-            setLookupError(
-              'No market found for this link. It may have been removed or the URL may be incorrect.'
-            );
-          }
-        } catch (err) {
-          if (err.name === 'AbortError') return;
-          if (err?.status === 429) {
-            setLookupError('Gamma API rate limited — try again later');
-          } else {
-            setLookupError('Failed to look up market. Please try again.');
-          }
-        } finally {
-          if (!controller.signal.aborted) setLookupLoading(false);
-        }
+        const answer = await askPolymarket(det, controller.signal).then((result) => {
+          const markets = processMarkets(result?.markets ?? []).map((m) => ({ ...m, _fromLookup: true }));
+          if (markets.length === 0) return { error: 'No market found for this link. It may have been removed or the URL may be incorrect.' };
+          return { fetched: markets, error: result.exact === false ? 'No market has exactly this link. This is the one with the closest link.' : null };
+        }, (err) => ({
+          error: err?.status ? 'Gamma API rate limited — try again later' : 'Failed to look up market. Please try again.',
+        }));
+        if (!controller.signal.aborted) show(det, answer);
       };
 
-      if (immediate) {
-        doFetch();
-      } else {
-        debounceRef.current = setTimeout(doFetch, 500);
-      }
+      if (immediate) doFetch();
+      else debounceRef.current = setTimeout(doFetch, 500);
     },
-    [searchLoaded, fetchFromApi, processApiMarket]
+    [show, stopPending]
   );
 
   /**
    * Clear all lookup state (called when search bar is cleared).
    */
   const clearLookup = useCallback(() => {
-    if (abortRef.current) {
-      abortRef.current.abort();
-      abortRef.current = null;
-    }
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-      debounceRef.current = null;
-    }
+    stopPending();
     lastImmediateRef.current = null;
-    setDetection(null);
-    setFetchedMarkets(NO_MARKETS);
-    setFoundInLoadedId(null);
-    setLookupLoading(false);
-    setLookupError(null);
-  }, []);
+    show(null);
+  }, [show, stopPending]);
 
   // Cleanup on unmount — cancel pending debounce/fetch
   useEffect(() => clearLookup, [clearLookup]);
 
   return {
     // State
-    detection,         // { type, extracted, outcomeId } or null
+    detection,         // { type, extracted, outcomeId, marketSlug? } or null
     fetchedMarkets,    // Array of processed markets from API
-    foundInLoadedId,   // ID of market found in loaded data, or null
+    foundIds,          // IDs of the markets found in loaded data
+    foundInLoadedId: foundIds[0] ?? null, // the one to open
     lookupLoading,     // Boolean
     lookupError,       // String or null
     isLookupActive: detection !== null,

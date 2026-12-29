@@ -1,46 +1,60 @@
-import { computeEffectiveFeeRate, computeFeePerShare } from './feeCalculator';
+import { computeEffectiveFeeRate, computeFeePerShare, isFeeKnown } from './feeCalculator';
 import { allInCost, offersFor } from './executionCost';
+import { KELLY_DEFAULT_BANKROLL, KELLY_DEFAULT_MAX_POSITION_PCT, KELLY_DEFAULT_FRACTION, MS_PER_DAY } from './engineConfig';
+import { outcomeNames, yesFirst } from './utils/outcomes';
 
 /**
- * KellyEngine.js — Pure JS utility for Kelly Criterion position sizing.
- * Provides bet sizing calculations with sensitivity analysis, scenario modeling,
- * re-evaluation triggers, and portfolio-level constraints.
- *
- * DESIGN PHILOSOPHY: This is a MATHEMATICAL TOOL, not financial advice.
- * All outputs include uncertainty ranges. Fractional Kelly scaling is
- * robustness-aware — less confident edges get smaller fractions.
+ * KellyEngine.js — the Kelly formula for the user's own estimate, their limits,
+ * and their decision journal. Everything is an exact calculation from the
+ * estimate, the settings, the price and the order book: the app adds no
+ * judgement of its own about how good an estimate is.
  */
 
 // ─── Settings & Storage ─────────────────────────────────────────────
 
 const SETTINGS_KEY = 'pm_kelly_settings';
 const JOURNAL_KEY = 'pm_kelly_journal';
-const CALIBRATION_KEY = 'pm_kelly_calibration';
-// Correlation assumed for a bet in a market already in the portfolio (the
-// cap pair correlations use in PortfolioEngine)
-const ALREADY_HELD_CORRELATION = 0.95;
+/** Copies of a stored journal that could not be read, made before saving over it. */
+const JOURNAL_BACKUP_PREFIX = 'pm_kelly_journal_unreadable:';
+
+const JOURNAL_LIST_SIZE = 200;
 
 const DEFAULT_SETTINGS = {
-  bankroll: 1000,
-  maxPositionPct: 20,       // % of bankroll for any single bet
-  maxTotalExposure: 80,     // % of bankroll across all positions
-  minPracticalBet: 5,       // $ minimum to bother placing
-  defaultFraction: 0.25,    // default Kelly fraction (quarter-Kelly)
-  correlationPenalty: true,  // reduce sizing for correlated positions
+  bankroll: KELLY_DEFAULT_BANKROLL,
+  maxPositionPct: KELLY_DEFAULT_MAX_POSITION_PCT, // % of bankroll in one side of one market, holdings included
+  maxTotalExposure: 80,                           // % of bankroll across all positions
+  minPracticalBet: 5,                             // $ minimum to bother placing
+  defaultFraction: KELLY_DEFAULT_FRACTION,        // the Kelly fraction every bet uses
 };
 
-export function getKellySettings() {
-  try {
-    const stored = localStorage.getItem(SETTINGS_KEY);
-    if (stored) return { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
-  } catch { /* ignore */ }
-  return { ...DEFAULT_SETTINGS };
+const settingsListeners = new Set();
+
+/** Calls `listener` whenever the settings change, here or in another tab. Returns a function that stops it. */
+export function onKellySettingsChange(listener) {
+  const onStorage = (e) => { if (e.key === null || e.key === SETTINGS_KEY) listener(); };
+  settingsListeners.add(listener);
+  window.addEventListener('storage', onStorage);
+  return () => { settingsListeners.delete(listener); window.removeEventListener('storage', onStorage); };
 }
 
+/** The saved settings; a missing or damaged one falls back to its default. Settings of deleted features are kept. */
+export function getKellySettings() {
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch { /* unreadable: the defaults */ }
+  const settings = { ...(stored && typeof stored === 'object' ? stored : null) };
+  for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
+    if (!(Number.isFinite(settings[key]) && settings[key] >= 0)) settings[key] = value;
+  }
+  return settings;
+}
+
+/** @returns {boolean} whether the browser stored them */
 export function saveKellySettings(settings) {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch { /* ignore */ }
+  } catch { return false; }
+  settingsListeners.forEach((listener) => listener());
+  return true;
 }
 
 // ─── Core Kelly Calculation ─────────────────────────────────────────
@@ -61,8 +75,7 @@ export function saveKellySettings(settings) {
  * @param {Object} [feeParams] - market.feeParams; null = no fees
  * @param {Object} [opts]
  * @param {number} [opts.cost] - all-in cost per share (e.g. from allInCost)
- * @param {number} [opts.maxFraction] - your Kelly fraction λ (settings.defaultFraction);
- *   the robustness tier caps it further for weaker edges
+ * @param {number} [opts.maxFraction] - your Kelly fraction λ (settings.defaultFraction), used as it is
  * @param {{ fraction: number, cost: number }} [opts.fullBet] - the best full bet on the
  *   actual offers (share of bankroll, and its all-in cost per share), which replaces
  *   f* above: that formula holds only when every share costs the same
@@ -70,15 +83,16 @@ export function saveKellySettings(settings) {
  */
 export function calculateKelly(estProb, marketPrice, side = 'YES', feeParams = null, opts = {}) {
   // Validate inputs
-  if (estProb < 0 || estProb > 1 || marketPrice <= 0 || marketPrice >= 1) {
+  if (!(estProb >= 0 && estProb <= 1 && marketPrice > 0 && marketPrice < 1) || (side !== 'YES' && side !== 'NO')) {
     return { valid: false, reason: 'Invalid inputs' };
   }
+  if (!isFeeKnown(feeParams)) return { valid: false, reason: 'The fee is not known' };
 
   // p = probability the selected side wins
   const p = side === 'YES' ? estProb : 1 - estProb;
   const q = 1 - p;
 
-  // Raw edge at the quoted price, before any costs (per dollar)
+  // Expected return per dollar at the quoted price, before any costs
   const edge = p / marketPrice - 1;
   // Fee as a fraction of trade value at the quoted price (for display)
   const takerFeeRate = computeEffectiveFeeRate(marketPrice, feeParams);
@@ -102,8 +116,8 @@ export function calculateKelly(estProb, marketPrice, side = 'YES', feeParams = n
   const breakEvenProb = cost;
   const gapPp = (p - cost) * 100;
 
-  // NO_EDGE_DETECTABLE check
-  if (gapPp < 0.5 && !opts.fullBet) {
+  // Your estimate says a share is worth no more than it costs (or by rounding error): the best bet is $0
+  if (gapPp < 1e-9 && !opts.fullBet) {
     return {
       valid: true,
       noEdge: true,
@@ -118,23 +132,17 @@ export function calculateKelly(estProb, marketPrice, side = 'YES', feeParams = n
       takerFeeRate,
       fullKelly: 0,
       evPerShare: p - cost,
-      reason: gapPp <= 0
-        ? (p > marketPrice
-          ? 'Fill price and fees use up your edge'
-          : 'Market price already reflects or exceeds your estimate')
-        : 'Edge too small to be meaningful (< 0.5pp)',
+      reason: p > marketPrice
+        ? 'Your estimate is above the market price, but not above the cost of buying'
+        : 'Your estimate is not above the market price',
     };
   }
 
   // Full Kelly: the best bet on the actual offers, else f* = (p − c̄) / (1 − c̄)
   const { fraction: fullKelly, cost: fullCost } = opts.fullBet ?? { fraction: (p - cost) / (1 - cost), cost };
 
-  // Fraction λ: your setting, capped by the robustness tier (of the full bet's edge)
   const fullGapPp = (p - fullCost) * 100;
-  const robustness = assessRobustness(fullGapPp, estProb);
-  const fractionMultiplier = Number.isFinite(opts.maxFraction) && opts.maxFraction > 0
-    ? Math.min(opts.maxFraction, robustness.kellyFraction)
-    : robustness.kellyFraction;
+  const fractionMultiplier = opts.maxFraction > 0 && opts.maxFraction <= 1 ? opts.maxFraction : DEFAULT_SETTINGS.defaultFraction;
   const fractionalKelly = fullKelly * fractionMultiplier;
 
   // Expected growth rate (log utility)
@@ -160,7 +168,6 @@ export function calculateKelly(estProb, marketPrice, side = 'YES', feeParams = n
     feeAdjustedFullKelly: fullKelly, // kept for callers; costs are now in fullKelly
     fractionalKelly,
     fractionMultiplier,
-    robustness,
     odds: b,
     growthRate,
     expectedValue: netEdge,
@@ -195,25 +202,24 @@ function bestFullBet(p, offers, bankroll) {
 
 /**
  * Kelly on the offers you'd actually fill against: the best full bet on them
- * (see bestFullBet), then the fraction λ of it. λ is judged on the full bet's
- * average cost.
+ * (see bestFullBet), then the fraction λ of it.
  *
  * @param {object} opts — calculateKelly's inputs plus allInCost's:
- *   { estProb, side, marketPrice, feeParams, bankroll, maxFraction, book, bookSide, spread }
+ *   { estProb, side, marketPrice, feeParams, bankroll, maxFraction, book, bookSide, ask, spread }
  * @returns {{ kelly: object, quote: object, fullDollars: number }} kelly and quote are
  *   priced at the suggested bet's own cost; fullDollars is the best full bet
  */
 export function calculateKellyAtExecution({
   estProb, side, marketPrice, feeParams = null, bankroll, maxFraction,
-  book = null, bookSide = 'YES', spread = null,
+  book = null, bookSide = 'YES', ask = null, spread = null,
 }) {
-  const order = { side, price: marketPrice, spread, book, bookSide, feeParams };
+  const order = { side, price: marketPrice, ask, spread, book, bookSide, feeParams };
   const kellyAt = (cost, fullBet) => calculateKelly(estProb, marketPrice, side, feeParams, { cost, maxFraction, fullBet });
 
   const { offers } = offersFor(order);
   const fullDollars = bestFullBet(side === 'YES' ? estProb : 1 - estProb, offers, bankroll);
 
-  // No edge on the cheapest share means no size has one
+  // Not worth buying at the cheapest offer means not worth it at any size
   const first = allInCost({ ...order, dollars: 0 });
   const cheapest = kellyAt(offers.length > 0 ? offers[0].price + offers[0].fee : first.cost);
   if (!cheapest.valid || cheapest.noEdge) return { kelly: cheapest, quote: first, fullDollars };
@@ -228,122 +234,6 @@ export function calculateKellyAtExecution({
   return { kelly: kellyAt(quote.cost, fullBet), quote, fullDollars };
 }
 
-// The strongest robustness tier's fraction (half Kelly) — the most any edge
-// is sized at, so a λ setting above it has no effect
-export const MAX_KELLY_FRACTION = 0.5;
-
-/**
- * Assess robustness of the edge and determine Kelly fraction.
- */
-function assessRobustness(rawGapPp, estProb) {
-  // 43% − 41% is 1.9999999999999962 points in floating point; it must count as 2
-  const gapPp = Math.round(rawGapPp * 1e9) / 1e9;
-  // How far is our estimate from 50/50 (max uncertainty)?
-  const distFromCenter = Math.abs(estProb - 0.5);
-
-  // `reason`: why no more than kellyFraction is used
-  let level, kellyFraction, label, reason;
-
-  if (gapPp >= 10 && distFromCenter > 0.2) {
-    level = 'ROBUST';
-    kellyFraction = MAX_KELLY_FRACTION;  // half-Kelly
-    label = 'Robust edge - half Kelly';
-    reason = 'it is the most the app uses';
-  } else if (gapPp >= 5) {
-    level = 'SOLID';
-    kellyFraction = 0.25; // quarter-Kelly
-    label = 'Solid edge - quarter Kelly';
-    reason = gapPp >= 10 ? 'your estimate is between 30% and 70%' : 'the edge is under 10 points';
-  } else if (gapPp >= 2) {
-    level = 'MODERATE';
-    kellyFraction = 0.25; // quarter-Kelly
-    label = 'Moderate edge - quarter Kelly';
-    reason = 'the edge is small';
-  } else {
-    level = 'FRAGILE';
-    kellyFraction = 0.125; // eighth-Kelly
-    label = 'Fragile edge - eighth Kelly';
-    reason = 'the edge is very small';
-  }
-
-  return { level, kellyFraction, label, reason };
-}
-
-// ─── Multi-Outcome Kelly ────────────────────────────────────────────
-
-/**
- * Calculate Kelly fractions for a multi-outcome market (3+ outcomes).
- *
- * APPROXIMATION: computes an independent binary Kelly per outcome, then
- * scales proportionally if the total exceeds the allocation cap. This is
- * NOT true multi-outcome Kelly (which requires joint optimization) and
- * tends to overstate risk for mutually exclusive outcomes, where
- * simultaneous YES bets partially hedge each other — so it errs
- * conservative on sizing.
- *
- * @param {Array<{name: string, estProb: number, marketPrice: number}>} outcomes
- * Each outcome may carry its own `feeParams` (outcomes of one event can sit
- * in different fee categories); `defaultFeeParams` covers outcomes without.
- *
- * @param {Array<{name: string, estProb: number, marketPrice: number, feeParams?: Object}>} outcomes
- * @param {Object} defaultFeeParams - fallback feeParams for outcomes without their own
- * @returns {Object} Multi-outcome Kelly result
- */
-export function calculateMultiOutcomeKelly(outcomes, defaultFeeParams = null) {
-  if (!outcomes || outcomes.length < 2) {
-    return { valid: false, reason: 'Need at least 2 outcomes' };
-  }
-
-  // Normalize estimated probabilities to sum to 1
-  const totalProb = outcomes.reduce((s, o) => s + o.estProb, 0);
-  if (totalProb <= 0) {
-    return { valid: false, reason: 'Probabilities must be positive' };
-  }
-
-  const normalized = outcomes.map((o) => ({
-    ...o,
-    estProb: o.estProb / totalProb,
-    odds: (1 - o.marketPrice) / o.marketPrice,
-    edge: o.estProb / totalProb - o.marketPrice,
-  }));
-
-  // For each outcome, calculate independent Kelly as if it were binary
-  const results = normalized.map((o) => {
-    const kelly = calculateKelly(o.estProb, o.marketPrice, 'YES', o.feeParams ?? defaultFeeParams);
-    return {
-      name: o.name,
-      estProb: o.estProb,
-      marketPrice: o.marketPrice,
-      edge: o.edge,
-      edgePp: o.edge * 100,
-      kelly,
-      recommendedFraction: kelly.valid && !kelly.noEdge ? kelly.fractionalKelly : 0,
-    };
-  });
-
-  // Check total allocation doesn't exceed 100%
-  const totalAllocation = results.reduce((s, r) => s + r.recommendedFraction, 0);
-
-  // Scale down proportionally if over-allocated
-  let scaledResults = results;
-  if (totalAllocation > 0.8) {
-    const scale = 0.8 / totalAllocation;
-    scaledResults = results.map((r) => ({
-      ...r,
-      recommendedFraction: r.recommendedFraction * scale,
-      scaled: true,
-    }));
-  }
-
-  return {
-    valid: true,
-    outcomes: scaledResults,
-    totalAllocation: scaledResults.reduce((s, r) => s + r.recommendedFraction, 0),
-    probsNormalized: Math.abs(totalProb - 1) > 1e-9,
-    originalProbSum: totalProb,
-  };
-}
-
 // ─── Sensitivity Table ──────────────────────────────────────────────
 
 /**
@@ -355,7 +245,7 @@ export function calculateMultiOutcomeKelly(outcomes, defaultFeeParams = null) {
  * @param {string} side - 'YES' or 'NO'
  * @param {Object} settings - Kelly settings
  * @param {Object} feeParams - market.feeParams
- * @param {Object} [order] - { maxFraction, book, bookSide, spread }, passed to calculateKellyAtExecution
+ * @param {Object} [order] - { maxFraction, book, bookSide, ask }, passed to calculateKellyAtExecution
  * @returns {Array} Rows of sensitivity data
  */
 export function calculateSensitivityTable(marketPrice, centerProb, side = 'YES', settings = null, feeParams = null, order = {}) {
@@ -366,7 +256,7 @@ export function calculateSensitivityTable(marketPrice, centerProb, side = 'YES',
   const steps = [];
   for (let delta = -15; delta <= 15; delta += 2.5) {
     const prob = centerProb + delta / 100;
-    if (prob > 0.02 && prob < 0.98) {
+    if (prob > 1e-9 && prob < 1 - 1e-9) {
       steps.push(prob);
     }
   }
@@ -417,9 +307,6 @@ export function calculateScenarios(betSize, marketPrice, side, estProb, settings
   const s = settings || getKellySettings();
 
   // Shares purchased at the selected side's own price.
-  // (Previously NO inverted the price a second time — callers already pass
-  // noPrice for NO — so NO bets were priced at ~yesPrice and shares/EV
-  // were wrong.)
   const entryPrice = marketPrice;
   const shares = betSize / entryPrice;
 
@@ -478,84 +365,6 @@ export function calculateScenarios(betSize, marketPrice, side, estProb, settings
   };
 }
 
-// ─── Re-evaluation Triggers ─────────────────────────────────────────
-
-/**
- * Calculate when you should re-evaluate a position.
- *
- * @param {number} entryPrice - Price at entry
- * @param {number} estProb - Estimated probability at entry
- * @param {number} daysLeft - Days until market resolution
- * @param {Object} theta - Theta data from ThetaEngine (optional)
- * @returns {Object} Re-evaluation triggers
- */
-export function calculateReEvalTrigger(entryPrice, estProb, daysLeft, theta = null) {
-  const triggers = [];
-
-  // Price movement triggers
-  const priceTriggerUp = Math.min(0.99, entryPrice + 0.10);
-  const priceTriggerDown = Math.max(0.01, entryPrice - 0.10);
-  triggers.push({
-    type: 'PRICE_MOVE',
-    label: `Price moves above ${(priceTriggerUp * 100).toFixed(0)}c or below ${(priceTriggerDown * 100).toFixed(0)}c`,
-    upperBound: priceTriggerUp,
-    lowerBound: priceTriggerDown,
-  });
-
-  // Time-based triggers
-  if (daysLeft != null && daysLeft > 0) {
-    // Re-evaluate at certain time milestones
-    const milestones = [
-      { pct: 0.5, label: 'Halfway to resolution' },
-      { pct: 0.75, label: '75% of time elapsed' },
-      { pct: 0.9, label: '90% of time elapsed' },
-    ];
-    for (const m of milestones) {
-      const daysAtMilestone = daysLeft * (1 - m.pct);
-      if (daysAtMilestone > 1) {
-        triggers.push({
-          type: 'TIME',
-          label: `${m.label} (~${Math.round(daysAtMilestone)} days from now)`,
-          daysFromNow: Math.round(daysAtMilestone),
-        });
-      }
-    }
-  }
-
-  // Theta-aware: if high theta, re-evaluate sooner
-  if (theta?.bestTheta != null) {
-    const dailyDecay = Math.abs(theta.bestTheta) * 100; // cents/day
-    if (dailyDecay > 0.5) {
-      const daysTo5c = 5 / dailyDecay;
-      triggers.push({
-        type: 'THETA',
-        label: `High time decay (~${dailyDecay.toFixed(1)}c/day) - re-evaluate in ${Math.round(daysTo5c)} days`,
-        daysFromNow: Math.round(daysTo5c),
-        dailyDecay,
-      });
-    }
-  }
-
-  // Volume trigger: re-evaluate if market gets significantly more liquid
-  triggers.push({
-    type: 'VOLUME',
-    label: 'Volume doubles or unusual activity detected',
-  });
-
-  // New information trigger
-  triggers.push({
-    type: 'INFO',
-    label: 'Material new information about the underlying event',
-  });
-
-  return {
-    triggers,
-    nextReEval: triggers
-      .filter((t) => t.daysFromNow != null)
-      .sort((a, b) => a.daysFromNow - b.daysFromNow)[0] || null,
-  };
-}
-
 // ─── Portfolio Constraints ──────────────────────────────────────────
 
 /** Names the holdings without a price, largest first. */
@@ -566,15 +375,14 @@ function unpricedNote(unpriced) {
 }
 
 /**
- * Apply portfolio-level constraints to a proposed bet.
+ * Apply the user's own limits to a proposed bet.
  *
  * @param {number} rawDollars - Unconstrained bet size
  * @param {Object} market - Market data
  * @param {Object} portfolio - Portfolio hook data (optional)
  * @param {Object} settings - Kelly settings
- * @param {'YES'|'NO'|null} side - Side being bet. Needed to tell adding to a
- *   position you hold in this market from offsetting it; when unknown, the
- *   conservative "adds to it" penalty applies.
+ * @param {'YES'|'NO'|null} side - Side being bet; when unknown, shares held on
+ *   both sides of this market count towards the position limit
  * @returns {Object} Constrained sizing result
  */
 export function applyPortfolioConstraints(rawDollars, market, portfolio = null, settings = null, side = null) {
@@ -583,15 +391,21 @@ export function applyPortfolioConstraints(rawDollars, market, portfolio = null, 
   let adjustedDollars = rawDollars;
   let noBetReason = null; // set when a holding without a price rules out any bet
 
-  // 1. Max position size
+  // 1. Max position size, counting what is already held on this side. A share
+  // without a price counts as $1, as below.
   const maxPosition = s.bankroll * (s.maxPositionPct / 100);
-  if (adjustedDollars > maxPosition) {
+  const shares = portfolio?.hasPortfolio ? portfolio.heldShares?.(market) : null;
+  const held = (side !== 'NO' ? (shares?.yes ?? 0) * (market.yesPrice ?? 1) : 0)
+    + (side !== 'YES' ? (shares?.no ?? 0) * (market.noPrice ?? 1) : 0);
+  const room = Math.max(0, maxPosition - held);
+  if (adjustedDollars > room) {
     constraints.push({
       type: 'MAX_POSITION',
-      label: `Capped at ${s.maxPositionPct}% of bankroll ($${maxPosition.toFixed(0)})`,
+      label: `Capped at ${s.maxPositionPct}% of bankroll ($${maxPosition.toFixed(0)})`
+        + (held > 0 ? `, counting the $${held.toFixed(0)} you already hold` : ''),
       original: adjustedDollars,
     });
-    adjustedDollars = maxPosition;
+    adjustedDollars = room;
   }
 
   // 2. Max total exposure. A share without a price counts as $1 here (the
@@ -616,68 +430,7 @@ export function applyPortfolioConstraints(rawDollars, market, portfolio = null, 
     adjustedDollars = remaining;
   }
 
-  // 3. Correlation penalty
-  if (s.correlationPenalty && portfolio?.hasPortfolio && portfolio.screenTrade) {
-    const screening = portfolio.screenTrade(market);
-    const held = screening?.alreadyHeld; // { yes, no } shares in this market
-    const betSide = side === 'YES' || side === 'NO' ? side : null;
-    const heldOnBetSide = held && betSide ? held[betSide.toLowerCase()] : 0;
-    const otherSide = betSide === 'YES' ? 'NO' : 'YES';
-    const heldOnOtherSide = held && betSide ? held[otherSide.toLowerCase()] : 0;
-
-    if (held && (!betSide || heldOnBetSide > 0)) {
-      // Adding to a position in this very market is the most concentrated
-      // bet there is: penalize it like the strongest correlation (the 0.95
-      // cap). Side unknown → assume it adds (conservative).
-      const penalty = 1 - (ALREADY_HELD_CORRELATION - 0.5);
-      constraints.push({
-        type: 'CORRELATION',
-        label: betSide
-          ? `Adds to your existing ${betSide} position in this market (${heldOnBetSide.toFixed(0)} shares), reduced by ${((1 - penalty) * 100).toFixed(0)}%`
-          : `Adds to a market you already hold, reduced by ${((1 - penalty) * 100).toFixed(0)}%`,
-        original: adjustedDollars,
-      });
-      adjustedDollars *= penalty;
-    } else {
-      if (heldOnOtherSide > 0) {
-        // Betting the other side offsets the position rather than adding
-        // risk — say so, without a penalty for it
-        constraints.push({
-          type: 'OFFSET',
-          label: `Offsets your existing ${otherSide} position in this market (${heldOnOtherSide.toFixed(0)} shares) — no concentration penalty`,
-        });
-      }
-      // With the side known, use the screening's per-side view: positions on
-      // other outcomes of a mutually exclusive event carry their exact,
-      // price-implied payoff correlation — strongly negative ones are hedges
-      // (noted, not penalized), strongly positive ones are penalized, and
-      // near-zero ones (e.g. two longshots) are neither. Other correlations
-      // are unsigned, so they're penalized either way.
-      const risk = betSide ? screening?.sideRisk?.[betSide] : null;
-      for (const h of risk?.hedges ?? []) {
-        constraints.push({
-          type: 'OFFSET',
-          label: `Hedges your ${h.side} position in "${h.question.slice(0, 40)}" (outcomes of one event; r=${h.correlation.toFixed(2)}) — no correlation penalty`,
-        });
-      }
-      const correlation = risk ? risk.correlation : screening?.maxCorrelation;
-      if (correlation > 0.5) {
-        const penalty = 1 - (correlation - 0.5); // 0.5 corr = no penalty, 1.0 = 50% reduction
-        const penalizedDollars = adjustedDollars * penalty;
-        const pct = ((1 - penalty) * 100).toFixed(0);
-        constraints.push({
-          type: 'CORRELATION',
-          label: risk?.directionKnown
-            ? `Moves with your ${risk.side} position in "${risk.question.slice(0, 40)}" (outcomes of one event; r=${correlation.toFixed(2)}), reduced by ${pct}%`
-            : `Correlated with another position (r=${correlation.toFixed(2)}; direction not modelled), reduced by ${pct}%`,
-          original: adjustedDollars,
-        });
-        adjustedDollars = penalizedDollars;
-      }
-    }
-  }
-
-  // 4. Minimum practical bet check
+  // 3. Minimum practical bet check
   const belowMinimum = adjustedDollars > 0 && adjustedDollars < s.minPracticalBet;
   if (belowMinimum) {
     constraints.push({
@@ -686,14 +439,7 @@ export function applyPortfolioConstraints(rawDollars, market, portfolio = null, 
     });
   }
 
-  // 5. Min bet as % of bankroll check
   const pctOfBankroll = s.bankroll > 0 ? (adjustedDollars / s.bankroll) * 100 : 0;
-  if (pctOfBankroll < 1 && adjustedDollars > 0) {
-    constraints.push({
-      type: 'TINY_FRACTION',
-      label: 'Less than 1% of bankroll - edge may not be worth the attention cost',
-    });
-  }
 
   return {
     rawDollars,
@@ -708,16 +454,47 @@ export function applyPortfolioConstraints(rawDollars, market, portfolio = null, 
 
 // ─── Decision Journal ───────────────────────────────────────────────
 
-export function getJournalEntries() {
+/** Stored text → its entries, or null if it isn't a journal. */
+function parseJournal(text) {
   try {
-    const stored = localStorage.getItem(JOURNAL_KEY);
-    return stored ? JSON.parse(stored) : [];
+    const entries = JSON.parse(text);
+    return Array.isArray(entries) ? entries.filter((e) => e && typeof e === 'object') : null;
+  } catch { return null; }
+}
+
+/** Every entry, newest first. Nothing but deleteJournalEntry ever removes one. */
+export function getAllJournalEntries() {
+  try {
+    return parseJournal(localStorage.getItem(JOURNAL_KEY)) ?? [];
   } catch { return []; }
 }
 
+/** The newest entries: as many as the journal lists at once. */
+export function getJournalEntries() {
+  return getAllJournalEntries().slice(0, JOURNAL_LIST_SIZE);
+}
+
+/** Throws when the browser refuses. If the copy fails so does the save: unreadable text is never lost. */
+function writeJournal(entries) {
+  const stored = localStorage.getItem(JOURNAL_KEY);
+  if (stored != null && !parseJournal(stored)) localStorage.setItem(JOURNAL_BACKUP_PREFIX + Date.now(), stored);
+  localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
+  journalListeners.forEach((listener) => listener());
+}
+
+const journalListeners = new Set();
+
+/** Calls `listener` whenever the journal changes, here or in another tab. Returns a function that stops it. */
+export function onJournalChange(listener) {
+  const onStorage = (e) => { if (e.key === null || e.key === JOURNAL_KEY) listener(); };
+  journalListeners.add(listener);
+  window.addEventListener('storage', onStorage);
+  return () => { journalListeners.delete(listener); window.removeEventListener('storage', onStorage); };
+}
+
+/** @returns {object|null} the entry as stored, or null if the browser refused to store it */
 export function saveJournalEntry(entry) {
   try {
-    const entries = getJournalEntries();
     const newEntry = {
       id: `j_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       createdAt: new Date().toISOString(),
@@ -726,38 +503,33 @@ export function saveJournalEntry(entry) {
       resolved: false,
       outcome: null,
     };
-    entries.unshift(newEntry);
-    // Keep max 200 entries
-    if (entries.length > 200) entries.length = 200;
-    localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
+    writeJournal([newEntry, ...getAllJournalEntries()]);
     return newEntry;
   } catch { return null; }
 }
 
 export function addReEvaluation(entryId, reEval) {
   try {
-    const entries = getJournalEntries();
+    const entries = getAllJournalEntries();
     const entry = entries.find((e) => e.id === entryId);
     if (!entry) return false;
-    entry.reEvaluations.push({
-      timestamp: new Date().toISOString(),
-      ...reEval,
-    });
-    localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
+    entry.reEvaluations = [...(entry.reEvaluations ?? []), { timestamp: new Date().toISOString(), ...reEval }];
+    writeJournal(entries);
     return true;
   } catch { return false; }
 }
 
 export function resolveJournalEntry(entryId, outcome, { auto = false } = {}) {
   try {
-    const entries = getJournalEntries();
+    const entries = getAllJournalEntries();
     const entry = entries.find((e) => e.id === entryId);
     if (!entry) return false;
+    if (auto && entry.resolved) return false; // resolved by hand while the lookup ran
     entry.resolved = true;
     entry.outcome = outcome; // 'WIN', 'LOSS', or 'SCRATCH'
     entry.resolvedAt = new Date().toISOString();
     if (auto) entry.autoResolved = true; // from the market's settlement, not by hand
-    localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
+    writeJournal(entries);
     return true;
   } catch { return false; }
 }
@@ -765,55 +537,33 @@ export function resolveJournalEntry(entryId, outcome, { auto = false } = {}) {
 /** Merge fields into an entry (auto-resolution check stamps, markouts). */
 export function updateJournalEntry(entryId, patch) {
   try {
-    const entries = getJournalEntries();
+    const entries = getAllJournalEntries();
     const entry = entries.find((e) => e.id === entryId);
     if (!entry) return false;
     Object.assign(entry, patch);
-    localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
+    writeJournal(entries);
     return true;
   } catch { return false; }
 }
 
 export function deleteJournalEntry(entryId) {
   try {
-    const entries = getJournalEntries().filter((e) => e.id !== entryId);
-    localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
+    const before = getAllJournalEntries();
+    const entries = before.filter((e) => e.id !== entryId);
+    if (entries.length === before.length) return false;
+    writeJournal(entries);
     return true;
   } catch { return false; }
 }
 
 // ─── Calibration Tracking ───────────────────────────────────────────
 
-export function getCalibrationData() {
-  try {
-    const stored = localStorage.getItem(CALIBRATION_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch { return []; }
-}
-
-export function addCalibrationPoint(point) {
-  try {
-    const data = getCalibrationData();
-    data.push({
-      timestamp: new Date().toISOString(),
-      ...point,
-    });
-    // Keep last 500 points
-    if (data.length > 500) data.splice(0, data.length - 500);
-    localStorage.setItem(CALIBRATION_KEY, JSON.stringify(data));
-    return true;
-  } catch { return false; }
-}
-
-// Fewer resolved entries than this and the scores are mostly noise
-export const MIN_CALIBRATION_SAMPLE = 30;
 const LOG_LOSS_CLIP = 0.01;
 
 /**
  * Whether the event (YES) happened, from a resolved entry: 1, 0, or null
  * (unresolved / scratched). `estProb` is P(YES) whichever side was bet, so it
- * must be scored against YES — not against "the chosen side won", which
- * mis-scored every NO bet (a winning NO at P(YES)=0.2 scored 0.64, not 0.04).
+ * must be scored against YES, not against "the chosen side won".
  */
 export function yesOutcome(entry) {
   if (!entry?.resolved || (entry.outcome !== 'WIN' && entry.outcome !== 'LOSS')) return null;
@@ -839,7 +589,7 @@ function logLoss(p, y) {
  *
  * @param {object[]} [entries] — journal entries (default: the stored journal)
  */
-export function computeCalibrationMetrics(entries = getJournalEntries()) {
+export function computeCalibrationMetrics(entries = getAllJournalEntries()) {
   const scored = entries
     .map((e) => ({ e, y: yesOutcome(e) }))
     .filter(({ e, y }) => y != null && Number.isFinite(e.estProb));
@@ -850,23 +600,20 @@ export function computeCalibrationMetrics(entries = getJournalEntries()) {
   for (let lower = 0; lower < 100; lower += 10) {
     const upper = lower + 10;
     const inBucket = scored.filter(({ e }) => {
-      const pct = e.estProb * 100;
+      const pct = Math.round(e.estProb * 1e9) / 1e7; // 1 - 0.9 is 0.09999…, which is 10%
       return pct >= lower && (pct < upper || (upper === 100 && pct <= 100));
     });
     if (inBucket.length === 0) continue;
 
     const yesCount = inBucket.filter(({ y }) => y === 1).length;
     const actualRate = yesCount / inBucket.length;
-    const midpoint = (lower + upper) / 2 / 100;
 
     buckets.push({
       range: `${lower}-${upper}%`,
-      midpoint,
+      averageEstimate: inBucket.reduce((sum, { e }) => sum + e.estProb, 0) / inBucket.length,
       count: inBucket.length,
       wins: yesCount, // YES outcomes in the bucket
       actualRate,
-      calibrationError: actualRate - midpoint,
-      overconfident: actualRate < midpoint,
     });
   }
 
@@ -883,14 +630,10 @@ export function computeCalibrationMetrics(entries = getJournalEntries()) {
   const benchmarked = scored.filter(({ e }) => marketYesProb(e) != null);
   let marketBrier = null;
   let marketLogLoss = null;
-  let skillScore = null;
   if (benchmarked.length > 0) {
     const n = benchmarked.length;
-    const youBrier = benchmarked.reduce((s, { e, y }) => s + brier(e.estProb, y), 0) / n;
     marketBrier = benchmarked.reduce((s, { e, y }) => s + brier(marketYesProb(e), y), 0) / n;
     marketLogLoss = benchmarked.reduce((s, { e, y }) => s + logLoss(marketYesProb(e), y), 0) / n;
-    // Brier skill score: > 0 = better than the price you bet against
-    skillScore = marketBrier > 0 ? 1 - youBrier / marketBrier : null;
   }
 
   return {
@@ -902,9 +645,7 @@ export function computeCalibrationMetrics(entries = getJournalEntries()) {
     logLoss: logLossScore,
     marketBrier,
     marketLogLoss,
-    skillScore,
     benchmarkCount: benchmarked.length,
-    smallSample: totalResolved < MIN_CALIBRATION_SAMPLE,
   };
 }
 
@@ -912,7 +653,7 @@ export function computeCalibrationMetrics(entries = getJournalEntries()) {
 //
 // How far the price of the side you bet moved in your favour 1 and 7 days
 // after you recorded the decision, in cents: price(t + h) − entry price.
-// Unlike P&L this needs no resolution, so it gives skill feedback in days.
+// Unlike P&L this needs no resolution, so it can be seen within days.
 // (A true "closing line" is ill-defined here: prices run to 0/1 at
 // settlement, and old price history gets pruned — so values are stored once
 // found.) A horizon at/after the market's end, or one where the price has
@@ -925,7 +666,6 @@ export const MARKOUT_HORIZONS = [
 const MARKOUT_WINDOW_S = 6 * 3600; // look back this far from t + h for the last price
 const MARKOUT_GIVE_UP_DAYS = 30; // no history this long after t + h → treat as unavailable
 const MARKOUT_MAX_FETCHES = 20; // per run
-const DAY_MS = 86_400_000;
 
 function sideTokenId(entry) {
   return entry.side === 'NO' ? entry.noTokenId : entry.yesTokenId;
@@ -935,7 +675,7 @@ function sideTokenId(entry) {
 function dueMarkouts(entry, now) {
   const created = Date.parse(entry.createdAt);
   if (!Number.isFinite(created) || !sideTokenId(entry) || !Number.isFinite(entry.marketPrice)) return [];
-  return MARKOUT_HORIZONS.filter((h) => entry[h.key] === undefined && created + h.days * DAY_MS <= now);
+  return MARKOUT_HORIZONS.filter((h) => entry[h.key] === undefined && created + h.days * MS_PER_DAY <= now);
 }
 
 /**
@@ -947,10 +687,10 @@ function dueMarkouts(entry, now) {
 export async function updateMarkouts(fetchHistory, { now = Date.now(), delayMs = AUTO_RESOLVE_DELAY_MS, signal } = {}) {
   let stored = 0;
   let fetches = 0;
-  for (const entry of getJournalEntries()) {
+  for (const entry of getAllJournalEntries()) {
     for (const h of dueMarkouts(entry, now)) {
       if (signal?.aborted || fetches >= MARKOUT_MAX_FETCHES) return stored;
-      const at = Date.parse(entry.createdAt) + h.days * DAY_MS;
+      const at = Date.parse(entry.createdAt) + h.days * MS_PER_DAY;
       const end = entry.endDate ? Date.parse(entry.endDate) : NaN;
       if (Number.isFinite(end) && at >= end) {
         if (updateJournalEntry(entry.id, { [h.key]: null })) stored++;
@@ -961,13 +701,12 @@ export async function updateMarkouts(fetchHistory, { now = Date.now(), delayMs =
       const endTs = Math.floor(at / 1000);
       let res = null;
       try { res = await fetchHistory(sideTokenId(entry), endTs - MARKOUT_WINDOW_S, endTs); } catch { res = null; }
-      const points = (res?.history ?? []).filter((pt) => pt.t <= endTs);
-      const last = points.length > 0 ? points[points.length - 1].p : null;
+      const last = (res?.history ?? []).reduce((a, pt) => (pt.t <= endTs && !(a?.t > pt.t) ? pt : a), null)?.p ?? null;
       let value;
       if (last != null) {
         // Already settled (0/1) → the move is the resolution, not line movement
         value = last >= SETTLED_HIGH || last <= SETTLED_LOW ? null : (last - entry.marketPrice) * 100;
-      } else if (now - at > MARKOUT_GIVE_UP_DAYS * DAY_MS) {
+      } else if (now - at > MARKOUT_GIVE_UP_DAYS * MS_PER_DAY) {
         value = null; // history pruned or never recorded
       } else {
         continue; // nothing yet — retry next time
@@ -979,7 +718,7 @@ export async function updateMarkouts(fetchHistory, { now = Date.now(), delayMs =
 }
 
 /** Average markout per horizon, in cents: { markout1d: { avg, n }, markout7d: { avg, n } }. */
-export function summarizeMarkouts(entries = getJournalEntries()) {
+export function summarizeMarkouts(entries = getAllJournalEntries()) {
   const out = {};
   for (const h of MARKOUT_HORIZONS) {
     const vals = entries.map((e) => e[h.key]).filter((v) => Number.isFinite(v));
@@ -1007,8 +746,8 @@ export function outcomeFromSettledMarket(entry, rawMarket) {
   if (typeof prices === 'string') {
     try { prices = JSON.parse(prices); } catch { return null; }
   }
-  const yes = parseFloat(prices?.[0]);
-  const no = parseFloat(prices?.[1]);
+  if (!Array.isArray(prices)) return null;
+  const [yes, no] = yesFirst(outcomeNames(rawMarket), prices).map(parseFloat);
   if (!Number.isFinite(yes) || !Number.isFinite(no)) return null;
   let yesWon;
   if (yes >= SETTLED_HIGH && no <= SETTLED_LOW) yesWon = true;
@@ -1021,7 +760,9 @@ export function outcomeFromSettledMarket(entry, rawMarket) {
 /** Unresolved entries that may have settled: past their end date, or with none recorded. */
 function dueForResolution(entry, now) {
   if (entry.resolved || !entry.marketId) return false;
-  if (entry.resolutionCheckedAt && now - entry.resolutionCheckedAt < AUTO_RESOLVE_RECHECK_MS) return false;
+  // (a check stamped in the future comes from a wrong clock and doesn't count)
+  const sinceCheck = now - entry.resolutionCheckedAt;
+  if (sinceCheck >= 0 && sinceCheck < AUTO_RESOLVE_RECHECK_MS) return false;
   if (!entry.endDate) return true;
   const end = Date.parse(entry.endDate);
   return !Number.isFinite(end) || end <= now;
@@ -1035,7 +776,9 @@ function dueForResolution(entry, now) {
  * @returns {Promise<number>} entries resolved
  */
 export async function autoResolveJournal(fetchMarket, { now = Date.now(), delayMs = AUTO_RESOLVE_DELAY_MS, signal } = {}) {
-  const due = getJournalEntries().filter((e) => dueForResolution(e, now)).slice(0, AUTO_RESOLVE_MAX);
+  // Entries whose last lookup failed wait behind the others
+  const due = getAllJournalEntries().filter((e) => dueForResolution(e, now))
+    .sort((a, b) => (a.lookupFailedAt ?? 0) - (b.lookupFailedAt ?? 0)).slice(0, AUTO_RESOLVE_MAX);
   let resolved = 0;
   for (let i = 0; i < due.length; i++) {
     if (signal?.aborted) break;
@@ -1044,7 +787,7 @@ export async function autoResolveJournal(fetchMarket, { now = Date.now(), delayM
     try { raw = await fetchMarket(due[i].marketId); } catch { raw = null; }
     const outcome = outcomeFromSettledMarket(due[i], raw);
     if (outcome && resolveJournalEntry(due[i].id, outcome, { auto: true })) resolved++;
-    else if (raw) updateJournalEntry(due[i].id, { resolutionCheckedAt: now }); // a failed lookup is retried next time
+    else updateJournalEntry(due[i].id, raw ? { resolutionCheckedAt: now } : { lookupFailedAt: now }); // a failed lookup is retried next time
   }
   return resolved;
 }

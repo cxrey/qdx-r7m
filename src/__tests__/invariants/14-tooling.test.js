@@ -9,8 +9,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, afterEach, vi } from 'vitest';
 import { broken, tested, given } from '../helpers/invariant';
-import { generateMarkets, generateMarketsWithTradeData, generateBaseRates, defaultFilterConfig, defaultLookupState, defaultPortfolio } from '../../__benchmarks__/helpers/fixtures';
-import { processMarket, enrichWithBaseRate } from '../../processMarket';
+import { generateMarkets, generateMarketsWithTradeData, defaultFilterConfig, defaultLookupState, defaultPortfolio } from '../../__benchmarks__/helpers/fixtures';
+import { processMarket } from '../../processMarket';
 import { analyzeTradeFlow } from '../../TradeFlowEngine';
 import { filterAndSort } from '../../utils/filterAndSort';
 import { fetchAllMarkets } from '../../api';
@@ -24,16 +24,10 @@ describe('module 14: benchmarks measure what they say', () => {
     for (let seed = 0; seed < 20; seed++) expect(generateMarkets(200, seed)).toEqual(generateMarkets(200, seed));
   });
 
-  broken('DEV-02', 'the enrichment benchmarks enrich something', () => {
-    const rates = generateBaseRates(42);
-    const enriched = generateMarkets(200).map((m) => enrichWithBaseRate(processMarket(m), rates)).filter((m) => m.baseRate);
-    expect(enriched.length).toBeGreaterThan(0);
-  });
-
-  broken('DEV-03', 'the trade flow benchmark has many wallets per market', () => {
+  tested('DEV-03', 'the trade flow benchmark has many wallets per market', () => {
     const [{ market, trades, holders }] = generateMarketsWithTradeData(1);
-    given(new Set(trades.map((t) => t.maker_address)).size > 10, 'the made-up trades have different addresses');
-    expect(analyzeTradeFlow(trades, holders, new Map(), market, null).totalUniqueWallets).toBeGreaterThan(10);
+    given(new Set(trades.map((t) => t.proxyWallet)).size > 10, 'the made-up trades have different addresses');
+    expect(analyzeTradeFlow(trades, holders, new Map(), market).totalUniqueWallets).toBeGreaterThan(10);
   });
 
   tested('DEV-04', 'the filter benchmarks still have markets to sort after their fixed dates have passed', () => {

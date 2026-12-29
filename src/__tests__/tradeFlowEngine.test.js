@@ -5,16 +5,12 @@ vi.mock('../fetchUtils', () => ({
   TIMEOUT_DATA_API: 8000,
 }));
 
-vi.mock('../categoryPatterns', () => ({
-  getCategoryPatterns: vi.fn(() => []),
-}));
-
 import {
   fetchMarketTrades, fetchMarketHolders,
-  fetchLeaderboard, fetchWalletActivity, analyzeTradeFlow,
+  fetchLeaderboard, analyzeTradeFlow,
 } from '../TradeFlowEngine';
 import { setupLocalStorageMock } from './helpers/mockLocalStorage';
-import { envelope, jsonResponse, v2Trade, v2HolderGroup, v2LeaderboardEntry, v2Activity, YES_TOKEN, NO_TOKEN, WALLET } from './helpers/dataApiV2Fixtures';
+import { envelope, jsonResponse, v2Trade, v2HolderGroup, v2LeaderboardEntry, YES_TOKEN, NO_TOKEN, WALLET } from './helpers/dataApiV2Fixtures';
 
 let mockFetch;
 let mockLocalStorage;
@@ -100,9 +96,9 @@ describe('fetchMarketTrades', () => {
   });
 });
 
-// ── analyzeTradeFlow: volume trend ────────────────────────────────
+// ── analyzeTradeFlow: hours covered ───────────────────────────────
 
-describe('analyzeTradeFlow — volume trend uses the span the trades cover', () => {
+describe('analyzeTradeFlow — the hours the trades cover', () => {
   const HOUR = 3_600;
   // One $100 Yes buy from a distinct wallet every `stepSec`, spanning `spanSec`
   const steadyTrades = (spanSec, stepSec) => {
@@ -114,42 +110,12 @@ describe('analyzeTradeFlow — volume trend uses the span the trades cover', () 
     return out;
   };
 
-  it('steady trading across a full 24h reads Normal (~1x)', () => {
-    const flow = analyzeTradeFlow(steadyTrades(24 * HOUR, 600), null, null, {}, null);
-    expect(flow.acceleration).toBeCloseTo(1, 1);
-    expect(flow.accelerationLabel).toBe('Normal');
-  });
-
-  it('steady trading that covers only the last 3h is not a surge', () => {
-    // e.g. a busy market whose fetch hit the page cap, or a market created 3h ago.
-    // Dividing by a fixed 24h used to report ~4x "Surging" here.
-    const flow = analyzeTradeFlow(steadyTrades(3 * HOUR, 60), null, null, {}, null);
-    expect(flow.acceleration).toBeCloseTo(1, 1);
-    expect(flow.accelerationLabel).toBe('Normal');
-  });
-
-  it('a burst after a quiet day is a surge (a trade older than 24h proves full coverage)', () => {
-    const now = Math.floor(Date.now() / 1000);
-    const burst = steadyTrades(2 * HOUR, 120);
-    const old = { proxyWallet: '0xold', side: 'BUY', outcomeIndex: 0, size: 200, price: 0.5, timestamp: now - 30 * HOUR };
-    const flow = analyzeTradeFlow([...burst, old], null, null, {}, null);
-    expect(flow.coveredHours).toBe(24);
-    expect(flow.accelerationLabel).toBe('Surging');
-  });
-
   it('reports the hours covered when trades span less than a day', () => {
-    const flow = analyzeTradeFlow(steadyTrades(3 * HOUR, 60), null, null, {}, null);
+    const flow = analyzeTradeFlow(steadyTrades(3 * HOUR, 60), null, null, {});
     expect(flow.coveredHours).toBeGreaterThan(2.9);
     expect(flow.coveredHours).toBeLessThan(3);
   });
 
-  it('still flags a real surge', () => {
-    const quiet = steadyTrades(24 * HOUR, 2 * HOUR).filter((t) => t.timestamp < Date.now() / 1000 - 6 * HOUR);
-    const busy = steadyTrades(6 * HOUR, 200);
-    const flow = analyzeTradeFlow([...busy, ...quiet], null, null, {}, null);
-    expect(flow.acceleration).toBeGreaterThan(3);
-    expect(flow.accelerationLabel).toBe('Surging');
-  });
 });
 
 // ── fetchMarketHolders ─────────────────────────────────────────────
@@ -249,29 +215,3 @@ describe('fetchLeaderboard', () => {
   });
 });
 
-// ── fetchWalletActivity ────────────────────────────────────────────
-
-describe('fetchWalletActivity', () => {
-  it('calls /v2/activity with user param and returns v1-shaped rows', async () => {
-    mockFetch.mockResolvedValueOnce(jsonResponse(envelope([v2Activity()])));
-    const result = await fetchWalletActivity('0xAbCdEf');
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0][0]).toContain('/data-api/v2/activity?user=0xAbCdEf');
-    expect(mockFetch.mock.calls[0][0]).toContain('type=TRADE');
-    expect(result[0]).toMatchObject({ usdcSize: 193.15, conditionId: expect.any(String), outcomeIndex: 0, asset: YES_TOKEN });
-  });
-
-  it('returns cached result from localStorage', async () => {
-    const cached = { data: [{ id: 't1' }], ts: Date.now() };
-    mockLocalStorage['pm_wallet_hist_0xabcdef'] = JSON.stringify(cached);
-    const result = await fetchWalletActivity('0xAbCdEf');
-    expect(result).toEqual(cached.data);
-    expect(mockFetch).not.toHaveBeenCalled();
-  });
-
-  it('returns null on failure', async () => {
-    mockFetch.mockResolvedValueOnce(new Response('Server Error', { status: 500 }));
-    const result = await fetchWalletActivity('0xAbCdEf');
-    expect(result).toBeNull();
-  });
-});

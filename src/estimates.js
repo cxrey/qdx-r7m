@@ -7,6 +7,8 @@
  * Nothing here deletes or rewrites a saved version or outcome.
  */
 
+import { outcomeNames, yesFirst } from './utils/outcomes';
+
 const PREFIX = 'pm_estimates:';
 /** Copies of stored text that could not be read, made before saving over it. */
 const BACKUP_PREFIX = 'pm_estimates_unreadable:';
@@ -129,9 +131,10 @@ function toIso(text) {
  */
 export function outcomeOf(raw) {
   if (raw?.closed !== true) return null;
-  let prices;
-  try { prices = JSON.parse(raw.outcomePrices).map(Number); } catch { return null; }
-  const [yes, no] = prices;
+  let prices = raw.outcomePrices;
+  try { if (typeof prices === 'string') prices = JSON.parse(prices); } catch { return null; }
+  if (!Array.isArray(prices)) return null;
+  const [yes, no] = yesFirst(outcomeNames(raw), prices).map(Number);
   if (yes === 1 && no === 0) return 'YES';
   if (yes === 0 && no === 1) return 'NO';
   if (raw.umaResolutionStatus !== 'resolved') return null;

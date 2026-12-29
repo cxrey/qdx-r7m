@@ -1,19 +1,16 @@
 // @vitest-environment jsdom
 import process from 'node:process';
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createElement as h } from 'react';
-import { render, screen, cleanup } from '@testing-library/react';
 import {
   computeFeePerShare, computeFeePP, computeEffectiveFeeRate, normalizeFeeSchedule, getFeeParams, isFeeFree, resolveFeeParams,
 } from '../../feeCalculator';
 import { allInCost } from '../../executionCost';
-import { simulateFill, calculateSpread, calculateDepthMetrics, calculateFrictionScore, calculateEdgeSurvival } from '../../SpreadFrictionEngine';
-import { marketYield, daysToResolution } from '../../yieldUtils';
-import { ExecutionProvider, useExecutionStyle } from '../../contexts/ExecutionContext';
-import { broken, proved, tested, TICKS, FEE_SCHEDULES, rng } from '../helpers/invariant';
+import { simulateFill, calculateSpread, calculateDepthMetrics } from '../../SpreadFrictionEngine';
+import { daysLeft } from '../../utils/daysLeft';
+import { proved, tested, FEE_SCHEDULES, rng } from '../helpers/invariant';
 
 beforeEach(() => localStorage.clear());
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); });
 
 const FINE_TICKS = Array.from({ length: 9999 }, (_, i) => (i + 1) / 10000);
 
@@ -51,18 +48,18 @@ describe('Fees', () => {
     expect(bad).toEqual([]);
   });
 
-  broken('FEE-03', 'a null exponent means "not given" and defaults to 1', () => {
+  tested('FEE-03', 'a null exponent means "not given" and defaults to 1', () => {
     // Number(null) is 0, so the p(1-p) factor disappears: 7c a share instead of 1.75c
     const fee = resolveFeeParams({ feesEnabled: true, feeSchedule: { rate: 0.07, exponent: null, rebateRate: 0.2 } });
     expect(computeFeePP(0.5, fee)).toBeCloseTo(1.75, 6);
   });
 
-  broken('FEE-04', 'a fee rate is a fraction, never basis points or percent', () => {
+  tested('FEE-04', 'a fee rate is a fraction, never basis points or percent', () => {
     const n = normalizeFeeSchedule({ rate: 700, exponent: 1 });
     expect(n === null || n.feeRate <= 1).toBe(true);
   });
 
-  broken('FEE-05', 'a category slug never matches a built-in object property', () => {
+  tested('FEE-05', 'a category slug never matches a built-in object property', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     // An unknown slug must pay the default fee. "constructor" silently becomes fee-free.
     expect(isFeeFree({ ...getFeeParams('unheard-of'), enabled: true })).toBe(false);
@@ -87,7 +84,7 @@ describe('Execution cost', () => {
     expect(q.cost).toBeGreaterThan(0.55);
   });
 
-  broken('EXE-04', 'the price is a number', () => {
+  tested('EXE-04', 'the price is a number', () => {
     // null + 0.01 is a 1c "fill price"
     const q = allInCost({ side: 'YES', dollars: 100, price: null, spread: 0.02 });
     expect(q.fillPrice === null || Number.isNaN(q.fillPrice)).toBe(true);
@@ -145,7 +142,7 @@ describe('Execution cost', () => {
 });
 
 describe('Spread and friction', () => {
-  broken('SPR-01', '"within 5c" treats every level exactly 5c away the same way', () => {
+  tested('SPR-01', '"within 5c" treats every level exactly 5c away the same way', () => {
     const excluded = [];
     for (let c = 7; c <= 98; c++) {
       const m = calculateDepthMetrics({ bids: [{ price: c / 100, size: 100 }, { price: (c - 5) / 100, size: 100 }], asks: [{ price: (c + 1) / 100, size: 1 }] });
@@ -154,64 +151,30 @@ describe('Spread and friction', () => {
     expect(excluded).toEqual([]);
   });
 
-  broken('SPR-02', 'book prices are between 0 and 1', () => {
+  tested('SPR-02', 'book prices are between 0 and 1', () => {
     const f = simulateFill({ bids: [{ price: 0.3, size: 10 }], asks: [{ price: 0, size: 100 }, { price: 0.4, size: 1000 }] }, 'BUY_YES', 40);
     expect(f.averageFillPrice).toBeCloseTo(0.4, 6);
   });
 
-  broken('SPR-03', 'the best bid is below the best ask (a crossed book is not "Clean")', () => {
+  tested('SPR-03', 'the best bid is below the best ask (a crossed book gives no spread, so no costs)', () => {
     const book = { bids: [{ price: 0.6, size: 100000 }], asks: [{ price: 0.5, size: 100000 }] };
-    expect(calculateFrictionScore(calculateSpread(book), calculateDepthMetrics(book), 0.55).label).not.toBe('Clean');
+    expect(calculateSpread(book)).toBeNull();
   });
 
-  broken('SPR-04', 'a base rate edge is shown on the side it favours, including small "FAIR" gaps', () => {
-    // Market 50c, base rate 48%: any edge is on NO
-    const market = { yesPrice: 0.5, noPrice: 0.5, baseRate: { baseRate: 0.48, gapCents: 2, absGapCents: 2, gapType: 'FAIR' } };
-    expect(calculateEdgeSurvival(market, { absoluteSpread: 0.01 }).edges[0].side).toBe('NO');
-  });
 });
 
-describe('Yield', () => {
-  proved('YLD-01', 'the yield of a favourite is finite and positive, and a dearer or later one never yields more (every 0.001 tick from 80c x every catalog fee schedule x 1 to 365 whole days)', () => {
-    const bad = [];
-    const now = Date.parse('2026-01-01T00:00:00Z');
-    for (const feeParams of FEE_SCHEDULES) {
-      const dayBefore = new Map();
-      for (let days = 1; days <= 365; days++) {
-        let prev = Infinity;
-        for (const p of TICKS.filter((t) => t >= 0.8)) {
-          const y = marketYield({ yesPrice: p, noPrice: 1 - p, daysLeft: days, feeParams }, now);
-          if (!y) { bad.push(['null', p, days]); continue; }
-          if (!Number.isFinite(y.annualized) || y.annualized <= 0 || y.annualized > prev
-            || y.annualized > (dayBefore.get(p) ?? Infinity)) bad.push([p, days, y.annualized]);
-          prev = y.annualized;
-          dayBefore.set(p, y.annualized);
-        }
-      }
-    }
-    expect(bad.slice(0, 5)).toEqual([]);
-  });
-
-  tested('YLD-02', 'days to resolution does not depend on the local time zone', () => {
+describe('Days left', () => {
+  tested('YLD-02', 'the days left do not depend on the local time zone', () => {
     const now = Date.parse('2026-03-28T12:00:00Z');
     const saved = process.env.TZ;
     const localHours = [];
     const seen = ['UTC', 'America/Los_Angeles', 'Pacific/Kiritimati', 'Asia/Kolkata'].map((tz) => {
       process.env.TZ = tz;
       localHours.push(new Date(now).getHours());
-      return daysToResolution({ endDateIso: '2026-04-02T00:00:00.000Z' }, now);
+      return daysLeft({ endDateIso: '2026-04-02T00:00:00.000Z' }, now);
     });
     process.env.TZ = saved ?? 'UTC';
     expect(new Set(localHours).size).toBe(4); // the zone switch really took effect
-    expect(new Set(seen)).toEqual(new Set([4.5]));
-  });
-});
-
-describe('Execution style', () => {
-  tested('EXC-01', 'an unknown stored execution style falls back to taker', () => {
-    localStorage.setItem('pm_execution_style', 'free-money');
-    const Probe = () => h('span', null, useExecutionStyle().executionStyle);
-    render(h(ExecutionProvider, null, h(Probe)));
-    expect(screen.getByText('taker')).toBeTruthy();
+    expect(new Set(seen)).toEqual(new Set([5]));
   });
 });

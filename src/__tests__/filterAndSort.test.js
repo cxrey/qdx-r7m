@@ -13,26 +13,11 @@ const DEFAULT_FILTERS = {
   noPriceRange: [0, 100],
   daysLeftRange: [0, 365],
   categories: [],
-  sortBy: 'edgeScore',
+  sortBy: 'volume24hr',
   sortAsc: false,
   perPage: 50,
-  minTheta: 0,
-  hideDeadMoney: false,
-  resolutionTypes: [],
-  minStrictness: 0,
-  volPriorities: [],
-  hideEfficient: false,
-  minEstEdge: 0,
-  minNarrativeGap: 0,
-  baseRateConfidence: 'any',
-  conjunctionTypes: [],
-  minConjunctionGap: 0,
   highlightHeld: true,
   hideHeld: false,
-  showPortfolioFit: true,
-  flowDirection: 'any',
-  leaderboardActive: false,
-  relevantExpertActive: false,
 };
 
 const NO_LOOKUP = { isLookupActive: false, fetchedMarkets: [], foundInLoadedId: null };
@@ -87,12 +72,12 @@ describe('filterAndSort', () => {
 
   it('pins found-in-loaded market to top of results regardless of sort', () => {
     const markets = [
-      mkMarket({ id: 'low', edgeScore: 10 }),
-      mkMarket({ id: 'high', edgeScore: 90 }),
+      mkMarket({ id: 'low', volume24hr: 10 }),
+      mkMarket({ id: 'high', volume24hr: 90 }),
     ];
     const result = run({
       markets,
-      filters: { sortBy: 'edgeScore', sortAsc: false },
+      filters: { sortBy: 'volume24hr', sortAsc: false },
       lookupState: { isLookupActive: true, fetchedMarkets: [], foundInLoadedId: 'low' },
     });
     expect(result[0].id).toBe('low');
@@ -193,7 +178,7 @@ describe('filterAndSort', () => {
     expect(result).toHaveLength(2);
   });
 
-  // ── Boolean toggles ──
+  // ── The price correction ──
 
   it('there is no filter on the price correction any more', () => {
     const markets = [
@@ -203,138 +188,6 @@ describe('filterAndSort', () => {
     ];
     const result = run({ markets, filters: { flbOnly: true, positiveEdgeAfterFees: true } });
     expect(result).toHaveLength(3);
-  });
-
-  it('hideDeadMoney filters theta DEAD_MONEY zones', () => {
-    const markets = [
-      mkMarket({ id: 'a', theta: { zones: ['DEAD_MONEY'], bestTheta: 0.01 } }),
-      mkMarket({ id: 'b', theta: { zones: ['OPPORTUNITY'], bestTheta: 0.05 } }),
-    ];
-    const result = run({ markets, filters: { hideDeadMoney: true } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('b');
-  });
-
-  it('hideEfficient filters EFFICIENT priority markets', () => {
-    const markets = [
-      mkMarket({ id: 'a', volumeEfficiency: { priority: 'EFFICIENT' } }),
-      mkMarket({ id: 'b', volumeEfficiency: { priority: 'HIGH' } }),
-    ];
-    const result = run({ markets, filters: { hideEfficient: true } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('b');
-  });
-
-  // ── Numeric thresholds ──
-
-  it('minStrictness filters below threshold', () => {
-    const markets = [
-      mkMarket({ id: 'a', resolutionAnalysis: { strictness: { score: 30 } } }),
-      mkMarket({ id: 'b', resolutionAnalysis: { strictness: { score: 80 } } }),
-    ];
-    const result = run({ markets, filters: { minStrictness: 50 } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('b');
-  });
-
-  it('minTheta filters markets with low theta (compared as percentage)', () => {
-    const markets = [
-      mkMarket({ id: 'a', theta: { bestTheta: 0.01 } }),  // 1%
-      mkMarket({ id: 'b', theta: { bestTheta: 0.10 } }),  // 10%
-    ];
-    const result = run({ markets, filters: { minTheta: 5 } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('b');
-  });
-
-  it('minEstEdge filters below threshold (converted from pct to decimal)', () => {
-    const markets = [
-      mkMarket({ id: 'a', volumeEfficiency: { estimatedEdge: 0.02 } }),
-      mkMarket({ id: 'b', volumeEfficiency: { estimatedEdge: 0.10 } }),
-    ];
-    const result = run({ markets, filters: { minEstEdge: 5 } }); // 5% = 0.05
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('b');
-  });
-
-  it('minNarrativeGap filters below threshold', () => {
-    const markets = [
-      mkMarket({ id: 'a', baseRate: { absGapCents: 3 } }),
-      mkMarket({ id: 'b', baseRate: { absGapCents: 15 } }),
-    ];
-    const result = run({ markets, filters: { minNarrativeGap: 10 } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('b');
-  });
-
-  // ── Resolution types ──
-
-  it('filters by resolution type with HIGH confidence', () => {
-    const markets = [
-      mkMarket({ id: 'a', resolutionAnalysis: { characteristics: [{ type: 'BINARY', confidence: 'HIGH' }] } }),
-      mkMarket({ id: 'b', resolutionAnalysis: { characteristics: [{ type: 'BINARY', confidence: 'LOW' }] } }),
-      mkMarket({ id: 'c', resolutionAnalysis: null }),
-    ];
-    const result = run({ markets, filters: { resolutionTypes: ['BINARY'] } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('a');
-  });
-
-  // ── Base rate confidence ──
-
-  it('filters by baseRateConfidence HIGH', () => {
-    const markets = [
-      mkMarket({ id: 'a', baseRate: { confidence: 'HIGH', absGapCents: 5 } }),
-      mkMarket({ id: 'b', baseRate: { confidence: 'MEDIUM', absGapCents: 5 } }),
-      mkMarket({ id: 'c', baseRate: null }),
-    ];
-    const result = run({ markets, filters: { baseRateConfidence: 'HIGH' } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('a');
-  });
-
-  it('baseRateConfidence MEDIUM allows HIGH and MEDIUM', () => {
-    const markets = [
-      mkMarket({ id: 'a', baseRate: { confidence: 'HIGH' } }),
-      mkMarket({ id: 'b', baseRate: { confidence: 'MEDIUM' } }),
-      mkMarket({ id: 'c', baseRate: { confidence: 'LOW' } }),
-    ];
-    const result = run({ markets, filters: { baseRateConfidence: 'MEDIUM' } });
-    expect(result).toHaveLength(2);
-  });
-
-  // ── Conjunction types ──
-
-  it('filters conjunction type NONE (non-conjunction markets only)', () => {
-    const markets = [
-      mkMarket({ id: 'a', conjunction: { isConjunction: true, type: 'AND' } }),
-      mkMarket({ id: 'b', conjunction: null }),
-    ];
-    const result = run({ markets, filters: { conjunctionTypes: ['NONE'] } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('b');
-  });
-
-  it('filters conjunction type AND', () => {
-    const markets = [
-      mkMarket({ id: 'a', conjunction: { isConjunction: true, type: 'AND', gapPp: 5 } }),
-      mkMarket({ id: 'b', conjunction: { isConjunction: true, type: 'OR', gapPp: 3 } }),
-      mkMarket({ id: 'c', conjunction: null }),
-    ];
-    const result = run({ markets, filters: { conjunctionTypes: ['AND'] } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('a');
-  });
-
-  it('minConjunctionGap filters by absolute gap', () => {
-    const markets = [
-      mkMarket({ id: 'a', conjunction: { isConjunction: true, gapPp: 2 } }),
-      mkMarket({ id: 'b', conjunction: { isConjunction: true, gapPp: 10 } }),
-      mkMarket({ id: 'c', conjunction: null }),
-    ];
-    const result = run({ markets, filters: { minConjunctionGap: 5 } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('b');
   });
 
   // ── Portfolio: hideHeld ──
@@ -359,19 +212,6 @@ describe('filterAndSort', () => {
       portfolio: NO_PORTFOLIO,
     });
     expect(result).toHaveLength(2);
-  });
-
-  // ── Vol priorities ──
-
-  it('filters by volume efficiency priority', () => {
-    const markets = [
-      mkMarket({ id: 'a', volumeEfficiency: { priority: 'HIGH' } }),
-      mkMarket({ id: 'b', volumeEfficiency: { priority: 'LOW' } }),
-      mkMarket({ id: 'c', volumeEfficiency: null }),
-    ];
-    const result = run({ markets, filters: { volPriorities: ['HIGH'] } });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('a');
   });
 
   // ── Search (string matching) ──
@@ -425,22 +265,22 @@ describe('filterAndSort', () => {
 
   // ── Sorting ──
 
-  it('sorts by edgeScore descending by default', () => {
+  it('sorts by 24-hour volume, largest first, by default', () => {
     const markets = [
-      mkMarket({ id: 'low', edgeScore: 20 }),
-      mkMarket({ id: 'high', edgeScore: 80 }),
-      mkMarket({ id: 'mid', edgeScore: 50 }),
+      mkMarket({ id: 'low', volume24hr: 20 }),
+      mkMarket({ id: 'high', volume24hr: 80 }),
+      mkMarket({ id: 'mid', volume24hr: 50 }),
     ];
-    const result = run({ markets, filters: { sortBy: 'edgeScore', sortAsc: false } });
+    const result = run({ markets });
     expect(result.map((m) => m.id)).toEqual(['high', 'mid', 'low']);
   });
 
   it('sorts ascending when sortAsc is true', () => {
     const markets = [
-      mkMarket({ id: 'low', edgeScore: 20 }),
-      mkMarket({ id: 'high', edgeScore: 80 }),
+      mkMarket({ id: 'low', volume24hr: 20 }),
+      mkMarket({ id: 'high', volume24hr: 80 }),
     ];
-    const result = run({ markets, filters: { sortBy: 'edgeScore', sortAsc: true } });
+    const result = run({ markets, filters: { sortBy: 'volume24hr', sortAsc: true } });
     expect(result.map((m) => m.id)).toEqual(['low', 'high']);
   });
 
@@ -463,45 +303,18 @@ describe('filterAndSort', () => {
     expect(result.map((m) => m.id)).toEqual(['a', 'b', 'c']);
   });
 
-  it('sorts by theta (absolute value)', () => {
-    const markets = [
-      mkMarket({ id: 'a', theta: { bestTheta: -0.08 } }),
-      mkMarket({ id: 'b', theta: { bestTheta: 0.03 } }),
-    ];
-    const result = run({ markets, filters: { sortBy: 'theta', sortAsc: false } });
-    expect(result[0].id).toBe('a'); // |0.08| > |0.03|
-  });
-
-  it('sorts by conjunctionGap (absolute value)', () => {
-    const markets = [
-      mkMarket({ id: 'a', conjunction: { gapPp: -10 } }),
-      mkMarket({ id: 'b', conjunction: { gapPp: 5 } }),
-    ];
-    const result = run({ markets, filters: { sortBy: 'conjunctionGap', sortAsc: false } });
-    expect(result[0].id).toBe('a'); // |10| > |5|
-  });
-
-  it('sorts by baseRateGap', () => {
-    const markets = [
-      mkMarket({ id: 'a', baseRate: { absGapCents: 3 } }),
-      mkMarket({ id: 'b', baseRate: { absGapCents: 12 } }),
-    ];
-    const result = run({ markets, filters: { sortBy: 'baseRateGap', sortAsc: false } });
-    expect(result[0].id).toBe('b');
-  });
-
   // ── Combined filters ──
 
   it('applies multiple filters simultaneously', () => {
     const markets = [
-      mkMarket({ id: 'a', volume: 5000, category: 'Politics', edgeScore: 80 }),
-      mkMarket({ id: 'b', volume: 500, category: 'Politics', edgeScore: 90 }),  // filtered: volume
-      mkMarket({ id: 'c', volume: 5000, category: 'Sports', edgeScore: 70 }),   // filtered: category
-      mkMarket({ id: 'd', volume: 5000, category: 'Politics', edgeScore: 60 }),
+      mkMarket({ id: 'a', volume: 5000, category: 'Politics', volume24hr: 80 }),
+      mkMarket({ id: 'b', volume: 500, category: 'Politics', volume24hr: 90 }),  // filtered: volume
+      mkMarket({ id: 'c', volume: 5000, category: 'Sports', volume24hr: 70 }),   // filtered: category
+      mkMarket({ id: 'd', volume: 5000, category: 'Politics', volume24hr: 60 }),
     ];
     const result = run({
       markets,
-      filters: { volumeRange: [1000, 50_000_000], categories: ['Politics'], sortBy: 'edgeScore', sortAsc: false },
+      filters: { volumeRange: [1000, 50_000_000], categories: ['Politics'], sortBy: 'volume24hr', sortAsc: false },
     });
     expect(result).toHaveLength(2);
     expect(result[0].id).toBe('a');
@@ -521,7 +334,7 @@ describe('filterAndSort', () => {
   it('does not throw when optional filter arrays are empty', () => {
     expect(() => run({
       markets: [mkMarket({ id: 'a' })],
-      filters: { categories: [], resolutionTypes: [], volPriorities: [], conjunctionTypes: [] },
+      filters: { categories: [] },
     })).not.toThrow();
   });
 
@@ -535,7 +348,7 @@ describe('filterAndSort', () => {
       noPrice: null,
       daysLeft: null,
       category: null,
-      edgeScore: null,
+      volume24hr: null,
     });
     expect(() => run({ markets: [broken] })).not.toThrow();
   });

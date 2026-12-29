@@ -9,7 +9,8 @@
  */
 export function withTimeout(callerSignal, ms) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
+  // A name of its own, so that a slow server is not taken for a caller's abort
+  const timer = setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), ms);
 
   // If the caller provided a signal, chain it
   if (callerSignal) {

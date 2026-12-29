@@ -8,9 +8,6 @@
 // ── Brand colors ───────────────────────────────────────────────
 export const CYAN = '#00d4aa';
 export const PINK = '#ff4d6a';
-export const PURPLE = '#a78bfa';
-export const AMBER = '#f59e0b';
-export const RED = '#ef4444';
 
 // ── Row heights (px) ────────────────────────────────────────────
 export const ROW_HEIGHT = 44;        // collapsed row (dynamic measurement via useDynamicRowHeight handles expanded)

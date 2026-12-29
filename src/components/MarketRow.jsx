@@ -2,84 +2,24 @@ import { useState, useCallback, useRef, useReducer, useEffect, useLayoutEffect, 
 import { createPortal } from 'react-dom';
 import { usePortfolioContext } from '../contexts/PortfolioContext';
 import { usePriceFlash } from '../hooks/usePriceFlash';
-import { useExecutionStyle } from '../contexts/ExecutionContext';
-import { RulesCell } from './ResolutionCard';
-import { VolPriceCell } from './VolumeEfficiencyCard';
-import { BaseRateCell } from './BaseRateCard';
 import { SpreadCell } from './SpreadFrictionCard';
-import { ConjunctionCell } from './ConjunctionCard';
 import { FlowCell } from './TradeFlowPanel';
-import { ROW_HEIGHT, CYAN, PINK, AMBER } from '../uiConfig';
+import { ROW_HEIGHT, CYAN, PINK } from '../uiConfig';
 import { formatVolume, formatPrice } from '../formatters';
-import { computeMakerRebatePP } from '../feeCalculator';
-import { FEE_DISPLAY_YELLOW_PCT, FEE_DISPLAY_RED_PCT } from '../scoringConfig';
-import { marketYield, formatYield } from '../yieldUtils';
+import { feeCents } from '../feeCalculator';
+import { sideLabel } from '../estimates';
 import { STALE_PRICE } from '../utils/quotePrice';
-
-function EdgeBadge({ score, failures }) {
-  let color = 'bg-red-900 text-red-300';
-  if (score >= 70) color = 'bg-emerald-900 text-emerald-300';
-  else if (score >= 40) color = 'bg-yellow-900 text-yellow-300';
-
-  const hasFailures = failures && failures.length > 0;
-  const title = hasFailures ? `Partial score — failed engines: ${failures.join(', ')}` : undefined;
-
-  return (
-    <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${color}`} title={title}>
-      {score}{hasFailures ? '*' : ''}
-    </span>
-  );
-}
-
+import { daysLeftText, endDateText, END_PASSED } from '../utils/daysLeft';
 
 function FeeCell({ market }) {
-  const { isMaker } = useExecutionStyle();
-  if (market.feeFree) {
-    return <span className="text-emerald-400 text-[9px] font-bold uppercase">Fee-Free</span>;
-  }
-  if (market.effectiveTakerFee == null || market.effectiveTakerFee === 0) {
-    return <span className="text-gray-600 text-xs">&mdash;</span>;
-  }
-  const makerRebatePP = isMaker ? computeMakerRebatePP(market.yesPrice, market.feeParams) : 0;
-  if (makerRebatePP > 0) {
-    return <span className="text-emerald-400 text-xs">+{makerRebatePP.toFixed(1)}pp</span>;
-  }
-  const pct = market.effectiveTakerFee * 100;
-  let colorClass = 'text-emerald-400';
-  if (pct > FEE_DISPLAY_RED_PCT) colorClass = 'text-red-400';
-  else if (pct >= FEE_DISPLAY_YELLOW_PCT) colorClass = 'text-yellow-400';
-  return <span className={`text-xs ${colorClass}`}>{pct.toFixed(2)}%</span>;
+  const cents = feeCents(market.yesPrice, market.feeParams);
+  if (cents == null) return <span title="Polymarket did not say what this market charges, or it has no price">&mdash;</span>;
+  if (cents === 0) return <span>0&cent;</span>;
+  return <span title={`Taker fee per share when buying at ${formatPrice(market.yesPrice)}`}>{cents.toFixed(2)}&cent;</span>;
 }
 
-function YieldCell({ market }) {
-  const y = marketYield(market);
-  if (!y) return <span className="text-gray-600 text-xs">&mdash;</span>;
-  const title = `${y.side} at ${(y.price * 100).toFixed(1)}c — buying at ~${(y.buyPrice * 100).toFixed(1)}c, `
-    + `${(y.cost * 100).toFixed(2)}c with fee: `
-    + `+${(y.simpleReturn * 100).toFixed(1)}% in ${y.days.toFixed(1)} days if ${y.side} wins — `
-    + `about a ${((1 - y.price) * 100).toFixed(0)}% chance it doesn't, at this price.`;
-  return <span className="text-xs text-gray-400" title={title}>{formatYield(y.annualized)}</span>;
-}
-
-function ThetaCell({ theta }) {
-  if (!theta || theta.bestTheta == null) return <span className="text-gray-600 text-xs">--</span>;
-  const cents = Math.abs(theta.bestTheta) * 100;
-  const sign = theta.bestTheta >= 0 ? '+' : '-';
-  let color = '#4b5563';
-  if (cents > 0.5) color = CYAN;
-  else if (cents > 0.2) color = AMBER;
-  else if (cents > 0.05) color = '#9ca3af';
-
-  return (
-    <span
-      className="text-xs font-semibold"
-      style={{ color }}
-      title={`Time decay moves this market ~${cents.toFixed(2)} cents/day toward ${theta.bestSide === 'YES' ? 'Yes' : 'No'}`}
-    >
-      {sign}{cents.toFixed(1)}&cent;/d
-    </span>
-  );
-}
+/** A share price for the entry box, in cents: exact on markets with ticks of 0.01c too. */
+const inCents = (price) => (price == null ? '' : String(Number((price * 100).toFixed(4))).replace(/^\d+$/, '$&.0'));
 
 // ── Add to Portfolio Popover ──
 // Rendered in <body>: the table places its rows with a CSS transform, which
@@ -87,24 +27,28 @@ function ThetaCell({ theta }) {
 function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
   const [side, setSide] = useState('YES');
   const [shares, setShares] = useState('10');
-  const [entryPrice, setEntryPrice] = useState(
-    market.yesPrice != null ? (market.yesPrice * 100).toFixed(1) : ''
-  );
+  const [entryPrice, setEntryPrice] = useState(inCents(market.yesPrice));
+  const [error, setError] = useState(null);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    onAdd({
+    const size = parseFloat(shares);
+    const cents = entryPrice === '' ? null : parseFloat(entryPrice);
+    if (!(size > 0)) { setError('Enter how many shares you hold.'); return; }
+    if (cents != null && !(cents >= 0 && cents <= 100)) { setError('Enter a price from 0 to 100 cents, or leave it empty.'); return; }
+    const added = onAdd({
       marketId: market.id,
       conditionId: market.conditionId,
       tokenId: side === 'YES' ? market.clobTokenIds?.[0] : market.clobTokenIds?.[1],
       side,
-      size: parseFloat(shares) || 0,
-      entryPrice: entryPrice ? parseFloat(entryPrice) / 100 : null,
+      size,
+      entryPrice: cents == null ? null : cents / 100,
       currentPrice: side === 'YES' ? market.yesPrice : market.noPrice,
       market,
     });
-    onClose();
+    if (added === false) setError('Not saved: this browser refused to store the position. Its storage may be full or turned off.');
+    else onClose();
   };
 
   // Stay next to the "+" while the table scrolls or the window changes size
@@ -142,7 +86,7 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
             type="button"
             onClick={() => {
               setSide('YES');
-              setEntryPrice(market.yesPrice != null ? (market.yesPrice * 100).toFixed(1) : '');
+              setEntryPrice(inCents(market.yesPrice));
             }}
             className={`flex-1 px-2 py-1 rounded text-xs font-semibold transition-colors ${
               side === 'YES' ? 'border text-white' : 'text-gray-500 border border-transparent'
@@ -155,7 +99,7 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
             type="button"
             onClick={() => {
               setSide('NO');
-              setEntryPrice(market.noPrice != null ? (market.noPrice * 100).toFixed(1) : '');
+              setEntryPrice(inCents(market.noPrice));
             }}
             className={`flex-1 px-2 py-1 rounded text-xs font-semibold transition-colors ${
               side === 'NO' ? 'border text-white' : 'text-gray-500 border border-transparent'
@@ -182,12 +126,13 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
             type="number"
             min="0"
             max="100"
-            step="0.1"
+            step="any"
             value={entryPrice}
             onChange={(e) => setEntryPrice(e.target.value)}
             className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-gray-100 focus:outline-none focus:border-emerald-500"
           />
         </div>
+        {error && <div className="text-[10px] text-amber-400">{error}</div>}
         <div className="flex gap-2">
           <button
             type="submit"
@@ -210,18 +155,15 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
 }
 
 // ── Portfolio indicator dot ──
-function PortfolioDot({ marketId, hasPortfolio, isMarketHeld, getHeldPosition }) {
-  if (!hasPortfolio) return null;
-
-  const isHeld = isMarketHeld(marketId);
-  if (!isHeld) return null;
-
-  const held = getHeldPosition(marketId);
+function PortfolioDot({ market, heldShares }) {
+  const { yes, no } = heldShares(market);
+  const held = [[yes, 'YES'], [no, 'NO']].filter(([shares]) => shares > 0)
+    .map(([shares, side]) => `${shares.toFixed(1)} ${sideLabel(market, side)} shares`).join(' and ');
   return (
     <span
       className="inline-block w-2 h-2 rounded-full shrink-0"
       style={{ background: CYAN }}
-      title={`Held: ${held?.side || '?'} ${held?.size?.toFixed(1) || ''} shares`}
+      title={`You hold ${held}`}
     />
   );
 }
@@ -246,16 +188,20 @@ function OpenPanelSlot({ openPanel }) {
 }
 
 // ── MarketRow with React.memo ──
-const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWidth, highlighted, cachedSpread, openPanel, cachedFlow, filters, gridColumns, priceFlash }) {
-  const { hasPortfolio, isMarketHeld, getHeldPosition, addManualPosition } = usePortfolioContext();
+const SHOWN = ['id', 'question', 'slug', 'yesPrice', 'noPrice', 'priceStale', 'volume', 'volume24hr', 'endDateIso', 'spread', 'bestBid', 'bestAsk', 'conditionId'];
+const SHOWN_OBJECTS = ['categories', 'feeParams', 'outcomes', 'clobTokenIds'];
+
+const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWidth, highlighted, cachedSpread, openPanel, cachedFlow, filters, gridColumns, priceFlash, days = daysLeftText(market) }) {
+  const { hasPortfolio, isMarketHeld, heldShares, addManualPosition } = usePortfolioContext();
   // The market the add form was opened for. Rows are keyed by position, so a
   // re-sort can put another market in this row while the form is open.
   const [addFor, setAddFor] = useState(null);
   const addBtnRef = useRef(null);
 
   // Price flash animation via direct DOM class toggling (see usePriceFlash)
-  const { yesCellRef: yesPriceCellRef, noCellRef: noPriceCellRef } = usePriceFlash(priceFlash);
+  const { yesCellRef: yesPriceCellRef, noCellRef: noPriceCellRef } = usePriceFlash(priceFlash, market.id);
 
+  const categories = (market.categories ?? []).join(', ');
   const polymarketUrl = market.slug
     ? `https://polymarket.com/event/${encodeURIComponent(market.slug)}`
     : `https://polymarket.com`;
@@ -271,9 +217,7 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
   }
 
   const handleAddToPortfolio = useCallback((pos) => {
-    if (addManualPosition) {
-      addManualPosition(pos);
-    }
+    return addManualPosition?.(pos);
   }, [addManualPosition]);
 
   return (
@@ -286,7 +230,7 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
         onClick={onToggle}
       >
         <div className="truncate pr-2 flex items-center gap-1.5 whitespace-nowrap overflow-hidden">
-          <PortfolioDot marketId={market.id} hasPortfolio={hasPortfolio} isMarketHeld={isMarketHeld} getHeldPosition={getHeldPosition} />
+          {isHeld && <PortfolioDot market={market} heldShares={heldShares} />}
           <a
             href={polymarketUrl}
             target="_blank"
@@ -318,45 +262,28 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
         </div>
         <div
           ref={yesPriceCellRef}
-          className={market.yesPrice != null && market.yesPrice > 0.5 ? 'text-[#00d4aa]' : 'text-gray-400'}
+          className="text-gray-300"
+          title={sideLabel(market, 'YES')}
         >
           {formatPrice(market.yesPrice)}
           {market.priceStale && <span className="ml-1 text-[9px] text-amber-400" title={STALE_PRICE}>old</span>}
         </div>
         <div
           ref={noPriceCellRef}
-          className={market.noPrice != null && market.noPrice > 0.5 ? 'text-[#ff4d6a]' : 'text-gray-400'}
+          className="text-gray-300"
+          title={sideLabel(market, 'NO')}
         >
           {formatPrice(market.noPrice)}
         </div>
         <div className="text-gray-400">{formatVolume(market.volume)}</div>
         <div className="text-gray-400">{formatVolume(market.volume24hr)}</div>
-        <div className="text-gray-400">{market.daysLeft ?? '\u2014'}</div>
-        <div><YieldCell market={market} /></div>
-        <div className="truncate text-xs text-gray-500">{market.category || '\u2014'}</div>
-        <div><EdgeBadge score={market.edgeScore} failures={market._engineFailures} /></div>
-        <div>
-          <ThetaCell theta={market.theta} />
+        <div className="text-gray-400" title={market.endDateIso ? `Scheduled end: ${endDateText(market)}${days === END_PASSED ? ', which has passed' : ''}` : undefined}>
+          {days}
         </div>
-        <div>
-          <RulesCell resolution={market.resolutionAnalysis} />
-        </div>
-        <div>
-          <VolPriceCell ve={market.volumeEfficiency} />
-        </div>
-        <div>
-          <BaseRateCell baseRate={market.baseRate} />
-        </div>
-        <div>
-          <SpreadCell market={market} cachedSpread={cachedSpread} />
-        </div>
-        <div>
-          <FeeCell market={market} />
-        </div>
-        <div>
-          <ConjunctionCell conjunction={market.conjunction} />
-        </div>
-        <div className="hidden md:block">
+        <div className="truncate text-xs text-gray-500" title={categories}>{categories || '\u2014'}</div>
+        <div className="text-xs text-gray-400"><SpreadCell market={market} cachedSpread={cachedSpread} /></div>
+        <div className="text-xs text-gray-400"><FeeCell market={market} /></div>
+        <div className="hidden md:block text-xs text-gray-400">
           <FlowCell flowData={cachedFlow} />
         </div>
       </div>
@@ -377,26 +304,12 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
   if (prevProps.priceFlash !== nextProps.priceFlash) return false;
   // Portfolio comes from context now — useContext bypasses memo when context changes.
   if (prevProps.filters?.highlightHeld !== nextProps.filters?.highlightHeld) return false;
+  if (prevProps.days !== nextProps.days) return false;
   const prev = prevProps.market;
   const next = nextProps.market;
-  if (prev === next) return true; // same object reference
-
-  return (
-    prev.yesPrice === next.yesPrice &&
-    prev.noPrice === next.noPrice &&
-    prev.priceStale === next.priceStale &&
-    prev.edgeScore === next.edgeScore &&
-    prev.volume === next.volume &&
-    prev.volume24hr === next.volume24hr &&
-    prev.daysLeft === next.daysLeft &&
-    prev.category === next.category &&
-    prev.question === next.question &&
-    prev.theta?.bestTheta === next.theta?.bestTheta &&
-    prev.resolutionAnalysis?.strictness?.score === next.resolutionAnalysis?.strictness?.score &&
-    prev.volumeEfficiency?.priority === next.volumeEfficiency?.priority &&
-    prev.baseRate?.absGapCents === next.baseRate?.absGapCents &&
-    prev.conjunction?.type === next.conjunction?.type
-  );
+  // Everything the row shows, links to or saves. Lists and fees are new objects after a refresh.
+  return prev === next || (SHOWN.every((key) => prev[key] === next[key])
+    && SHOWN_OBJECTS.every((key) => prev[key] === next[key] || JSON.stringify(prev[key]) === JSON.stringify(next[key])));
 });
 
 // Re-export for any consumers that imported ROW_HEIGHT_PX

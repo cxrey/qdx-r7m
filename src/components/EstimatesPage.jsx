@@ -5,10 +5,11 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { isLate, listEstimates, marketEstimate, onEstimatesChange, sideLabel } from '../estimates';
 import { compareWithMarket } from '../estimateScoring';
+import { formatPrice } from '../formatters';
 
 const CARD = 'rounded-lg border border-[#1f2937] bg-[#111827]';
 
-const pct = (p) => (p == null ? '—' : `${(p * 100).toFixed(1)}%`);
+const pct = (p) => formatPrice(p, '%');
 const error = (x) => (x == null ? '—' : x.toFixed(4));
 /** With its sign, and a real minus: "−0.0250". */
 const signed = (x) => (x == null ? '—' : `${x < 0 ? '−' : '+'}${Math.abs(x).toFixed(4)}`);

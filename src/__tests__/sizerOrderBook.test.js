@@ -163,8 +163,8 @@ describe('a book with one side empty', () => {
 
   it('nobody bidding: buying costs the offer, not the quoted price', () => {
     const text = sizer(0.02, 10, { bookData: { bids: [], asks: [{ price: 0.3, size: 10000 }] } });
-    expect(text).toContain('No Detectable Edge');
-    expect(text).toContain('buying costs 30.0¢ a share');
+    expect(text).toContain('No Suggested Bet');
+    expect(text).toContain('a share costs 30.00c');
   });
 
   it('nobody bidding on Yes means nobody is selling No', () => {

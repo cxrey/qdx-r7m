@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useLayoutEffect } from 'react';
 
 const UP = 'price-flash-up';
 const DOWN = 'price-flash-down';
@@ -12,11 +12,11 @@ export const FLASH_DURATION_MS = 1000;
  * sequence number makes two consecutive same-direction moves distinct, so
  * each one re-fires the animation. The hook removes its own classes after
  * FLASH_DURATION_MS, so the parent never has to render again to clear a
- * flash.
+ * flash. A flash ends early when another market takes over the row.
  *
  * @returns {{ yesCellRef, noCellRef }} refs to attach to the two price cells
  */
-export function usePriceFlash(priceFlash) {
+export function usePriceFlash(priceFlash, marketId) {
   const yesCellRef = useRef(null);
   const noCellRef = useRef(null);
   const timerRef = useRef(null);
@@ -45,9 +45,14 @@ export function usePriceFlash(priceFlash) {
     // not cancel the removal timer mid-animation. Unmount is handled below.
   }, [priceFlash]);
 
-  useEffect(() => () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-  }, []);
+  useLayoutEffect(() => {
+    const cells = [yesCellRef.current, noCellRef.current];
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
+      cells.forEach((cell) => cell?.classList.remove(UP, DOWN));
+    };
+  }, [marketId]);
 
   return { yesCellRef, noCellRef };
 }

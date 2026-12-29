@@ -12,7 +12,7 @@ const ASK = 'Enter your own estimate to get a bet size.';
 const NOW = Date.parse('2026-06-01T12:00:00Z');
 const FEES = { feeRate: 0.07, exponent: 1, makerRebatePct: 0.2, enabled: true };
 const market = (over = {}) => ({
-  id: '101', question: 'Will A win?', slug: 'a-vs-b', outcomes: ['Yes', 'No'], yesPrice: 0.4, noPrice: 0.6, spread: 0.02, priceStale: false,
+  id: '101', question: 'Will A win?', slug: 'a-vs-b', outcomes: ['Yes', 'No'], yesPrice: 0.4, noPrice: 0.6, spread: 0.02, bestBid: 0.39, bestAsk: 0.41, priceStale: false,
   endDateIso: '2026-06-10T00:00:00.000Z', daysLeft: 9, closed: false, feeParams: FEES, ...over,
 });
 const el = (m, props) => h(KellyCalculator, { market: m, ...props });
@@ -152,9 +152,9 @@ describe('fees', () => {
     open(market({ yesPrice: 0.4, noPrice: 0.6 }));
     const fee = (p) => 7 * p * (1 - p); // cents a share at 7%
     const check = (fill) => { const got = costOf(); expect(got[1]).toBeCloseTo(fill * 100, 2); expect(got[2]).toBeCloseTo(fee(fill), 2); expect(got[0]).toBeCloseTo(fill * 100 + fee(fill), 2); };
-    check(0.41); // half the 2c spread above 40c
+    check(0.41); // the best offer
     pick('No'); check(0.61);
-    enter(61); expect(text()).toContain('No Detectable Edge'); check(0.61);
+    enter(61); expect(text()).toContain('No Suggested Bet'); check(0.61);
     enter(90); expect(bet()).toBeGreaterThan(0); check(0.61);
   });
 

@@ -3,6 +3,8 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis,
   CartesianGrid, Tooltip,
 } from 'recharts';
+import { normalizeOrderBook } from '../SpreadFrictionEngine';
+import { formatPrice, formatVolume } from '../formatters';
 
 const CYAN = '#00d4aa';
 const PINK = '#ff4d6a';
@@ -11,17 +13,10 @@ export default function DepthChart({ bids, asks }) {
   const chartData = useMemo(() => {
     if ((!bids || bids.length === 0) && (!asks || asks.length === 0)) return [];
 
-    // Parse and sort bids descending by price
-    const parsedBids = (bids || [])
-      .map((b) => ({ price: parseFloat(b.price) * 100, size: parseFloat(b.size) }))
-      .filter((b) => !isNaN(b.price) && !isNaN(b.size))
-      .sort((a, b) => b.price - a.price);
-
-    // Parse and sort asks ascending by price
-    const parsedAsks = (asks || [])
-      .map((a) => ({ price: parseFloat(a.price) * 100, size: parseFloat(a.size) }))
-      .filter((a) => !isNaN(a.price) && !isNaN(a.size))
-      .sort((a, b) => a.price - b.price);
+    const book = normalizeOrderBook({ bids, asks });
+    const inCents = ({ price, size }) => ({ price: price * 100, size });
+    const parsedBids = book.bids.map(inCents); // best first
+    const parsedAsks = book.asks.map(inCents);
 
     // Cumulative bids (from highest to lowest)
     const bidPoints = [];
@@ -78,12 +73,12 @@ export default function DepthChart({ bids, asks }) {
         <XAxis
           dataKey="price" type="number"
           tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false}
-          tickFormatter={(v) => `${v.toFixed(0)}¢`}
+          tickFormatter={(v) => `${Number(v.toFixed(2))}¢`}
           domain={['dataMin', 'dataMax']}
         />
         <YAxis
           tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false}
-          tickFormatter={(v) => v >= 1000 ? `${(v/1000).toFixed(1)}K` : v.toFixed(0)}
+          tickFormatter={(v) => formatVolume(v).slice(1)}
           width={50}
         />
         <Tooltip
@@ -92,9 +87,9 @@ export default function DepthChart({ bids, asks }) {
             const d = payload[0]?.payload;
             return (
               <div className="rounded px-3 py-2 text-xs border border-[#1f2937]" style={{ background: '#111827' }}>
-                <div className="text-gray-300">{d.price?.toFixed(1)}¢</div>
-                {d.bidDepth != null && <div style={{ color: CYAN }}>Bid depth: {d.bidDepth.toFixed(0)}</div>}
-                {d.askDepth != null && <div style={{ color: PINK }}>Ask depth: {d.askDepth.toFixed(0)}</div>}
+                <div className="text-gray-300">{formatPrice(d.price / 100)}</div>
+                {d.bidDepth != null && <div style={{ color: CYAN }}>Bids at this price or better: {d.bidDepth.toFixed(0)} shares</div>}
+                {d.askDepth != null && <div style={{ color: PINK }}>Offers at this price or better: {d.askDepth.toFixed(0)} shares</div>}
               </div>
             );
           }}

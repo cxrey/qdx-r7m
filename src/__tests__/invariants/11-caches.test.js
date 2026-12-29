@@ -4,7 +4,7 @@
  */
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
-import { broken, tested, proved, given, TICKS, rng } from '../helpers/invariant';
+import { broken, tested, proved, given, rng } from '../helpers/invariant';
 
 const { fetchOrderBook, fetchPriceHistory } = vi.hoisted(() => ({ fetchOrderBook: vi.fn(), fetchPriceHistory: vi.fn() }));
 vi.mock('../../api', () => ({ fetchOrderBook, fetchPriceHistory }));
@@ -12,7 +12,7 @@ vi.mock('../../api', () => ({ fetchOrderBook, fetchPriceHistory }));
 import { runGapFill, runSpreadBatch, runBatchSequential, needsSpread, resetEmptyResults, makePlainObjectCache } from '../../batchFetchUtils';
 import { createHoverPrefetcher } from '../../hoverPrefetchUtils';
 import { useFetchWithCache, cacheSet, cacheGet } from '../../hooks/useFetchWithCache';
-import { TIMEFRAMES, DEFAULT_TIMEFRAME, priceCacheKey, bookCacheKey, toYesHistory, BOOK_CACHE_TTL } from '../../detailPanelData';
+import { TIMEFRAMES, DEFAULT_TIMEFRAME, priceCacheKey, bookCacheKey, BOOK_CACHE_TTL } from '../../detailPanelData';
 import { clearClobRateLimit } from '../../clobRateLimit';
 
 const book = { bids: [{ price: '0.49', size: '100' }], asks: [{ price: '0.51', size: '100' }] };
@@ -29,7 +29,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('module 11: batch fetching', () => {
-  broken('CAC-01', 'markets whose book keeps failing do not stop later rows being filled', async () => {
+  tested('CAC-01', 'markets whose book keeps failing do not stop later rows being filled', async () => {
     const spreads = {};
     fetchOrderBook.mockImplementation(async (token) => { if (/^bad/.test(token)) throw new Error('HTTP 500'); return book; });
     const visible = ['bad1', 'bad2', 'bad3', 'good'].map(market);
@@ -61,7 +61,7 @@ describe('module 11: batch fetching', () => {
     expect(spreads.m).toBeCloseTo(0.02, 10);
   });
 
-  broken('CAC-04', 'the spread shown in the table is looked up again after an hour', async () => {
+  tested('CAC-04', 'the spread shown in the table is looked up again after an hour', async () => {
     const cache = makePlainObjectCache({});
     const run = runSpreadBatch([market('m')], { cache });
     await vi.advanceTimersByTimeAsync(1000); await run;
@@ -123,13 +123,4 @@ describe('module 11: hover prefetch and panel cache', () => {
     expect(TIMEFRAMES).toContain(DEFAULT_TIMEFRAME);
   });
 
-  tested('CAC-10', 'No history turned into Yes prices keeps its order and adds up to 1, for every 0.001 tick', () => {
-    const history = TICKS.map((p, t) => ({ t, p }));
-    const out = toYesHistory({ history }, 'no').history;
-    expect(out.every((pt, i) => pt.t === i && Math.abs(pt.p + history[i].p - 1) < 1e-12)).toBe(true);
-  });
-
-  broken('CAC-11', 'a side with no price points is not turned into a price of 100%', () => {
-    expect(toYesHistory({ history: [{ t: 1, p: null }] }, 'no').history[0].p).not.toBe(1);
-  });
 });

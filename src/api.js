@@ -32,7 +32,6 @@ const VOLUME_BANDS = [
   [CATALOG_MIN_VOLUME, 22_000],
 ];
 
-
 // ── Request-level timeouts ──────────────────────────────────────
 // Prevents hung fetches from blocking a band's cursor chain indefinitely.
 // TIMEOUT_GAMMA_PAGE (10s) imported from fetchUtils.js
@@ -81,6 +80,7 @@ export function flattenEventsToMarkets(events) {
  */
 async function crawlVolumeBand([volumeMin, volumeMax], events, crawl, signal) {
   let cursor = null;
+  const seen = new Set(); // ids of this band's events
   while (crawl.pages < MAX_PAGES && !crawl.rateLimited) {
     if (signal?.aborted) return false;
     crawl.pages++;
@@ -105,7 +105,7 @@ async function crawlVolumeBand([volumeMin, volumeMax], events, crawl, signal) {
           if (res.status < 500) return false;
           continue;
         }
-        data = await res.json();
+        data = (await res.json()) ?? {};
       } catch (err) {
         // A caller abort ends the whole crawl; a withTimeout abort is just a failed page
         if (signal?.aborted) throw err;
@@ -113,8 +113,15 @@ async function crawlVolumeBand([volumeMin, volumeMax], events, crawl, signal) {
       }
     }
     if (data == null) return false; // retries exhausted
+    if (!Array.isArray(data.events)) {
+      // Even an empty band has a list; without one this is not the catalog
+      console.warn(`[fetchAllMarkets] Band ≥${volumeMin} page has no list of events`);
+      return false;
+    }
 
-    const page = Array.isArray(data.events) ? data.events : [];
+    const page = data.events;
+    const seenBefore = seen.size;
+    for (const e of page) seen.add(e.id);
     events.push(...page);
     // Progress counts listed markets in unique, active events only — the same
     // filters applied to the final result — so the counter never overshoots.
@@ -125,8 +132,12 @@ async function crawlVolumeBand([volumeMin, volumeMax], events, crawl, signal) {
     }
     if (crawl.onProgress && crawl.marketCount > 0) crawl.onProgress(crawl.marketCount);
 
+    if (!data.next_cursor || page.length === 0) return true; // natural end of band
+    if (data.next_cursor === cursor && seen.size === seenBefore) { // the same page again
+      console.warn(`[fetchAllMarkets] Band ≥${volumeMin} repeats its cursor`);
+      return false;
+    }
     cursor = data.next_cursor;
-    if (!cursor || page.length === 0) return true; // natural end of band
   }
   return false; // page cap or rate limit stopped the band
 }
@@ -134,10 +145,12 @@ async function crawlVolumeBand([volumeMin, volumeMax], events, crawl, signal) {
 /**
  * Crawl the active catalog and report whether the crawl was complete.
  *
- * @returns {Promise<{ markets: object[], complete: boolean }>}
+ * @returns {Promise<{ markets: object[], complete: boolean, rateLimited?: true }>}
  *   complete is false when any band stopped early. Callers that REPLACE
  *   their market set (Tier 3) must not treat markets missing from an
  *   incomplete crawl as removed — a single failed page ends its whole band.
+ *   Even a complete crawl can lack an event whose volume moved it past the
+ *   page being read (see mergeCrawl).
  */
 export async function fetchCatalog(onProgress, signal) {
   const startTime = Date.now();
@@ -175,7 +188,7 @@ export async function fetchCatalog(onProgress, signal) {
 
   console.log(`[fetchAllMarkets] Fetch ${complete ? 'complete' : 'INCOMPLETE'}: ${allRaw.length} markets (${events.length} events) in ${Date.now() - startTime}ms (${crawl.pages} pages)`);
 
-  return { markets: parseGammaMarkets(allRaw), complete };
+  return { markets: parseGammaMarkets(allRaw), complete, ...(crawl.rateLimited && { rateLimited: true }) };
 }
 
 /** Crawl the active catalog; markets only (see fetchCatalog for completeness). */
@@ -203,7 +216,7 @@ export async function fetchOrderBook(tokenId, signal) {
 // 1h/6h/1d/1w/1m/all, and start–end spans of at most 15 days — longer ranges
 // fetch interval=all and are trimmed here. Rows come back as
 // { timestamp, price } and are returned in the old CLOB shape,
-// { history: [{ t, p }] }, which the chart and theta card read.
+// { history: [{ t, p }] }, which the price chart reads.
 const PRICE_HISTORY_MAX_SPAN_S = 15 * 86_400;
 const PRICE_HISTORY_INTERVAL_ALIASES = { max: 'all' };
 
@@ -250,6 +263,7 @@ export async function fetchPriceHistory(tokenId, interval, fidelity, startTs, en
       if (range && (r.timestamp < range[0] || r.timestamp > range[1])) continue;
       history.push({ t: r.timestamp, p: r.price });
     }
+    history.sort((a, b) => a.t - b.t);
     return { history };
   } catch (e) {
     if (e?.status === 429 || e?.status === 403) throw e;
@@ -259,20 +273,30 @@ export async function fetchPriceHistory(tokenId, interval, fidelity, startTs, en
 }
 
 // --- Direct Lookup API Functions ---
+// They return null when Polymarket has no such market, and throw when it could
+// not be asked: "rate limited" and "no connection" must not read as "not found".
+
+/** Gamma's answer as JSON, or null when it has no such thing (any 4xx but 403 and 429). */
+async function lookUp(path, signal) {
+  const res = await fetch(`${GAMMA_API}${path}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
+  throwIfRateLimited(res);
+  if (res.status >= 500) throw new Error(`HTTP ${res.status}`);
+  // A copy is read, so the same reply can answer several lookups
+  return res.ok ? res.clone().json() : null;
+}
 
 /**
  * Fetch a market directly by its numeric Gamma API ID.
  */
 export async function fetchMarketById(id, signal) {
+  let data;
   try {
-    const res = await fetch(`${GAMMA_API}/markets/${id}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data && data.id ? { markets: [data], event: null } : null;
-  } catch (e) {
-    if (e.name !== 'AbortError') console.warn('[fetchMarketById] Failed:', e.message);
-    return null;
+    data = await lookUp(`/markets/${encodeURIComponent(id)}`, signal);
+  } catch (err) {
+    if (err.name === 'AbortError') return null;
+    throw err;
   }
+  return data && String(data.id) === String(id) ? { markets: [data], event: null } : null;
 }
 
 /**
@@ -295,69 +319,39 @@ export async function fetchClosedMarkets(ids, signal) {
 /**
  * Fetch markets/events by slug. Tries events first, then markets,
  * then truncated slug variants, then text search as last resort.
+ * Only the exact slug counts, except that a link may carry numbers that the
+ * slug itself no longer has; `exact` is false for a market found that way.
  */
 export async function fetchMarketBySlug(slug, signal) {
-  // 1. Try events endpoint
-  try {
-    const res = await fetch(`${GAMMA_API}/events?slug=${encodeURIComponent(slug)}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        const event = data[0];
-        const markets = event.markets || [];
-        return { markets, event };
-      }
-    }
-  } catch { /* continue */ }
-
-  // 2. Try markets endpoint
-  try {
-    const res = await fetch(`${GAMMA_API}/markets?slug=${encodeURIComponent(slug)}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        return { markets: data, event: null };
-      }
-    }
-  } catch { /* continue */ }
-
-  // 3. Try truncated slug (strip trailing numeric segments)
   const truncated = truncateSlugNumerics(slug);
-  if (truncated) {
-    try {
-      const res = await fetch(`${GAMMA_API}/events?slug=${encodeURIComponent(truncated)}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          return { markets: data[0].markets || [], event: data[0] };
-        }
-      }
-    } catch { /* continue */ }
+  const named = (name) => `slug=${encodeURIComponent(name)}`;
+  const isThis = (m) => !m.slug || m.slug === slug;
+  // The same words with other numbers is another market: "above-500" is not "above-900"
+  const isNotAnother = (m) => isThis(m) || !new RegExp(`^${truncated}(-\\d+)+$`).test(m.slug);
+  const stages = [
+    [`/events?${named(slug)}`, true],
+    [`/markets?${named(slug)}`, false],
+    ...(truncated ? [[`/events?${named(truncated)}`, true, isNotAnother], [`/markets?${named(truncated)}`, false, isNotAnother]] : []),
+    [`/markets?_q=${encodeURIComponent((truncated || slug).replace(/-/g, ' '))}&limit=5`, false, isThis],
+  ];
 
+  let failure = null;
+  for (const [path, areEvents, accept] of stages) {
+    let data;
     try {
-      const res = await fetch(`${GAMMA_API}/markets?slug=${encodeURIComponent(truncated)}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          return { markets: data, event: null };
-        }
-      }
-    } catch { /* continue */ }
-  }
-
-  // 4. Last resort: text search
-  try {
-    const searchTerm = (truncated || slug).replace(/-/g, ' ');
-    const res = await fetch(`${GAMMA_API}/markets?_q=${encodeURIComponent(searchTerm)}&limit=5`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        console.warn(`[DirectLookup] Slug endpoint failed for "${slug}", fell back to text search`);
-        return { markets: data, event: null };
-      }
+      data = await lookUp(path, signal);
+    } catch (err) {
+      if (signal?.aborted || err.status) throw err;
+      failure = err;
+      continue;
     }
-  } catch { /* continue */ }
-
+    if (!Array.isArray(data) || data.length === 0) continue;
+    const event = areEvents ? data[0] : null;
+    const found = areEvents ? event.markets || [] : data;
+    const markets = accept ? found.filter(accept) : found;
+    if (markets.length > 0 || !accept) return { markets, event, exact: !accept || markets.every((m) => m.slug === slug) };
+  }
+  if (failure) throw failure;
   return null;
 }
 
@@ -379,20 +373,12 @@ function rawOutcomeIds(m) {
  * (verified 2026-10-26), so results are also checked to actually match.
  */
 export async function fetchMarketByConditionId(conditionId, signal) {
-  try {
-    const res = await fetch(`${GAMMA_API}/markets?condition_ids=${encodeURIComponent(conditionId)}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const wanted = String(conditionId).toLowerCase();
-    const matches = Array.isArray(data)
-      ? data.filter((m) => String(m.conditionId || m.condition_id || '').toLowerCase() === wanted)
-      : [];
-    if (matches.length > 0) return { markets: matches, event: null };
-    return null;
-  } catch (e) {
-    if (e.name !== 'AbortError') console.warn('[fetchMarketByConditionId] Failed:', e.message);
-    return null;
-  }
+  const data = await lookUp(`/markets?condition_ids=${encodeURIComponent(conditionId)}`, signal);
+  const wanted = String(conditionId).toLowerCase();
+  const matches = Array.isArray(data)
+    ? data.filter((m) => String(m.conditionId || m.condition_id || '').toLowerCase() === wanted)
+    : [];
+  return matches.length > 0 ? { markets: matches, event: null } : null;
 }
 
 /**
@@ -405,18 +391,17 @@ export async function fetchMarketByConditionId(conditionId, signal) {
  */
 export async function fetchMarketByTokenId(tokenId, signal) {
   const wanted = String(tokenId);
+  let failure = null;
   for (const param of ['clob_token_ids', 'position_ids']) {
     try {
-      const res = await fetch(`${GAMMA_API}/markets?${param}=${encodeURIComponent(tokenId)}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
-      if (!res.ok) continue;
-      const data = await res.json();
+      const data = await lookUp(`/markets?${param}=${encodeURIComponent(tokenId)}`, signal);
       const matches = Array.isArray(data) ? data.filter((m) => rawOutcomeIds(m).includes(wanted)) : [];
       if (matches.length > 0) return { markets: matches, event: null };
     } catch (e) {
-      if (e.name === 'AbortError') return null;
-      console.warn(`[fetchMarketByTokenId] ${param} lookup failed:`, e.message);
+      if (signal?.aborted || e.status) throw e;
+      failure = e;
     }
   }
+  if (failure) throw failure;
   return null;
 }
-

@@ -5,16 +5,17 @@ import { createContext, useContext } from 'react';
  * without prop drilling through ResultsTable → rowData → MarketRow.
  *
  * Two contexts, because they change at different rates:
- * - Row context { hasPortfolio, isMarketHeld, getHeldPosition, addManualPosition }:
+ * - Row context { hasPortfolio, isMarketHeld, getHeldPosition, heldShares, addManualPosition }:
  *   read by every visible MarketRow. Changes only when holdings change, not
  *   when held prices move, so price ticks don't re-render every row.
- * - Details context: the full usePortfolio() object (summary, screenTrade, …).
+ * - Details context: the full usePortfolio() object (summary, noBetReason, …).
  *   Changes with held prices; read only by the expanded detail panel.
  */
 const PortfolioContext = createContext({
   hasPortfolio: false,
   isMarketHeld: () => false,
   getHeldPosition: () => null,
+  heldShares: () => ({ yes: 0, no: 0 }),
   addManualPosition: () => {},
 });
 

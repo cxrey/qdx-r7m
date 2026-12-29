@@ -98,6 +98,7 @@ export function generateMarketsWithTradeData(count, seed = 42) {
   // share the same seed to avoid producing correlated sequences if either is refactored.
   const random = createPRNG(seed + 1000);
   const markets = generateMarkets(count, seed);
+  const randomWallet = () => `0x${Math.floor(random() * 1e12).toString(16).padStart(40, '0')}`;
 
   return markets.map((market, i) => {
     const now = Date.now() / 1000;
@@ -113,48 +114,20 @@ export function generateMarketsWithTradeData(count, seed = 42) {
         size: size.toFixed(2),
         side: isBuy ? 'BUY' : 'SELL',
         outcome: random() > 0.5 ? 'Yes' : 'No',
-        maker_address: `0x${((random() * 1e12) | 0).toString(16).padStart(40, '0')}`,
-        taker_address: `0x${((random() * 1e12) | 0).toString(16).padStart(40, '0')}`,
-        asset_id: market.tokens[0].token_id,
+        proxyWallet: randomWallet(),
       };
     });
 
     const holderCount = 5 + ((random() * 45) | 0);
-    const holders = Array.from({ length: holderCount }, () => ({
-      address: `0x${((random() * 1e12) | 0).toString(16).padStart(40, '0')}`,
-      balance: (10 + random() * 10000).toFixed(2),
-      outcome: random() > 0.5 ? 'Yes' : 'No',
+    // As the Data API replies: one group per outcome token
+    const holders = [0, 1].map((outcomeIndex) => ({
+      holders: Array.from({ length: Math.ceil(holderCount / 2) }, () => ({
+        proxyWallet: randomWallet(), amount: 10 + random() * 10000, outcomeIndex,
+      })),
     }));
 
     return { market, trades, holders };
   });
-}
-
-/**
- * Generate base rate lookup table matching computeBaseRates output shape.
- * Must use the same seed as generateProcessedMarkets so keys overlap.
- */
-export function generateBaseRates(seed = 42) {
-  const random = createPRNG(seed);
-  const rates = {};
-
-  for (const cat of CATEGORIES) {
-    rates[cat] = {};
-    for (const duration of ['short', 'medium', 'long']) {
-      rates[cat][duration] = {};
-      for (let priceBucket = 0; priceBucket < 10; priceBucket++) {
-        const key = `${priceBucket * 10}-${(priceBucket + 1) * 10}`;
-        const sampleSize = 5 + ((random() * 50) | 0);
-        rates[cat][duration][key] = {
-          yesRate: random(),
-          sampleSize,
-          totalResolved: sampleSize + ((random() * 20) | 0),
-        };
-      }
-    }
-  }
-
-  return rates;
 }
 
 /**
@@ -168,18 +141,7 @@ export function defaultFilterConfig(sortBy = 'volume') {
     noPriceRange: [0, 100],
     daysLeftRange: [0, 365],
     categories: [],
-    volPriorities: [],
-    resolutionTypes: [],
-    minStrictness: 0,
-    minNarrativeGap: 0,
-    minTheta: 0,
-    minEdge: 0,
-    minConjunctionGap: 0,
-    hideDeadMoney: false,
-    hideEfficient: false,
-    baseRateConfidence: 'ALL',
     hideHeld: false,
-    conjunctionTypes: [],
     sortBy,
     sortAsc: false,
   };

@@ -8,10 +8,7 @@ import {
   isFeeFree,
   normalizeFeeSchedule,
   resolveFeeParams,
-  FEE_PARAM_SLUGS,
-  FEETYPE_TO_FEE_SLUG,
 } from '../feeCalculator';
-import { TAG_SLUG_TO_FEE_SLUG, DISPLAY_TO_FEE_SLUG } from '../processMarket';
 
 /** Shorthand: resolved fee params for a category (fees enabled by default). */
 const fp = (gammaCategory, feesEnabled = true, feeSchedule = null) =>
@@ -290,37 +287,6 @@ describe('computeRoundTripCostPP', () => {
   it('returns all zeros for fee-free with null spread', () => {
     const rt = computeRoundTripCostPP(0.50, null, fp('world-politics'));
     expect(rt.totalCostPP).toBe(0);
-  });
-});
-
-describe('fee slug mapping sync', () => {
-  it('every TAG_SLUG_TO_FEE_SLUG value exists in FEE_PARAM_SLUGS', () => {
-    for (const [tag, feeSlug] of Object.entries(TAG_SLUG_TO_FEE_SLUG)) {
-      expect(FEE_PARAM_SLUGS.has(feeSlug), `TAG_SLUG_TO_FEE_SLUG["${tag}"] maps to "${feeSlug}" which is not in FEE_PARAM_SLUGS`).toBe(true);
-    }
-  });
-
-  it('every DISPLAY_TO_FEE_SLUG value exists in FEE_PARAM_SLUGS', () => {
-    for (const [display, feeSlug] of Object.entries(DISPLAY_TO_FEE_SLUG)) {
-      expect(FEE_PARAM_SLUGS.has(feeSlug), `DISPLAY_TO_FEE_SLUG["${display}"] maps to "${feeSlug}" which is not in FEE_PARAM_SLUGS`).toBe(true);
-    }
-  });
-
-  it('every FEETYPE_TO_FEE_SLUG value exists in FEE_PARAM_SLUGS', () => {
-    for (const [feeType, feeSlug] of Object.entries(FEETYPE_TO_FEE_SLUG)) {
-      expect(FEE_PARAM_SLUGS.has(feeSlug), `FEETYPE_TO_FEE_SLUG["${feeType}"] maps to "${feeSlug}" which is not in FEE_PARAM_SLUGS`).toBe(true);
-    }
-  });
-
-  it('covers every fee-charging feeType in the live catalog (2026-10-26)', () => {
-    const live = {
-      crypto_fees_v2: 'crypto', crypto_15_min: 'crypto',
-      sports_fees_v2: 'sports', sports_fees_v3: 'sports', sports_fees_nfl_cfb_oct26: 'sports',
-      general_fees: 'other', politics_fees: 'us-politics', weather_fees: 'weather', finance_prices_fees: 'business',
-    };
-    for (const [feeType, slug] of Object.entries(live)) expect(FEETYPE_TO_FEE_SLUG[feeType]).toBe(slug);
-    // zero_fees markets carry a 0-rate schedule; their category comes from tags
-    expect(FEETYPE_TO_FEE_SLUG.zero_fees).toBeUndefined();
   });
 });
 

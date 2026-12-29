@@ -81,6 +81,21 @@ describe('a short list gets live prices', () => {
     expect(socket.live.size).toBe(10_000);
   }, 30_000);
 
+  it('a market you hold beyond the first 5,000, whichever tab is open', async () => {
+    localStorage.setItem('polymarket-portfolio-manual', JSON.stringify([{ marketId: 'M5007', side: 'YES', size: 100, entryPrice: 0.4, addedAt: 1 }]));
+    ctl.markets = Array.from({ length: 5010 }, (_, i) => make(`M${i}`));
+    render(h(App)); act(() => socket.open());
+    for (let i = 0; i < 3 && !socket.live.has('M5007-yes'); i++) await wait(4000); // sent in parts, 7 s in all
+    expect(socket.live.has('M5007-yes')).toBe(true);
+    fireEvent.change(search(), { target: { value: 'M5005' } }); // other markets come on screen
+    await until(() => socket.live.has('M5005-yes'));
+    expect(socket.live.has('M5007-yes')).toBe(true);
+    fireEvent.click(screen.getByText('Portfolio', { selector: 'button' }));
+    await wait(500);
+    act(() => socket.book('M5007-yes', 0.61, 0.63));
+    await until(() => document.body.textContent.includes('62.0¢'));
+  }, 30_000);
+
   it('a pasted link to a market that is not in the list', async () => {
     ctl.markets = [make('Alice')]; ctl.linked = raw('Linked');
     render(h(App)); act(() => socket.open());

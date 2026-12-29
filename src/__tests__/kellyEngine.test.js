@@ -3,13 +3,11 @@ import {
   calculateKelly,
   calculateSensitivityTable,
   calculateScenarios,
-  calculateReEvalTrigger,
   applyPortfolioConstraints,
   getKellySettings,
   saveKellySettings,
   saveJournalEntry,
   getJournalEntries,
-  calculateMultiOutcomeKelly,
 } from '../KellyEngine.js';
 
 // ─── localStorage mock ─────────────────────────────────────────────
@@ -46,12 +44,6 @@ describe('calculateKelly', () => {
     expect(r.fullKelly).toBe(0);
   });
 
-  it('returns noEdge when edge is below 0.5pp', () => {
-    // estProb barely above marketPrice
-    const r = calculateKelly(0.502, 0.50, 'YES');
-    expect(r.noEdge).toBe(true);
-  });
-
   it('detects a valid edge for YES side', () => {
     const r = calculateKelly(0.7, 0.5, 'YES');
     expect(r.valid).toBe(true);
@@ -69,32 +61,6 @@ describe('calculateKelly', () => {
     expect(r.noEdge).toBe(false);
     expect(r.fullKelly).toBeGreaterThan(0);
     expect(r.side).toBe('NO');
-  });
-
-  it('assigns ROBUST robustness for large edge far from 50/50', () => {
-    // gapPp >= 10 and distFromCenter > 0.2  =>  estProb 0.85, market 0.50
-    const r = calculateKelly(0.85, 0.50, 'YES');
-    expect(r.robustness.level).toBe('ROBUST');
-    expect(r.robustness.kellyFraction).toBe(0.5);
-  });
-
-  it('assigns SOLID robustness for gap >= 5pp', () => {
-    // gapPp ~8, but distFromCenter = 0.08 (< 0.2), so not ROBUST => SOLID
-    const r = calculateKelly(0.58, 0.50, 'YES');
-    expect(r.robustness.level).toBe('SOLID');
-    expect(r.robustness.kellyFraction).toBe(0.25);
-  });
-
-  it('assigns MODERATE robustness for gap 2-5pp', () => {
-    const r = calculateKelly(0.53, 0.50, 'YES');
-    expect(r.robustness.level).toBe('MODERATE');
-    expect(r.robustness.kellyFraction).toBe(0.25);
-  });
-
-  it('assigns FRAGILE robustness for gap < 2pp', () => {
-    const r = calculateKelly(0.515, 0.50, 'YES');
-    expect(r.robustness.level).toBe('FRAGILE');
-    expect(r.robustness.kellyFraction).toBe(0.125);
   });
 
   it('computes expected value and growth rate', () => {
@@ -227,72 +193,7 @@ describe('calculateScenarios', () => {
   });
 });
 
-// ─── 4. calculateReEvalTrigger() ───────────────────────────────────
-
-describe('calculateReEvalTrigger', () => {
-  it('always includes PRICE_MOVE, VOLUME, and INFO triggers', () => {
-    const r = calculateReEvalTrigger(0.5, 0.6, 30);
-    const types = r.triggers.map((t) => t.type);
-    expect(types).toContain('PRICE_MOVE');
-    expect(types).toContain('VOLUME');
-    expect(types).toContain('INFO');
-  });
-
-  it('sets correct price bounds', () => {
-    const r = calculateReEvalTrigger(0.5, 0.6, 30);
-    const pm = r.triggers.find((t) => t.type === 'PRICE_MOVE');
-    expect(pm.upperBound).toBeCloseTo(0.6, 5);
-    expect(pm.lowerBound).toBeCloseTo(0.4, 5);
-  });
-
-  it('clamps price bounds to [0.01, 0.99]', () => {
-    const rHigh = calculateReEvalTrigger(0.95, 0.6, 30);
-    expect(rHigh.triggers.find((t) => t.type === 'PRICE_MOVE').upperBound).toBe(0.99);
-
-    const rLow = calculateReEvalTrigger(0.05, 0.6, 30);
-    expect(rLow.triggers.find((t) => t.type === 'PRICE_MOVE').lowerBound).toBe(0.01);
-  });
-
-  it('adds TIME triggers when daysLeft > 0', () => {
-    const r = calculateReEvalTrigger(0.5, 0.6, 100);
-    const timeTriggers = r.triggers.filter((t) => t.type === 'TIME');
-    expect(timeTriggers.length).toBeGreaterThanOrEqual(1);
-    // Halfway milestone: 100 * (1 - 0.5) = 50 days
-    expect(timeTriggers.some((t) => t.daysFromNow === 50)).toBe(true);
-  });
-
-  it('skips TIME triggers when daysLeft is null or 0', () => {
-    const r1 = calculateReEvalTrigger(0.5, 0.6, null);
-    const r2 = calculateReEvalTrigger(0.5, 0.6, 0);
-    expect(r1.triggers.filter((t) => t.type === 'TIME')).toHaveLength(0);
-    expect(r2.triggers.filter((t) => t.type === 'TIME')).toHaveLength(0);
-  });
-
-  it('adds THETA trigger when daily decay > 0.5c', () => {
-    const theta = { bestTheta: -0.01 }; // 1c/day
-    const r = calculateReEvalTrigger(0.5, 0.6, 30, theta);
-    const thetaTrigger = r.triggers.find((t) => t.type === 'THETA');
-    expect(thetaTrigger).toBeTruthy();
-    expect(thetaTrigger.dailyDecay).toBeCloseTo(1.0, 1);
-  });
-
-  it('does not add THETA trigger when decay is low', () => {
-    const theta = { bestTheta: -0.001 }; // 0.1c/day
-    const r = calculateReEvalTrigger(0.5, 0.6, 30, theta);
-    expect(r.triggers.find((t) => t.type === 'THETA')).toBeUndefined();
-  });
-
-  it('nextReEval picks the soonest time-based trigger', () => {
-    const r = calculateReEvalTrigger(0.5, 0.6, 100);
-    expect(r.nextReEval).toBeTruthy();
-    // Should be the earliest daysFromNow among TIME triggers
-    const timeTriggers = r.triggers.filter((t) => t.daysFromNow != null);
-    const minDays = Math.min(...timeTriggers.map((t) => t.daysFromNow));
-    expect(r.nextReEval.daysFromNow).toBe(minDays);
-  });
-});
-
-// ─── 5. applyPortfolioConstraints() ────────────────────────────────
+// ─── 4. applyPortfolioConstraints() ────────────────────────────────
 
 describe('applyPortfolioConstraints', () => {
   const settings = { bankroll: 1000, maxPositionPct: 20, maxTotalExposure: 80, minPracticalBet: 5, defaultFraction: 0.25, correlationPenalty: true };
@@ -310,63 +211,6 @@ describe('applyPortfolioConstraints', () => {
     expect(r.constraints.some((c) => c.type === 'MAX_POSITION')).toBe(false);
   });
 
-  describe('a market you already hold', () => {
-    const heldPortfolio = (alreadyHeld, maxCorrelation = 0.1) => ({
-      hasPortfolio: true, summary: { totalValue: 0 },
-      screenTrade: () => ({ alreadyHeld, maxCorrelation }),
-    });
-
-    it('betting the side you hold is penalized like the strongest correlation', () => {
-      const r = applyPortfolioConstraints(100, market, heldPortfolio({ yes: 100, no: 0 }), settings, 'YES');
-      expect(r.adjustedDollars).toBeCloseTo(55); // 0.95 → 45% reduction
-      expect(r.constraints.find((x) => x.type === 'CORRELATION').label)
-        .toBe('Adds to your existing YES position in this market (100 shares), reduced by 45%');
-    });
-
-    it('betting the other side offsets it: no penalty, an informational note', () => {
-      const r = applyPortfolioConstraints(100, market, heldPortfolio({ yes: 100, no: 0 }), settings, 'NO');
-      expect(r.adjustedDollars).toBe(100);
-      expect(r.constraints.some((x) => x.type === 'CORRELATION')).toBe(false);
-      const note = r.constraints.find((x) => x.type === 'OFFSET');
-      expect(note.label).toBe('Offsets your existing YES position in this market (100 shares) — no concentration penalty');
-      expect(note.original).toBeUndefined();
-    });
-
-    it('an offsetting bet still gets the penalty for OTHER correlated positions', () => {
-      const r = applyPortfolioConstraints(100, market, heldPortfolio({ yes: 100, no: 0 }, 0.8), settings, 'NO');
-      expect(r.adjustedDollars).toBeCloseTo(70);
-      expect(r.constraints.find((x) => x.type === 'CORRELATION').label).toContain('direction not modelled');
-    });
-
-    it('a bet that hedges a position on another exclusive outcome is not penalized for it', () => {
-      const portfolio = {
-        hasPortfolio: true, summary: { totalValue: 0 },
-        screenTrade: () => ({
-          alreadyHeld: null, maxCorrelation: 0.9,
-          sideRisk: {
-            YES: { correlation: 0, hedges: [{ question: 'Will Alice win?', side: 'YES', size: 100, correlation: -0.9 }], directionKnown: false },
-            NO: { correlation: 0.9, question: 'Will Alice win?', side: 'YES', directionKnown: true, hedges: [] },
-          },
-        }),
-      };
-      const yes = applyPortfolioConstraints(100, market, portfolio, settings, 'YES');
-      expect(yes.adjustedDollars).toBe(100);
-      expect(yes.constraints.find((c) => c.type === 'OFFSET').label)
-        .toBe('Hedges your YES position in "Will Alice win?" (outcomes of one event; r=-0.90) — no correlation penalty');
-
-      const no = applyPortfolioConstraints(100, market, portfolio, settings, 'NO');
-      expect(no.adjustedDollars).toBeCloseTo(60);
-      expect(no.constraints.find((c) => c.type === 'CORRELATION').label)
-        .toBe('Moves with your YES position in "Will Alice win?" (outcomes of one event; r=0.90), reduced by 40%');
-    });
-
-    it('when the side is unknown, assumes it adds (conservative)', () => {
-      const r = applyPortfolioConstraints(100, market, heldPortfolio({ yes: 0, no: 50 }), settings);
-      expect(r.adjustedDollars).toBeCloseTo(55);
-      expect(r.constraints.find((x) => x.type === 'CORRELATION').label).toBe('Adds to a market you already hold, reduced by 45%');
-    });
-  });
-
   it('limits by total exposure when portfolio present', () => {
     const portfolio = { hasPortfolio: true, summary: { totalValue: 750 } };
     const r = applyPortfolioConstraints(150, market, portfolio, settings);
@@ -375,28 +219,10 @@ describe('applyPortfolioConstraints', () => {
     expect(r.constraints.some((c) => c.type === 'MAX_EXPOSURE')).toBe(true);
   });
 
-  it('applies correlation penalty when correlated', () => {
-    const portfolio = {
-      hasPortfolio: true,
-      summary: { totalValue: 0 },
-      screenTrade: () => ({ maxCorrelation: 0.8 }),
-    };
-    const r = applyPortfolioConstraints(100, market, portfolio, settings);
-    // penalty = 1 - (0.8 - 0.5) = 0.7 => 100 * 0.7 = 70
-    expect(r.adjustedDollars).toBeCloseTo(70, 0);
-    expect(r.constraints.some((c) => c.type === 'CORRELATION')).toBe(true);
-  });
-
   it('flags below-minimum bets', () => {
     const r = applyPortfolioConstraints(3, market, null, settings);
     expect(r.belowMinimum).toBe(true);
     expect(r.effective).toBe(false);
-  });
-
-  it('flags tiny fraction of bankroll', () => {
-    const r = applyPortfolioConstraints(5, market, null, settings);
-    // 5 / 1000 = 0.5% < 1%
-    expect(r.constraints.some((c) => c.type === 'TINY_FRACTION')).toBe(true);
   });
 
   it('returns zero for negative adjusted dollars', () => {
@@ -407,7 +233,7 @@ describe('applyPortfolioConstraints', () => {
   });
 });
 
-// ─── 6. getKellySettings() / saveKellySettings() ──────────────────
+// ─── 5. getKellySettings() / saveKellySettings() ──────────────────
 
 describe('getKellySettings / saveKellySettings', () => {
   it('returns defaults when nothing stored', () => {
@@ -433,7 +259,7 @@ describe('getKellySettings / saveKellySettings', () => {
   });
 });
 
-// ─── 7. saveJournalEntry() / getJournalEntries() ──────────────────
+// ─── 6. saveJournalEntry() / getJournalEntries() ──────────────────
 
 describe('saveJournalEntry / getJournalEntries', () => {
   it('returns empty array when no entries', () => {
@@ -474,23 +300,3 @@ describe('saveJournalEntry / getJournalEntries', () => {
   });
 });
 
-// ─── 8. calculateMultiOutcomeKelly (bonus) ─────────────────────────
-
-describe('calculateMultiOutcomeKelly', () => {
-  it('rejects fewer than 2 outcomes', () => {
-    expect(calculateMultiOutcomeKelly([{ name: 'A', estProb: 0.5, marketPrice: 0.5 }]).valid).toBe(false);
-    expect(calculateMultiOutcomeKelly(null).valid).toBe(false);
-  });
-
-  it('normalizes probabilities and returns results', () => {
-    const r = calculateMultiOutcomeKelly([
-      { name: 'A', estProb: 0.5, marketPrice: 0.3 },
-      { name: 'B', estProb: 0.3, marketPrice: 0.4 },
-      { name: 'C', estProb: 0.2, marketPrice: 0.3 },
-    ]);
-    expect(r.valid).toBe(true);
-    expect(r.outcomes).toHaveLength(3);
-    expect(r.totalAllocation).toBeGreaterThanOrEqual(0);
-    expect(r.totalAllocation).toBeLessThanOrEqual(0.8 + 0.001);
-  });
-});
