@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import { flushSync } from 'react-dom';
+import ExportReminder from './components/ExportReminder';
 import FilterPanel from './components/FilterPanel';
 import ResultsTable from './components/ResultsTable';
 import ToastContainer from './components/ToastContainer';
@@ -12,6 +13,7 @@ import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { useDebounce } from './hooks/useDebounce';
 import { useDirectLookup } from './hooks/useDirectLookup';
 import { usePortfolio } from './hooks/usePortfolio';
+import { useBackup } from './hooks/useBackup';
 import { useEstimateOutcomes } from './hooks/useEstimateOutcomes';
 import { PortfolioProvider } from './contexts/PortfolioContext';
 import { ALL_CATEGORIES } from './processMarket';
@@ -107,6 +109,7 @@ function App() {
 
   // Portfolio hook
   const portfolio = usePortfolio(rawMarkets);
+  const backup = useBackup(portfolio.connectWallet);
 
   // Live prices for the markets on screen and for those you hold
   const { heldMarketIds } = portfolio;
@@ -442,6 +445,8 @@ function App() {
         </div>
       )}
 
+      <ExportReminder reminder={backup.reminder} onExport={backup.exportNow} />
+
       {/* Main Content */}
       {activeTab === 'scanner' ? (
         <div className="flex flex-1 overflow-hidden">
@@ -469,7 +474,7 @@ function App() {
       ) : activeTab === 'estimates' ? (
         <ErrorBoundary name="EstimatesPage">
           <Suspense fallback={<div className="flex-1 flex items-center justify-center text-gray-500">Loading your estimates...</div>}>
-            <EstimatesPage outcomes={outcomes} />
+            <EstimatesPage outcomes={outcomes} backup={backup} />
           </Suspense>
         </ErrorBoundary>
       ) : (

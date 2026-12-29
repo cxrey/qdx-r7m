@@ -684,7 +684,8 @@ default sort. This is every existing test that was changed or removed: 1,453 tes
 | Sizer | Estimate, cost per share, break-even, difference, bet size, sensitivity, scenarios, value "if your estimate is right" | Your input | Kelly's formula on your estimate, your fraction, your bankroll and limits, and the real cost |
 | Portfolio | Positions, entry and current price, value, profit and loss, totals, "in profit" as n of m; sorting by value, P&L, P&L %, days left, category | Fact, your input | Polymarket's positions and your entries at current prices |
 | Journal | Bets recorded, won n of m, Brier score and log loss of you and of the price, price change after 1 and 7 days, estimates against outcomes | Fact, your input | Calculated from your bets and what happened, with the number of bets beside each |
-| My Estimates | Both squared errors, difference, interval, number of groups, verdict | Fact, your input | Calculated from your saved estimates, the prices saved with them and the outcomes |
+| My Estimates | Both squared errors, difference, interval, number of groups, verdict | Fact, your input | Calculated from your saved estimates, the prices saved with them and the outcomes. The interval is explained and tested in `research/my-estimates-interval/REPORT.md` |
+| Header, My Estimates | Time of the last export and the reminder, whether the browser agreed to keep the data, what an import added | Fact | States of this browser |
 
 `src/FLBEngine.js` and the fee table in `src/feeCalculator.js` stay because the study in `research/` uses them. The
 app uses neither. The study's own copy of the old bet rules is in `research/default-estimate-vs-market/app.mjs`;
@@ -1155,3 +1156,33 @@ These were written before the code and seen to fail first.
 | `onlyFacts` | The rule itself: what is deleted, what each screen shows, no promising words, plain values with units, counts beside every rate, the default sort, and that saved data of deleted features stays |
 | `onScreenMarketsLive` | One new test: a market you hold is live, whichever tab is open |
 | `formatters` | Prices are shown exactly. Half ticks used to be rounded: 0.25¢ and 99.75¢ read 0.3¢ and 99.8¢, and 99.95¢ read 100.0¢ |
+
+## Tests changed when estimates were protected and measured
+
+Two additions: export, import, permanent storage and a reminder; and an interval on My Estimates that stays valid
+however often it is looked at. 1,012 tests before, 1,061 after.
+
+### Removed
+
+| Test file | Test | Reason |
+|---|---|---|
+| `estimateScoring` | uses the right table values for the interval width | It checked the table of the old interval (`t975`), which was valid for one look only. The new interval uses no table |
+
+### Changed, with the same title
+
+| Test file | Test | Before | Now | Reason |
+|---|---|---|---|---|
+| `ownEstimate` | switching sides neither creates an estimate nor changes the saved one or its score | Scored before the market's scheduled end | Scored the day after it | The new interval counts a market from its scheduled end on, also when it settled earlier. Counting it at once would make false verdicts likely, as the report shows. The expected score is unchanged |
+| `ownEstimate` | an estimate entered on No is saved and scored exactly like its mirror image on Yes | Same | Same. It also checks the score itself, so that it cannot compare nothing with nothing | Same |
+
+### New tests
+
+These were written before the code and seen to fail first.
+
+| Test file | What it covers |
+|---|---|
+| `confidenceSequence` | The interval: at most 5% false verdicts over 1,000 looks in six situations without an advantage, detection of a real one, both signs, extreme values |
+| `estimateScoring` | Seven new tests: looking after every group, markets that settle early on one outcome only, groups that are not complete, late estimates in a known group |
+| `estimatesPage` | Three new tests: what the page says about looking often, when a market starts to count, and that it does so while the page is open |
+| `backup` | Export holds everything and changes nothing. Import adds what is missing, never replaces, removes or doubles anything (300 random pairs of browsers), refuses other files, skips damaged items, and is all or nothing when space runs out. The reminder after 7 days |
+| `backupScreens` | The buttons, messages, reminder and the request for permanent storage in the running app |

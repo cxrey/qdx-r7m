@@ -119,6 +119,36 @@ describe('My Estimates', () => {
     expect(await run(0.3, 150)).toContain('The market was more accurate than your estimates');
   });
 
+  it('may be looked at as often as you like, and says how long a verdict takes', async () => {
+    save('1', 0.8, 0.6); await openPage();
+    const text = document.body.textContent.replace(/\s+/g, ' ');
+    expect(text).toMatch(/Look as often as you like/); expect(text).toMatch(/5%/);
+    expect(text).toMatch(/5-point advantage near 50¢ .*2,800 groups/); expect(text).toMatch(/10-point one .*700/);
+    expect(text).not.toMatch(/Decide in advance|1 time in 5/);
+  });
+
+  it('a market that settled before its scheduled end is shown, and says from when it counts', async () => {
+    const end = new Date(Date.now() + 30 * DAY).toISOString();
+    save('1', 0.8, 0.6, { endDateIso: end }); save('2', 0.8, 0.6);
+    ctl.fetchClosedMarkets.mockResolvedValue([settled('1', true), settled('2', true)]);
+    await openPage();
+    expect(screen.getByText('Will 1 win?').closest('tr').textContent).toContain(`from ${new Date(end).toLocaleDateString([], { dateStyle: 'medium' })}`);
+    expect(screen.getByText('Will 2 win?').closest('tr').textContent).toContain('counted');
+    expect(tile('Independent groups')).toMatch(/1.*From 1 market\. 1 more settled market does not count yet\./);
+  });
+
+  it('starts to count a market when its scheduled end passes while the page is open', async () => {
+    save('1', 0.8, 0.6, { endDateIso: new Date(Date.now() + 1500).toISOString() });
+    ctl.fetchClosedMarkets.mockResolvedValue([settled('1', true)]);
+    vi.useFakeTimers({ toFake: ['setInterval', 'Date'], shouldAdvanceTime: true });
+    try {
+      await openPage();
+      expect(tile('Independent groups')).toMatch(/groups0/);
+      await act(async () => { await vi.advanceTimersByTimeAsync(61_000); });
+      expect(tile('Independent groups')).toMatch(/groups1/);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('lists each scored market with the saved price, and every version of an estimate', async () => {
     save('1', 0.7, 0.55); save('1', 0.8, 0.6);
     ctl.fetchClosedMarkets.mockResolvedValue([settled('1', true)]);

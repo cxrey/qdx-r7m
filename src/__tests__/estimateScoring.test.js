@@ -1,6 +1,6 @@
 /** Comparing the user's estimates with the market: groups, squared errors and the interval. */
 import { describe, it, expect } from 'vitest';
-import { groupOf, compareWithMarket, t975 } from '../estimateScoring';
+import { groupOf, compareWithMarket } from '../estimateScoring';
 import { groupOf as studyGroupOf } from '../../research/default-estimate-vs-market/grouping.mjs';
 import { rng } from './helpers/invariant';
 
@@ -109,11 +109,6 @@ describe('the comparison', () => {
     expect(verdict).toBeNull();
   });
 
-  it('uses the right table values for the interval width', () => {
-    const table = { 1: 12.706, 2: 4.303, 5: 2.571, 10: 2.228, 11: 2.201, 15: 2.131, 30: 2.042, 60: 2.0, 120: 1.98, 10_000: 1.96 };
-    for (const [df, t] of Object.entries(table)) expect(t975(Number(df))).toBeCloseTo(t, 2.5);
-  });
-
   it('misses the truth at most 5% of the time, whoever is right, from 2 to 100 groups (simulated)', () => {
     const r = rng(11);
     const SETUPS = [
@@ -139,4 +134,88 @@ describe('the comparison', () => {
       expect(missed / runs).toBeLessThanOrEqual(0.075); // 5%, plus room for chance in 400 runs
     }
   }, 60_000);
+});
+
+describe('valid however often it is looked at', () => {
+  const at = (day) => new Date(Date.UTC(2025, 0, 1) + day * 86400000).toISOString();
+  const ms = (day) => Date.parse(at(day));
+  /** Estimated on `entered`, scheduled to end on `end`, settled on `closed` (days). */
+  const market = ({ p = 0.7, q = 0.5, result = 'YES', event = `v${++n}`, entered = 0, end = 10, closed = end, over = {} }) => {
+    const m = saved(p, q, result, event, { closedAt: at(closed), recordedAt: at(closed), ...over });
+    Object.assign(m.versions[0], { at: at(entered), endDate: end == null ? null : at(end) });
+    return m;
+  };
+
+  it('a look after every new group shows a false verdict in fewer than 5% of histories (it was about 1 in 5)', () => {
+    const r = rng(21); let wrong = 0; const histories = 120;
+    for (let h = 0; h < histories; h++) {
+      const all = Array.from({ length: 100 }, (_, i) => market({ p: r() < 0.5 ? 0.6 : 0.4, end: i + 1, result: null, entered: -1 }));
+      for (const m of all) m.outcome = { ...market({ end: 1 }).outcome, eventId: m.slug, eventSlug: m.slug, closedAt: m.versions[0].endDate, result: r() < (m.versions[0].yes + 0.5) / 2 ? 'YES' : 'NO' };
+      for (let g = 2; g <= 100; g++) if (compareWithMarket(all.slice(0, g), ms(g)).summary.verdict) { wrong++; break; }
+    }
+    expect(wrong / histories).toBeLessThan(0.05);
+  }, 60_000);
+
+  it('a market that settled early counts from its scheduled end, when No could have been known too', () => {
+    const early = market({ closed: 3 });
+    const before = compareWithMarket([early], ms(5));
+    expect(before.scored).toHaveLength(1);
+    expect(before.scored[0]).toMatchObject({ counted: false, countsFrom: ms(10) });
+    expect(before.summary).toMatchObject({ markets: 0, groups: 0, difference: null, verdict: null });
+    const after = compareWithMarket([early], ms(10));
+    expect(after.scored[0].counted).toBe(true); expect(after.summary).toMatchObject({ markets: 1, groups: 1 });
+  });
+
+  it('"by December" markets that only settle early on Yes give no false verdict (simulated)', () => {
+    // 150 markets a history, neither of us better. Yes happens on a random day, No is known at the end.
+    const r = rng(8); let wrong = 0; const histories = 60;
+    for (let h = 0; h < histories; h++) {
+      const all = Array.from({ length: 150 }, () => {
+        const end = 100 + 200 * r(); const yes = r() < 0.4;
+        return market({ p: 0.5, q: 0.3, end, closed: yes ? end * r() : end, result: yes ? 'YES' : 'NO' });
+      });
+      for (let day = 5; day <= 300; day += 5) {
+        const known = all.map((m) => (Date.parse(m.outcome.closedAt) <= ms(day) ? m : { ...m, outcome: null }));
+        if (compareWithMarket(known, ms(day)).summary.verdict) { wrong++; break; }
+      }
+    }
+    expect(wrong / histories).toBeLessThan(0.05);
+  }, 60_000);
+
+  it('a group counts once, when all of it is known', () => {
+    const fed = { tags: ['fed'] }; // one group a month
+    const group = [market({ end: 5, over: fed }), market({ end: 9, over: fed })];
+    expect(compareWithMarket(group, ms(20)).summary.groups).toBe(0);
+    expect(compareWithMarket(group, ms(20)).scored.map((s) => s.countsFrom)).toEqual([ms(31), ms(31)]);
+    expect(compareWithMarket(group, ms(31)).summary).toMatchObject({ groups: 1, markets: 2 });
+    // The other market of the event is still open
+    const pair = [market({ event: 'x', end: 5 }), market({ event: 'x', end: 50, result: null })];
+    expect(compareWithMarket(pair, ms(20)).summary.groups).toBe(0);
+    pair[1].outcome = { ...pair[0].outcome, closedAt: at(50) };
+    expect(compareWithMarket(pair, ms(50)).summary).toMatchObject({ groups: 1, markets: 2 });
+  });
+
+  it('an estimate entered after the results of its event were known starts a new group', () => {
+    const [first, overlapping, later] = [market({ event: 'x', end: 5 }), market({ event: 'x', entered: 4, end: 8 }), market({ event: 'x', entered: 9, end: 20 })];
+    expect(compareWithMarket([later, first, overlapping], ms(30)).summary).toMatchObject({ groups: 2, markets: 3 });
+    const open = { ...later, outcome: null };
+    expect(compareWithMarket([first, overlapping, open], ms(12)).summary).toMatchObject({ groups: 1, markets: 2 }); // and does not take the old one back
+  });
+
+  it('while an outcome is overdue, the interval covers both', () => {
+    const known = Array.from({ length: 30 }, (_, i) => market({ end: 5, result: i % 3 ? 'YES' : 'NO' }));
+    const overdue = market({ end: 6, result: null });
+    const a = compareWithMarket([...known, overdue], ms(5)).summary;
+    const b = compareWithMarket([...known, overdue], ms(7)).summary;
+    expect(b).toMatchObject({ groups: 30, markets: 30 }); expect(b.difference).toBe(a.difference);
+    for (const result of ['YES', 'NO']) {
+      const s = compareWithMarket([...known, { ...overdue, outcome: { ...known[0].outcome, eventId: 'o', eventSlug: 'o', result, closedAt: at(6) } }], ms(7)).summary;
+      expect(b.low).toBeLessThanOrEqual(s.low + 1e-12); expect(b.high).toBeGreaterThanOrEqual(s.high - 1e-12);
+    }
+  });
+
+  it('a market without a scheduled end counts when it settles', () => {
+    expect(compareWithMarket([market({ end: null, closed: 3 })], ms(3)).summary.groups).toBe(1);
+    expect(compareWithMarket([market({ end: null, closed: 3, result: null })], ms(400)).summary.groups).toBe(0);
+  });
 });
