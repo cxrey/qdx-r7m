@@ -1324,3 +1324,71 @@ These were written before the code and seen to fail first, except `listWatch`, w
 | `yourMarkets` | Every way a market of the user's can resolve, and what must not be reported |
 | `listWatch` | What left a narrowed list, the words for every reason, and links that were cut off |
 | `appMessages` | Every kind of message in the running app, and that nothing is said about other markets |
+
+## Tests changed when the app came to say what it cannot vouch for
+
+Lines beside what they concern now say what the website changed about the user's markets, how old prices and the
+market list are, and what could not be saved, read or loaded. 1,295 tests before, 1,395 after. No test was deleted.
+
+### Which events are reported, and how
+
+| Event | Form | Until |
+|---|---|---|
+| The rules of a market that is held or in the journal change | Strip and history, and the old and the new text in its panel | The panel is closed |
+| The same for one that is only estimated; the scheduled end or the question changes | History, and a line in the panel | The panel is closed |
+| A result is proposed or disputed | A line in the panel and the Portfolio; a strip at the first dispute if it is held or in the journal | The status changes |
+| A result changes within 30 days | Strip if it is held, else history; always a line on My Estimates | Always there |
+| A market closes without a result, or is gone from the website for 24 hours | History, and a line beside it | It resolves, or is back |
+| No live prices, no network, Auto off, waking up | At the top | It is over |
+| Prices of markets that are not on screen decide what is listed | Above the table | No price or fee filter or sort is on |
+| The market list is older than 20 minutes, or incomplete | Beside the time of the last refresh | A refresh works |
+| The app's own server does not answer; the website asks for fewer requests | A bar on every tab | It answers; the pause ends |
+| The price of a holding is older than 10 minutes; a settled holding is not collected | In the Portfolio | A newer price; it is collected |
+| The suggested bet disappears, or changes for a reason that is not visible | In the sizer | The user changes an input, or it is that bet again |
+| The order book or the price history does not load | In its place, with "Try again" | It loads |
+| A setting, an estimate, a result or an export date is not stored | Beside its control, with the reason | A save works |
+| Saved settings, journal or positions cannot be read | On their page | They can be read; for the settings, new ones are saved |
+| Another tab has an estimate or a wallet that this one has not | Beside its control, with a button | It is taken over, or both are the same |
+
+### What the new code relies on
+
+These conditions belong to this change, not to the audit above, and are not in its totals.
+
+| Invariant relied on | If it breaks | Test |
+|---|---|---|
+| What is known of a market is compared with the website's answer only after it was seen once. The first look is silent | The first start after the update reports every rule and every dispute there is | `marketFacts`: "the first time a market is seen, whatever its state: it was so before" |
+| Each check also asks for a market that is not the user's. A market counts as missing only when that one came back | One bad answer of the website makes all markets "gone" | `marketFacts`: "does not count a check in which the website had nothing of other markets either" |
+| A changed result replaces the one that is scored. The earlier one stays in the record with both dates | Saved data is lost, or the score uses a result that no longer holds | `marketFacts`: "scores the estimate with the new result, keeps the earlier one with both dates, and says so", "corrects what the app wrote in the journal, and keeps what was there" |
+| `pm_market_facts` is not data that the user entered: it is not exported | An import reports old changes again | `backup`: "holds all estimates with their history, the journal, positions and settings, and changes nothing" |
+| A request for the market list has an address of its own each time (`&_=`), as the website lets its answers be kept for 5 minutes | "Last refresh" gives the time of a list that is up to 5 minutes older | `appDataStatus`: "each refresh gets new prices, not an answer that was kept for 5 minutes" |
+| The age of a price is taken from this computer's clock when it arrives. Only after sleep is the website's time of the quote compared, with itself | A clock that is wrong makes prices look old or new | `dataStatus`: "row 21: after the computer slept, until the first new price" |
+| `keepSetting` keeps in memory what the browser refuses, and every reader goes through `readSetting` | The app says that a change holds until it is closed, and it does not | `appSavedData`: "the settings of the sizer", "Auto", "the wallet" |
+| Text that cannot be read is copied under another key before anything is saved over it | Saved data is lost | `appSavedData`: "the settings: the defaults are used, until some are saved, and the old text is kept", "the journal and the positions, on their page, unchanged and also after something new was saved" |
+| Order book requests answer 404 only when the website has no book for the market | A failure is called "no order book", or the other way round | `appSizerNews`: "row 36: that the website has no order book is not called a failure" |
+
+### Changed
+
+| Test file | Test | Before | Now | Reason |
+|---|---|---|---|---|
+| `backup` | appears 7 days after the first thing that is in no export was entered | "appears when the last export is more than 7 days old, or there was none": the days since the last export counted | The time since something new was entered counts | Somebody who saved nothing new needs no new export |
+| `backupScreens` | is on every tab when something entered since the last export has waited for 7 days, and goes away after an export | "is on every tab when the last export is more than 7 days old, …" | The new condition and words | The same |
+| `backupScreens` | is absent within 7 days, without anything to export, and when nothing was entered since the last export | Without the last part | With it | The same |
+| `backupScreens` | speaks up when nothing was ever exported, and can be put away until the app is opened again | At once, for an estimate of today | 7 days after the estimate | The same |
+| `sizerOrderBook` | no bet while the book loads, when it fails, and when there is none | One text for a failure and for a market without a book | One for each | The old one guessed |
+| `searchEverything` | shows its rules when it is opened, and says so if they cannot be loaded | One "Try again" in the panel | The one of the rules | The order book and the price history have one too |
+| `api` | retries a 5xx / network failure once, then ends only that band | The second try has the same address | The same page | Each request has an address of its own |
+
+`backup` "holds all estimates with their history, the journal, positions and settings, and changes nothing" also covers `pm_market_facts`.
+
+### New tests
+
+Written before the code and seen to fail first.
+
+| Test file | What it covers |
+|---|---|
+| `marketFacts` | What the website changes about the user's markets, and what must not be reported |
+| `appMarketNews` | The same in the running app |
+| `dataStatus` | The words for the state of the prices and of the market list |
+| `appDataStatus` | The same in the running app, with connections and refreshes that fail |
+| `appSizerNews` | The bet sizer and the panel: bets that change, estimates of another tab, what does not load |
+| `appSavedData` | What is not stored or cannot be read, the reminder to export, two wallets, winnings to collect |

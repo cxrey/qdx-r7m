@@ -60,12 +60,17 @@ The app has no probability of its own. The bet size is only as good as the numbe
 
 The app tells you about **your markets**: those that you hold, estimated, or recorded in your journal. It also tells you when something changes in what you are looking at. It says nothing about other markets.
 
-- **A strip at the bottom of the page** appears when a market that you hold or have in your journal is settled. It says who won and what your shares are worth. It makes the table shorter and covers nothing. It closes after 20 seconds in which you could see it. The time stops while the mouse is on it.
-- **History**, at the top right, lists these messages, and also the results of markets that you only estimated. The number on the button is how many you have not read. It keeps the newest 200 messages for up to 90 days. Click a message to open its market.
-- **A line in an open market's panel** says when the market is settled or closed, or when it no longer passes your filters. The panel stays open until you close it.
+- **A strip at the bottom of the page** appears when a market that you hold or have in your journal is settled. It says who won and what your shares are worth. It also appears when the website changes the rules of such a market, when its proposed result is disputed for the first time, and when its result is changed later. The strip makes the table shorter and covers nothing. It closes after 20 seconds in which you could see it. The time stops while the mouse is on it.
+- **History**, at the top right, lists these messages. It also has the results of markets that you only estimated, and tells you when one of your markets closes without a result, gets another scheduled end or another question, or is no longer on the website. The number on the button is how many you have not read. It keeps the newest 200 messages for up to 90 days. Click a message to open its market.
+- **A line in an open market's panel** says when the market is settled or closed, when a result has been proposed, when its rules have changed, or when it no longer passes your filters. The old and the new rules are both shown. The panel stays open until you close it.
+- **A line in the bet sizer** says why the suggested bet is gone, or why it changed because of another tab. It also offers an estimate that you entered in another tab.
 - **A line above the table** says when a market leaves a list of 50 or fewer without you changing anything. **Show why** gives the reason for each one, such as "Yes price is 51¢, your limit is 20¢".
 
 If markets were settled while the app was closed, you get one message about all of them when you start it. The app looks for results at the start, every 5 minutes, and when your computer wakes up. The top of the **History** list says when it last did.
+
+The app looks again at a settled market once a day for 30 days. If the website changes the result, your estimate is scored with the new one. My Estimates shows both results and their dates.
+
+The app also tells you when you cannot rely on what you see: when prices are not live, when the market list is old or incomplete, and when something could not be saved. This is shown beside the thing it concerns, and goes away when it is over.
 
 A change that is undone within 10 seconds is not reported. If the app does not know why something happened, it says so.
 
@@ -510,7 +515,7 @@ Do this once a week.
 2. Click **Export**. Your browser downloads a `.json` file with today's date in its name.
 3. Copy the file to a second place, such as a USB stick or a cloud drive.
 
-The app shows a yellow reminder when your last export is more than 7 days old, or when you have never exported. If you entered a wallet address, the file contains it. Keep that in mind before you share the file.
+The app shows a yellow reminder when something that you entered has been in no export for 7 days. If you entered a wallet address, the file contains it. Keep that in mind before you share the file.
 
 ### Uninstall
 
@@ -743,14 +748,44 @@ The top says `0 markets loaded`, or you see `Error: Failed to fetch markets afte
 
 If the message says that requests are being limited, wait a minute and click **Refresh**.
 
+### "This app's own server does not answer"
+
+**Cause:** The window in which you typed `npm run dev` was closed, or the program in it has stopped. Only live prices still arrive.
+
+**Fix:** Start the app again as described under [Start](#start). The message goes away by itself. You do not have to reload the page.
+
+### The website "asked for fewer requests"
+
+**Cause:** The app, or another program on your network, has asked the market website for too much in a short time.
+
+**Fix:** Wait. The message says when the app goes on. **Try now** can be clicked when that time is over.
+
 ### The top of the page does not say "Live"
 
 | You see | What it means | What to do |
 |---|---|---|
-| **Connecting...** (blue) | The live connection is being made. | Wait a few seconds. |
-| **Polling** (yellow) | There is no live connection. Prices still update, but only every 30 seconds or slower. | Reload the page. If it returns, your network, a VPN, or a browser extension may block the connection. |
-| **Offline** (grey) | There is no live connection at this moment. | Check your internet connection. The app tries again by itself. |
-| Nothing, and the button says **Auto off** | Automatic updates are turned off. | Click **Auto off** to turn them on. |
+| **Connecting…** | The live connection is being made. | Wait a few seconds. |
+| **Updating prices…** | Your computer was asleep, or you come back to the page. The prices on screen are still the old ones. | Wait a few seconds. |
+| **No live prices since 14:05. Trying again.** | The live connection has broken off. | Wait. The app tries again by itself. |
+| **No live prices since 14:05. Prices on screen are checked every 30 seconds.** | The app could not make the live connection again. | Reload the page. If it returns, your network, a VPN, or a browser extension may block the connection. |
+| **This computer is offline. Prices are from 14:05.** | Your computer has no network. | Check your internet connection. |
+| **Auto is off. Prices are from 14:05.** | Automatic updates are turned off. | Click **Auto off** to turn them on. |
+
+Beside "Last refresh", the top also says when the market list is more than 20 minutes old, or when only a part of it could be loaded.
+
+### Something was "not saved"
+
+The message says why.
+
+- **"The browser's storage is full."** Export your data, so that you have a copy. If your disk is almost full, free some space on it.
+- **"The browser does not let this app store data."** Your browser blocks it, or you are in a private window. Allow `localhost` to store data in your browser's settings, or use a normal window.
+- **"Reason unknown. This may be a bug in the app."** The details are in the browser's console.
+
+What could not be saved is lost when you close the app.
+
+### Something "could not be read"
+
+Your settings, your journal, or your positions are in the browser, but the app cannot read them. It does not delete or change them. [Export](#back-up) puts the unreadable text in the file too, so that nothing is lost.
 
 ### Windows: "EPERM: operation not permitted"
 
@@ -895,8 +930,9 @@ APIs of the market website
 4. **Refresh.** `src/RefreshManager.js` looks for new markets every minute and reads the whole list again every 10 minutes. If the live connection keeps failing, it asks for prices every 30 seconds.
 5. **Market panel.** Order books come from the CLOB API. Price history, trades, holders, and wallet positions come from the Data API (`src/dataApi.js`).
 6. **Bet size.** `src/KellyEngine.js` takes the user's estimate. It gets the cost from the order book plus the fee (`src/executionCost.js`, `src/feeCalculator.js`), and then applies the limits from Settings. It suggests no bet if a price, a fee, or the order book is missing or out of date.
-7. **Messages.** `src/resultWatch.js` finds out when one of the user's markets is settled, from the live feed, the wallet's list, or a request every 5 minutes, and reports it once. `src/messages.js` holds a message back for 10 seconds, combines those that come together, and keeps the history. With several tabs open, only one shows a message. `src/ListWatch.js` follows the markets that leave a short list.
-8. **Saved data.** Everything that the user enters goes to `localStorage`. `src/backup.js` exports and imports it.
+7. **Messages.** `src/resultWatch.js` finds out when one of the user's markets is settled, from the live feed, the wallet's list, or a request every 5 minutes, and reports it once. `src/marketFacts.js` asks at the same times what else the website says about these markets, compares it with what was saved last time, and asks for 30 days whether a result has changed. `src/messages.js` holds a message back for 10 seconds, combines those that come together, and keeps the history. With several tabs open, only one shows a message. `src/ListWatch.js` follows the markets that leave a short list.
+8. **How current the data is.** `src/priceStatus.js` decides what the top says about the prices, and `src/utils/dataStatus.js` what is said about the market list, about waiting times, and about old prices.
+9. **Saved data.** Everything that the user enters goes to `localStorage`. `src/keptSettings.js` keeps a setting that could not be stored until the app is closed. `src/backup.js` exports and imports the data.
 
 All requests only read data. No code signs or sends an order.
 
