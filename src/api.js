@@ -71,7 +71,8 @@ export function flattenEventsToMarkets(events) {
 
 /**
  * One page of open events. A page that timed out, got a 5xx or no connection
- * is asked for once more: a cursor chain can't skip a page.
+ * is asked for once more: a cursor chain can't skip a page. The time in the
+ * address gets it as it is now, see fetchClosedMarkets.
  *
  * @param {string} query — what follows the page size and `closed=false`
  * @returns {Promise<{ events: object[], next: string|null } | { status: number, retryAfter: string|null } | null>}
@@ -83,7 +84,7 @@ export async function fetchEventPage(query, signal) {
     if (attempt > 1) await delay(RETRY_DELAY_MS);
     signal?.throwIfAborted();
     try {
-      const res = await fetch(`${GAMMA_API}/events/keyset?limit=${PAGE_SIZE}&closed=false${query}`, { signal: withTimeout(signal, TIMEOUT_GAMMA_PAGE) });
+      const res = await fetch(`${GAMMA_API}/events/keyset?limit=${PAGE_SIZE}&closed=false${query}&_=${Date.now()}`, { signal: withTimeout(signal, TIMEOUT_GAMMA_PAGE) });
       if (res.ok) {
         const data = await res.json();
         // Even an empty page has a list; without one this is not Gamma's answer
@@ -211,6 +212,7 @@ export async function fetchOrderBook(tokenId, signal) {
   try {
     const res = await fetch(`${CLOB_API}/book?token_id=${tokenId}`, { signal: withTimeout(signal, TIMEOUT_ORDER_BOOK) });
     throwIfRateLimited(res);
+    if (res.status === 404) return { bids: [], asks: [], none: true };
     if (!res.ok) return null;
     return parseOrderBook(await res.json());
   } catch (e) {
@@ -319,12 +321,22 @@ export async function fetchMarketById(id, signal) {
  * on the way. The time in the address makes it a new question, so that a market
  * that closed a moment ago is not called open.
  */
-export async function fetchClosedMarkets(ids, signal) {
-  const valid = ids.filter((id) => /^\d+$/.test(id)); // Gamma refuses the whole request over one bad ID
-  if (valid.length === 0) return [];
-  const query = valid.map((id) => `id=${id}`).join('&');
+export const fetchClosedMarkets = (ids, signal) => fetchMarketsNow({ ids, closed: true }, signal);
+
+/**
+ * The same for markets that are open, or closed, and by either kind of ID.
+ * Those it does not have in that state are left out of the answer.
+ * @param {{ ids?: string[], conditionIds?: string[], closed: boolean }} which — one of both lists: Gamma returns nothing for the two together
+ */
+export async function fetchMarketsNow({ ids = [], conditionIds = [], closed }, signal) {
+  // Gamma refuses the whole request over one bad ID
+  const query = [
+    ...ids.filter((id) => /^\d+$/.test(id)).map((id) => `id=${id}`),
+    ...conditionIds.filter((id) => /^0x[0-9a-f]{64}$/i.test(id)).map((id) => `condition_ids=${id}`),
+  ].join('&');
+  if (!query) return [];
   // Without `limit` Gamma returns 20 markets at most
-  const res = await fetch(`${GAMMA_API}/markets?closed=true&include_tag=true&limit=100&${query}&_=${Date.now()}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
+  const res = await fetch(`${GAMMA_API}/markets?closed=${closed}&include_tag=true&limit=100&${query}&_=${Date.now()}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const markets = await res.json();
   if (!Array.isArray(markets)) throw new Error('unexpected reply');

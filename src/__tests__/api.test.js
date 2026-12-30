@@ -432,7 +432,7 @@ describe('fetchAllMarkets', () => {
     mockFetch.mockImplementation(async (url) => {
       const cursor = params(url).get('after_cursor');
       if (cursor === '250000/1') return new Response('Server Error', { status: 500 });
-      if (cursor === '15000/1' && !mockFetch.mock.calls.slice(0, -1).some(([u]) => u === url)) {
+      if (cursor === '15000/1' && !mockFetch.mock.calls.slice(0, -1).some(([u]) => params(u).get('after_cursor') === cursor)) {
         throw new TypeError('fetch failed'); // first attempt only
       }
       return server(url);

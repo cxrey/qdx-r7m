@@ -14,10 +14,11 @@ vi.mock('recharts', () => Object.fromEntries(['AreaChart', 'Area', 'XAxis', 'YAx
 import App from '../App';
 import { saveEstimate, getEstimates } from '../estimates';
 import { exportData, markExported } from '../backup';
+import { dayText } from '../formatters';
 
 const DAY = 86_400_000;
 const settle = (ms = 40) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
-const estimate = (id, yes = 0.7) => saveEstimate({ id, question: `Will ${id} win?`, slug: id, outcomes: ['Yes', 'No'], yesPrice: 0.5, noPrice: 0.5, endDateIso: new Date(Date.now() + 9 * DAY).toISOString(), closed: false }, { yes, side: 'YES', at: Date.now() });
+const estimate = (id, at = Date.now()) => saveEstimate({ id, question: `Will ${id} win?`, slug: id, outcomes: ['Yes', 'No'], yesPrice: 0.5, noPrice: 0.5, endDateIso: new Date(Date.now() + 9 * DAY).toISOString(), closed: false }, { yes: 0.7, side: 'YES', at });
 const text = () => document.body.textContent.replace(/\s+/g, ' ');
 const start = async (tab) => { render(h(App)); await settle(); if (tab) { fireEvent.click(screen.getByText(tab)); await screen.findByText('Your saved data', {}, { timeout: 10_000 }); await settle(); } };
 const pick = async (content) => { fireEvent.change(screen.getByLabelText('Import a file'), { target: { files: [new File([content], 'x.json', { type: 'application/json' })] } }); await settle(100); };
@@ -80,22 +81,22 @@ describe('export and import on My Estimates', () => {
 });
 
 describe('the reminder', () => {
-  it('is on every tab when the last export is more than 7 days old, and goes away after an export', async () => {
-    estimate('A'); markExported(Date.now() - 9.5 * DAY);
+  it('is on every tab when something entered since the last export has waited for 7 days, and goes away after an export', async () => {
+    estimate('A', Date.now() - 7.5 * DAY); markExported(Date.now() - 9.5 * DAY);
     await start();
-    for (const tab of ['Scanner', 'Portfolio', 'My Estimates']) { fireEvent.click(screen.getByText(tab)); await settle(); expect(text()).toMatch(/Your last export was 9 days ago/); }
-    expect(text()).toMatch(/What you saved since then exists only in this browser/);
+    for (const tab of ['Scanner', 'Portfolio', 'My Estimates']) { fireEvent.click(screen.getByText(tab)); await settle(); expect(text()).toContain(`You have saved things since your last export on ${dayText(Date.now() - 9.5 * DAY)}. They exist only in this browser.`); }
     fireEvent.click(screen.getByText('Export now')); await settle();
-    expect(saved).toHaveLength(1); expect(text()).not.toMatch(/Your last export was/);
+    expect(saved).toHaveLength(1); expect(text()).not.toMatch(/since your last export/);
   });
-  it('is absent within 7 days, and without anything to export', async () => {
+  it('is absent within 7 days, without anything to export, and when nothing was entered since the last export', async () => {
     await start(); expect(text()).not.toMatch(/export/i); cleanup();
-    estimate('A'); markExported(Date.now() - 6.9 * DAY); await start(); expect(text()).not.toMatch(/last export was|not exported/i);
+    estimate('A', Date.now() - 6.9 * DAY); markExported(Date.now() - 20 * DAY); await start(); expect(text()).not.toMatch(/last export|never exported/i); cleanup();
+    localStorage.clear(); estimate('A', Date.now() - 30 * DAY); markExported(Date.now() - 20 * DAY); await start(); expect(text()).not.toMatch(/last export|never exported/i);
   });
   it('speaks up when nothing was ever exported, and can be put away until the app is opened again', async () => {
-    estimate('A'); await start(); expect(text()).toMatch(/You have not exported your data yet/);
-    fireEvent.click(screen.getByText('Not now')); expect(text()).not.toMatch(/You have not exported/); cleanup();
-    await start(); expect(text()).toMatch(/You have not exported your data yet/);
+    estimate('A', Date.now() - 8 * DAY); await start(); expect(text()).toMatch(/You have never exported your data\. It exists only in this browser\./);
+    fireEvent.click(screen.getByText('Not now')); expect(text()).not.toMatch(/never exported/); cleanup();
+    await start(); expect(text()).toMatch(/You have never exported your data/);
   });
 });
 

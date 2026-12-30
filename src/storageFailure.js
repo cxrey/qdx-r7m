@@ -14,3 +14,6 @@ export function whyNotStored(error) {
   console.error('[storage] Not stored, for an unknown reason:', error);
   return UNKNOWN_REASON;
 }
+
+/** Whether something is stored under a name that begins like this. */
+export const hasStored = (prefix) => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).some((key) => key.startsWith(prefix));

@@ -106,7 +106,7 @@ export function createMessages({ hidden = () => document.hidden } = {}) {
     alone(() => {
       const made = due.map(([key, { make }]) => {
         try { return make(); } catch (e) { console.error('[messages] Could not describe', key, e); return null; }
-      }).filter(Boolean);
+      }).flat().filter(Boolean);
       if (made.length > 0) add(made);
     });
     show();
@@ -115,7 +115,7 @@ export function createMessages({ hidden = () => document.hidden } = {}) {
   publish();
 
   return {
-    /** An event in the background. `make` returns the message when the wait is over, or null if there is nothing to say any more. */
+    /** An event in the background. `make` returns the message when the wait is over, several in a list, or null if there is nothing to say any more. */
     later(key, make) {
       if (waiting.has(key)) return;
       waiting.set(key, { at: Date.now(), make });

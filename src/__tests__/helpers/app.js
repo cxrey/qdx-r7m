@@ -41,7 +41,7 @@ export const raw = (id, over = {}) => makeMarket({
 });
 export const loaded = (id, over) => processMarket(raw(id, over));
 
-/** The website. `closed`: id → the raw market as it is once closed; `answer(url)`: a Response of its own, or null. */
+/** The website. `open`: id → an open market, those of `ctl.markets` unless set or taken out here; `closed`: id → the raw market as it is once closed; `answer(url)`: a Response of its own, or null. */
 export let site;
 class FakeSocket {
   static OPEN = 1;
@@ -61,7 +61,7 @@ const KEPT_MS = 300_000;
 export function setUp() {
   localStorage.clear();
   Object.assign(ctl, { markets: [], loading: false, refresh: vi.fn(async () => {}) });
-  site = { events: [], closed: new Map(), answer: null, requests: [], kept: new Map(), followed: new Set(), socket: null, hidden: false };
+  site = { events: [], open: new Map(), gone: new Set(), closed: new Map(), answer: null, requests: [], kept: new Map(), followed: new Set(), socket: null, hidden: false };
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.stubGlobal('WebSocket', FakeSocket);
   vi.stubGlobal('fetch', vi.fn(async (input) => {
@@ -79,6 +79,10 @@ export function setUp() {
     const query = new URL(url, 'http://x').searchParams;
     if (/\/markets\?.*closed=true/.test(url)) {
       return json([...site.closed.values()].filter((m) => query.getAll('id').includes(m.id) || query.getAll('condition_ids').includes(m.conditionId) || query.get('slug') === m.slug));
+    }
+    if (/\/markets\?/.test(url) && (query.has('id') || query.has('condition_ids'))) {
+      const known = [...new Set([...ctl.markets.map((m) => m.id), ...site.open.keys()])].filter((id) => !site.closed.has(id) && !site.gone.has(id)).map(onSite);
+      return json(known.filter((m) => query.getAll('id').includes(m.id) || query.getAll('condition_ids').includes(m.conditionId)));
     }
     const id = url.match(/\/markets\/(\d+)/)?.[1];
     if (id) { const m = site.closed.get(id) ?? site.events.flatMap((e) => e.markets).find((x) => x.id === id); return json(m ?? {}, m ? 200 : 404); }
@@ -99,6 +103,11 @@ export function setUp() {
   for (const m of ['log', 'warn', 'error', 'debug', 'info']) vi.spyOn(console, m).mockImplementation(() => {});
 }
 
+/** An open market on the website. It is the same every time it is asked for. */
+const onSite = (id) => { if (!site.open.has(id)) site.open.set(id, raw(id)); return site.open.get(id); };
+/** The website changes something about an open market, or `null` takes it away. */
+export const changeOnSite = (id, over) => { if (over) site.open.set(String(id), { ...onSite(String(id)), ...over }); else site.gone.add(String(id)); };
+
 /** In steps, because React shows what changed only at the end of each act(). */
 export async function wait(ms) {
   do {
@@ -109,6 +118,8 @@ export async function wait(ms) {
 }
 /** Up to 20 seconds of the clock for `check`. */
 export const until = async (check) => { for (let i = 0; i < 200 && !check(); i++) await wait(100); expect(check()).toBeTruthy(); };
+/** The computer sleeps this long, and the app has looked again and waited its 10 seconds. */
+export const sleep = async (ms) => { await act(async () => { vi.setSystemTime(Date.now() + ms); document.dispatchEvent(new Event('visibilitychange')); }); await wait(12_000); };
 export const setHidden = (hidden) => act(async () => { site.hidden = hidden; document.dispatchEvent(new Event('visibilitychange')); });
 
 const say = (event) => act(async () => { site.socket.onmessage({ data: JSON.stringify(event) }); });

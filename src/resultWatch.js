@@ -26,8 +26,9 @@ const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x)
  * @param {object} opts
  * @param {object} opts.messages — see createMessages
  * @param {function} opts.lookup — async (marketIds) => the raw ones that have closed; throws on failure
+ * @param {function} [opts.onSettled] — (mine) => called when one of the user's markets has a result
  */
-export function createResultWatch({ messages, lookup, hidden = () => document.hidden }) {
+export function createResultWatch({ messages, lookup, onSettled = () => {}, hidden = () => document.hidden }) {
   const listeners = new Set();
   let unstored = null;       // what is known, while the browser refuses to store it
   let checked = false;       // whether this start has looked for what happened before it
@@ -89,6 +90,7 @@ export function createResultWatch({ messages, lookup, hidden = () => document.hi
   /** A market of the user's has a result. */
   const settled = (mine, result) => {
     const names = namesOf(mine);
+    onSettled(mine);
     if (known(read(), names) === KNOWN) return;
     const away = hidden() || !checked;
     messages.later(`resolved:${names[0]}`, () => {
@@ -149,6 +151,8 @@ export function createResultWatch({ messages, lookup, hidden = () => document.hi
       const mine = findYours(yourMarkets(positions), { id: marketId });
       if (mine) settled(mine, result);
     },
+    /** Whether the result of this market of the user's is known. */
+    knows: (mine) => known(read(), namesOf(mine)) === KNOWN,
     /** The computer slept, or nobody could see the app for a while: what the next check finds happened meanwhile. */
     woke() { checked = false; },
     /**

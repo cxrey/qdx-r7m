@@ -3,9 +3,11 @@
  * saved at the same moments.
  */
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { isLate, listEstimates, marketEstimate, onEstimatesChange, sideLabel } from '../estimates';
+import { isLate, listEstimates, marketEstimate, onEstimatesChange, resultsNotSaved, sideLabel } from '../estimates';
 import { compareWithMarket } from '../estimateScoring';
-import { formatPrice } from '../formatters';
+import { dayText, formatPrice } from '../formatters';
+import { factOf } from '../marketFacts';
+import MarketStatus from './MarketStatus';
 import BackupPanel from './BackupPanel';
 
 const CARD = 'rounded-lg border border-[#1f2937] bg-[#111827]';
@@ -70,8 +72,18 @@ function countedText({ counted, countsFrom }, now) {
   return countsFrom > now ? `from ${dateOf(countsFrom)}` : 'when a related market settles';
 }
 
-/** Rows of saved markets, each opening to show every version. `cells(row)` gives the middle columns. */
-function MarketTable({ headers, rows, cells }) {
+/** Row 6: the website changed the result later. The figures use the new one. */
+function Corrected({ record }) {
+  const { recordedAt, earlier = [] } = record.outcome ?? {};
+  return earlier.map((was, i) => (
+    <div key={i} data-corrected className="text-[11px] text-amber-300">
+      Corrected on {dayText(earlier[i + 1]?.recordedAt ?? recordedAt)}. Before, Polymarket said {was.result === 'VOID' ? 'there was no winner' : sideLabel(record, was.result)} ({dayText(was.closedAt ?? was.recordedAt)}).
+    </div>
+  ));
+}
+
+/** Rows of saved markets, each opening to show every version. `cells(row)` gives the middle columns, `note(row)` what is under the question. */
+function MarketTable({ headers, rows, cells, note }) {
   const [open, setOpen] = useState(() => new Set());
   const [limit, setLimit] = useState(100);
   const toggle = (id) => setOpen((prev) => {
@@ -98,6 +110,7 @@ function MarketTable({ headers, rows, cells }) {
                     {record.slug
                       ? <a href={`https://polymarket.com/event/${record.slug}`} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400">{record.question}</a>
                       : record.question}
+                    {note?.(row)}
                   </td>
                   {cells(row).map((cell, i) => <td key={i} className="px-3 py-2">{cell}</td>)}
                   <td className="px-3 py-2">
@@ -137,13 +150,16 @@ const newestFirst = (rows, time) => [...rows].sort((a, b) => (time(b) > time(a) 
 const lastEntered = ({ record }) => record.versions.at(-1).at;
 const endOf = ({ record }) => record.versions.at(-1).endDate;
 
+const NO_FACTS = {};
+
 /** `outcomes`: from useResultWatch; `backup`: from useBackup. */
 export default function EstimatesPage({ outcomes, backup }) {
   const [saved, setSaved] = useState(listEstimates);
+  const [notSaved, setNotSaved] = useState(resultsNotSaved);
   const [now, setNow] = useState(Date.now); // markets start to count as time passes
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
-    const stop = onEstimatesChange(() => { setSaved(listEstimates()); setNow(Date.now()); });
+    const stop = onEstimatesChange(() => { setSaved(listEstimates()); setNotSaved(resultsNotSaved()); setNow(Date.now()); });
     return () => { clearInterval(timer); stop(); };
   }, []);
   const { check, checking, failed } = outcomes;
@@ -176,6 +192,7 @@ export default function EstimatesPage({ outcomes, backup }) {
       </div>
 
       {failed && <p className="text-xs text-amber-400">Some outcomes could not be looked up. The app tries again every five minutes while it is open.</p>}
+      {notSaved.count > 0 && <p role="status" className="text-xs text-amber-400">{plural(notSaved.count, 'result')} could not be saved. {notSaved.reason}</p>}
       {saved.unreadable > 0 && (
         <p className="text-xs text-amber-400">
           {plural(saved.unreadable, 'saved record')} could not be read. {saved.unreadable === 1 ? 'It is' : 'They are'} still in this browser's storage, unchanged, but not shown here.
@@ -221,7 +238,7 @@ export default function EstimatesPage({ outcomes, backup }) {
             headers={['Estimate entered', 'You', 'Market', 'Outcome', 'Your error', 'Market\'s error', 'Difference', 'In the figures above']}
             rows={scoredRows}
             cells={(s) => [
-              when(s.version.at), pct(s.version.yes), pct(s.marketYes), sideLabel(s.record, s.record.outcome.result),
+              when(s.version.at), pct(s.version.yes), pct(s.marketYes), <>{sideLabel(s.record, s.record.outcome.result)}<Corrected record={s.record} /></>,
               error(s.mine), error(s.market), signed(s.difference), countedText(s, now),
             ]}
           />
@@ -233,6 +250,10 @@ export default function EstimatesPage({ outcomes, backup }) {
           <MarketTable
             headers={['Estimate entered', 'You', 'Market', 'Scheduled end']}
             rows={waitingRows}
+            note={({ record }) => {
+              const fact = factOf(outcomes.facts ?? NO_FACTS, { id: record.marketId, conditionId: record.conditionId });
+              return ['closed', 'gone'].includes(fact?.status) && <MarketStatus fact={fact} />;
+            }}
             cells={(row) => {
               const last = row.record.versions.at(-1);
               return [when(last.at), pct(last.yes), pct(marketEstimate(last)), when(endOf(row))];
@@ -243,7 +264,7 @@ export default function EstimatesPage({ outcomes, backup }) {
 
       {leftOut.length > 0 && (
         <Section title={`Left out (${leftOut.length})`} note="Settled, but there is nothing fair to compare.">
-          <MarketTable headers={['Why']} rows={leftOut} cells={({ reason }) => [reason]} />
+          <MarketTable headers={['Why']} rows={leftOut} cells={({ record, reason }) => [<>{reason}<Corrected record={record} /></>]} />
         </Section>
       )}
 

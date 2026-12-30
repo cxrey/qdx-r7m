@@ -1,5 +1,7 @@
 /** BackupPanel.jsx — export and import of everything the user saved. */
 import { useRef, useState } from 'react';
+import { LAST_EXPORT_KEY } from '../backup';
+import NotSaved from './NotSaved';
 
 const count = (n, one, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
@@ -56,6 +58,7 @@ export default function BackupPanel({ backup }) {
           {kept === true && ' This browser has agreed to keep your data permanently.'}
           {kept === false && ' This browser has not agreed to keep your data permanently, so it may clear it when space runs low.'}
         </p>
+        <NotSaved setting={LAST_EXPORT_KEY} label="Date of the last export" />
         {result && <p role="status" className={result.ok ? 'text-emerald-400' : 'text-amber-400'}>{describe(result)}</p>}
       </div>
       <div className="flex gap-2">

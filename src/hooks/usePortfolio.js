@@ -11,6 +11,7 @@ import {
   getCachedPositions,
   setCachedPositions,
   onManualPositionsChange,
+  onStoredWalletChange,
   pricesFromGammaMarket,
   unloadedManualMarketIds,
   priceManualPosition,
@@ -20,6 +21,7 @@ import {
   repriceWalletPosition,
 } from '../PortfolioEngine';
 import { fetchMarketById } from '../api';
+import { whyNotStored } from '../storageFailure';
 
 const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
 
@@ -40,10 +42,19 @@ export function usePortfolio(loadedMarkets) {
   const walletRef = useRef(walletAddress);
   walletRef.current = walletAddress;
 
+  // The wallet that another tab uses now, null when it disconnected this one,
+  // undefined while it is the same
+  const [otherWallet, setOtherWallet] = useState(undefined);
+  useEffect(() => onStoredWalletChange(() => {
+    const stored = getStoredWallet();
+    setOtherWallet(stored?.toLowerCase() === walletRef.current?.toLowerCase() ? undefined : stored);
+  }), []);
+
   // Positions, errors and refresh state belong to one wallet
   const switchWallet = useCallback((address) => {
     setStoredWallet(address);
     setWalletAddress(address);
+    setOtherWallet(undefined);
     setWalletPositions([]);
     setPositionsCurrent(false);
     setLastRefresh(null);
@@ -117,20 +128,27 @@ export function usePortfolio(loadedMarkets) {
 
   useEffect(() => onManualPositionsChange(() => setManualPositions(getManualPositions())), []);
 
-  // Both return whether the browser stored the change
-  const addManualPosition = useCallback((position) => {
+  // Both return whether the browser stored the change. `onFailure` gets the
+  // reason, a sentence for the user, if it did not.
+  const addManualPosition = useCallback((position, onFailure) => {
     try {
       setManualPositions(addManualPosStorage(position));
       return true;
-    } catch { return false; }
+    } catch (e) {
+      onFailure?.(whyNotStored(e));
+      return false;
+    }
   }, []);
 
   /** `position`: one of `manualPositions` */
-  const removeManualPosition = useCallback((position) => {
+  const removeManualPosition = useCallback((position, onFailure) => {
     try {
       setManualPositions(removeManualPosStorage(position));
       return true;
-    } catch { return false; }
+    } catch (e) {
+      onFailure?.(whyNotStored(e));
+      return false;
+    }
   }, []);
 
   // The CURRENT objects of just the markets positions are in. Price ticks
@@ -180,15 +198,16 @@ export function usePortfolio(loadedMarkets) {
     if (ids.length === 0) return;
 
     const ctrl = new AbortController();
-    Promise.all(ids.map((id) => fetchMarketById(id, ctrl.signal)
-      .then((res) => [id, pricesFromGammaMarket(res?.markets?.[0])])))
+    Promise.allSettled(ids.map((id) => fetchMarketById(id, ctrl.signal)))
       .then((results) => {
         if (ctrl.signal.aborted) return;
-        const found = results.filter(([, prices]) => prices);
+        const failed = results.find((r) => r.status === 'rejected');
+        if (failed) console.warn('[usePortfolio] Could not look up every price:', failed.reason.message);
+        const found = results.map((r, i) => [ids[i], pricesFromGammaMarket(r.value?.markets?.[0])]).filter(([, prices]) => prices);
         if (found.length === 0) return;
         setLookedUpPrices((prev) => {
           const next = new Map(prev);
-          for (const [id, prices] of found) next.set(id, prices);
+          for (const [id, prices] of found) next.set(id, { ...prices, pricedAt: Date.now() });
           return next;
         });
       });
@@ -200,9 +219,10 @@ export function usePortfolio(loadedMarkets) {
   // counts, and the other is only listed, so that it can be removed.
   const [allPositions, countedInWallet] = useMemo(() => {
     const sideKey = (p) => `${p.market.id}|${p.side}`;
-    const wallet = walletPositions.map((p) => repriceWalletPosition(p, heldLookup));
+    const listed = (p) => ({ ...p, inList: heldLookup.byId.get(String(p.market.id))?.yesPrice != null }); // for positionPriceText
+    const wallet = walletPositions.map((p) => listed(repriceWalletPosition(p, heldLookup)));
     const inWallet = new Set(wallet.map(sideKey));
-    const byHand = manualPositions.map((mp) => ({ ...priceManualPosition(mp, heldLookup, lookedUpPrices), stored: mp }));
+    const byHand = manualPositions.map((mp) => ({ ...listed(priceManualPosition(mp, heldLookup, lookedUpPrices)), stored: mp }));
     return [
       [...wallet, ...byHand.filter((p) => !inWallet.has(sideKey(p)))],
       byHand.filter((p) => inWallet.has(sideKey(p))),
@@ -286,6 +306,7 @@ export function usePortfolio(loadedMarkets) {
   // Every field below is already reference-stable (useState, useCallback, useMemo).
   return useMemo(() => ({
     walletAddress,
+    otherWallet,
     connectWallet,
     disconnectWallet,
     loading,
@@ -307,7 +328,7 @@ export function usePortfolio(loadedMarkets) {
     hasPortfolio,
     rowContext,
   }), [
-    walletAddress, connectWallet, disconnectWallet, loading, error,
+    walletAddress, otherWallet, connectWallet, disconnectWallet, loading, error,
     lastRefresh, refreshPositions, allPositions, countedInWallet, walletPositions,
     manualPositions, addManualPosition, removeManualPosition, summary, noBetReason,
     heldShares, getHeldPosition, isMarketHeld, heldMarketIds, hasPortfolio, rowContext,

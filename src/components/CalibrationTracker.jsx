@@ -6,6 +6,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   getAllJournalEntries,
+  unreadableJournal,
   getJournalEntries,
   resolveJournalEntry,
   deleteJournalEntry,
@@ -17,6 +18,8 @@ import {
   summarizeMarkouts,
 } from '../KellyEngine';
 import { fetchMarketById, fetchPriceHistory } from '../api';
+import { factOf } from '../marketFacts';
+import MarketStatus from './MarketStatus';
 import {
   ResponsiveContainer,
   ScatterChart,
@@ -158,7 +161,7 @@ function MetricCard({ label, value, subtitle }) {
 const pct = (p) => (Number.isFinite(p) ? String(Number((p * 100).toFixed(2))) : '?');
 
 // ── Journal Entry Row ──
-function JournalRow({ entry, onResolve, onReEval, onDelete }) {
+function JournalRow({ entry, fact, onResolve, onReEval, onDelete }) {
   const [showActions, setShowActions] = useState(false);
   const [showReEval, setShowReEval] = useState(false);
   const [reEvalNote, setReEvalNote] = useState('');
@@ -219,6 +222,7 @@ function JournalRow({ entry, onResolve, onReEval, onDelete }) {
               </span>
             )}
           </div>
+          <MarketStatus fact={fact} />
         </div>
 
         {/* Outcome badge */}
@@ -310,12 +314,20 @@ function JournalRow({ entry, onResolve, onReEval, onDelete }) {
 // ── MAIN COMPONENT ──
 // ══════════════════════════════════════════════════════════════
 
-export default function CalibrationTracker() {
+/** Row 33. */
+const Unreadable = ({ what }) => (
+  <div role="status" className="text-xs text-amber-300 mb-2">{what === 'all' ? 'Your journal' : 'An earlier version of your journal'} could not be read. It is still stored, unchanged.</div>
+);
+
+const NO_FACTS = {};
+/** `facts`: what the website says about the user's markets, from useResultWatch */
+export default function CalibrationTracker({ facts = NO_FACTS }) {
   const [entries, setEntries] = useState(getAllJournalEntries);
   const [showResolved, setShowResolved] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [unreadable, setUnreadable] = useState(unreadableJournal);
+  const [notSaved, setNotSaved] = useState(null); // why the last change was not
 
-  useEffect(() => onJournalChange(() => setEntries(getAllJournalEntries())), []);
+  useEffect(() => onJournalChange(() => { setEntries(getAllJournalEntries()); setUnreadable(unreadableJournal()); }), []);
 
   const metrics = useMemo(() => computeCalibrationMetrics(entries), [entries]);
 
@@ -337,14 +349,9 @@ export default function CalibrationTracker() {
   }, []);
 
   // Each returns whether the browser stored the change
-  const store = useCallback((change) => (...args) => {
-    const saved = change(...args);
-    setSaveFailed(!saved);
-    return saved;
-  }, []);
-  const handleResolve = useMemo(() => store(resolveJournalEntry), [store]);
-  const handleReEval = useMemo(() => store(addReEvaluation), [store]);
-  const handleDelete = useMemo(() => store((id) => deleteJournalEntry(id)), [store]);
+  const handleResolve = useCallback((id, outcome) => { setNotSaved(null); return resolveJournalEntry(id, outcome, { onFailure: setNotSaved }); }, []);
+  const handleReEval = useCallback((id, reEval) => { setNotSaved(null); return addReEvaluation(id, reEval, setNotSaved); }, []);
+  const handleDelete = useCallback((id) => { setNotSaved(null); return deleteJournalEntry(id, setNotSaved); }, []);
 
   const openEntries = entries.filter((e) => !e.resolved);
   const resolvedEntries = entries.filter((e) => e.resolved);
@@ -354,9 +361,7 @@ export default function CalibrationTracker() {
     return (
       <div className="rounded-lg border border-[#1f2937] p-6" style={{ background: '#111827' }}>
         <div className="text-xs font-semibold text-gray-400 uppercase mb-2">Decision Journal</div>
-        <div className="text-sm text-gray-500 mb-2">
-          No decisions recorded yet.
-        </div>
+        {unreadable ? <Unreadable what={unreadable} /> : <div className="text-sm text-gray-500 mb-2">No decisions recorded yet.</div>}
         <div className="text-xs text-gray-600">
           Record one with the position sizer in a market&apos;s panel. Once markets resolve, this shows
           how often what you estimated happened, and for how many bets.
@@ -377,7 +382,8 @@ export default function CalibrationTracker() {
       </div>
 
       <div className="p-4 space-y-4">
-        {saveFailed && <div className="text-xs text-amber-400">Not saved: this browser refused to store the change. Its storage may be full or turned off.</div>}
+        {unreadable && <Unreadable what={unreadable} />}
+        {notSaved && <div className="text-xs text-amber-400">Not saved. {notSaved}</div>}
         <MetricsSummary metrics={metrics} />
         <MarkoutSummary markouts={markouts} />
 
@@ -414,6 +420,7 @@ export default function CalibrationTracker() {
                 <JournalRow
                   key={entry.id}
                   entry={entry}
+                  fact={entry.resolved ? undefined : factOf(facts, { id: entry.marketId, conditionId: entry.conditionId })}
                   onResolve={handleResolve}
                   onReEval={handleReEval}
                   onDelete={handleDelete}

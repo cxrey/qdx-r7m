@@ -49,6 +49,9 @@ export function getClobRecoverySeconds() {
   return rateLimited ? Math.max(0, Math.ceil((recoversAt - Date.now()) / 1000)) : 0;
 }
 
+/** When requests resume (ms), 0 when nothing is paused. */
+export const clobPauseEnds = () => (rateLimited ? recoversAt : 0);
+
 /**
  * @returns {boolean} true if the breaker actually tripped (or upgraded),
  *   false if suppressed as a duplicate 429.

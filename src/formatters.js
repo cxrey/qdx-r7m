@@ -32,6 +32,12 @@ export function whenText(ms, now = Date.now()) {
     : at.toLocaleString([], { month: 'short', day: 'numeric', ...time });
 }
 
+const dayParts = (at, now) => ({ month: 'short', day: 'numeric', ...(at.getFullYear() !== new Date(now).getFullYear() && { year: 'numeric' }) });
+/** A date as "12 Dec", in the order of the user's language; with the year when it is not this one. */
+export const dayText = (time, now = Date.now()) => { const at = new Date(time); return at.toLocaleDateString([], dayParts(at, now)); };
+/** The same with the time of day. */
+export const dayTimeText = (time, now = Date.now()) => { const at = new Date(time); return at.toLocaleString([], { ...dayParts(at, now), hour: '2-digit', minute: '2-digit' }); };
+
 export function formatCents(val) {
   if (val == null || isNaN(val)) return '\u2014';
   return `${(val * 100).toFixed(2)}\u00A2`;

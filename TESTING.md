@@ -133,6 +133,26 @@ The goal: every event of the user's own markets is reported once, and nothing el
 
 **Mock pattern:** `helpers/app.js` runs the real App against a made-up website: `fetch` and `WebSocket` answer from `site`. Time is fake, and `wait(ms)` lets it pass in steps of half a second, because React shows a change at the end of each `act()`. Components that load lazily are imported by the test file, as fake time gives them no real time to load.
 
+### Your Markets on the Website (`marketFacts.test.js`, `appMarketNews.test.js`)
+
+**What's covered:**
+- `marketFacts`: the rules, the question or the scheduled end change; a result is proposed, disputed or changed later; a market closes without a result, or is gone for a day. Also what is asked, how often, and what must not be reported
+- `appMarketNews`: the same in the real App: in the panel, in the Portfolio, beside a journal entry, and on My Estimates
+
+### How Current the Data Is (`dataStatus.test.js`, `appDataStatus.test.js`)
+
+**What's covered:**
+- `dataStatus`: the words for each state of the live connection and of the market list, with the time each state needs before it is said
+- `appDataStatus`: the real App without live prices, after sleep, with Auto off, with refreshes that fail or are incomplete, without its own server, and while the website wants fewer requests
+
+### What Was Not Saved, Read or Loaded (`appSizerNews.test.js`, `appSavedData.test.js`)
+
+**What's covered:**
+- `appSizerNews`: why a suggested bet is gone or another one, an estimate from another tab, an order book and a price history that do not load
+- `appSavedData`: a browser that is full or refuses to store, saved text that cannot be read, the reminder to export, another tab with another wallet, winnings that were not collected
+
+**Mock pattern:** a browser without storage is `Storage.prototype.setItem` throwing the same error as a real one (`QuotaExceededError`, `SecurityError`). Another tab is a change of `localStorage` with a `storage` event.
+
 ### Links (`detectMarketLink.test.js`, `sportsLinks.test.js`, `useDirectLookup.test.js`)
 
 **What's covered:** every form of link to an event or a market, sports and esports pages among them, and pages that name no market

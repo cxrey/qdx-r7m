@@ -37,6 +37,7 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
     const cents = entryPrice === '' ? null : parseFloat(entryPrice);
     if (!(size > 0)) { setError('Enter how many shares you hold.'); return; }
     if (cents != null && !(cents >= 0 && cents <= 100)) { setError('Enter a price from 0 to 100 cents, or leave it empty.'); return; }
+    let reason = null;
     const added = onAdd({
       marketId: market.id,
       conditionId: market.conditionId,
@@ -46,8 +47,8 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
       entryPrice: cents == null ? null : cents / 100,
       currentPrice: side === 'YES' ? market.yesPrice : market.noPrice,
       market,
-    });
-    if (added === false) setError('Not saved: this browser refused to store the position. Its storage may be full or turned off.');
+    }, (why) => { reason = why; });
+    if (added === false) setError(`Not saved. ${reason}`);
     else onClose();
   };
 
