@@ -25,7 +25,7 @@ P&L or cost figure, and loss of the locally stored journal and portfolio.
 | 10 | Analysis engines | none any more: see "What was removed" below | Showed estimates that had never been tested | removed |
 | 11 | Batch fetching and caches | `src/batchFetchUtils.js`, `src/hoverPrefetchUtils.js`, `src/detailPanelData.js`, `src/hooks/useFetchWithCache.js` | Wrong data shown for a market | checked |
 | 12 | Searching, filtering, sorting, formatting | `src/utils/marketSearch.js`, `src/utils/filterAndSort.js`, `src/filterDefaults.js`, `src/formatters.js`, `src/components/FilterPanel.jsx`, `src/components/DualRangeSlider.jsx`, `src/hooks/useDebounce.js` | Markets hidden or misreported | checked |
-| 13 | App shell and market views | `src/App.jsx`, `src/main.jsx`, `src/uiConfig.js`, `src/components/ResultsTable.jsx`, `src/components/MarketRow.jsx`, `src/components/MarketDetailPanel.jsx`, `src/components/PriceChart.jsx`, `src/components/DepthChart.jsx`, `src/components/OrderBookTable.jsx`, `src/components/SearchStatus.jsx`, `src/utils/noMatchText.js`, `src/components/ErrorBoundary.jsx` | Display | checked |
+| 13 | App shell and market views | `src/App.jsx`, `src/main.jsx`, `src/reactLog.js`, `src/uiConfig.js`, `src/components/ResultsTable.jsx`, `src/components/MarketRow.jsx`, `src/components/MarketDetailPanel.jsx`, `src/components/PriceChart.jsx`, `src/components/DepthChart.jsx`, `src/components/OrderBookTable.jsx`, `src/components/SearchStatus.jsx`, `src/utils/noMatchText.js`, `src/components/ErrorBoundary.jsx` | Display | checked |
 | 14 | Developer tooling | `src/perfMonitor.js`, `src/__benchmarks__/run.js`, `src/__benchmarks__/*.bench.js` (cache, fetch, filtering, memory, memoryCreep, overhead, pipeline, processing, tradeFlow), `src/__benchmarks__/helpers/*.js` (compare, fixtures, harness, prng), `eslint.config.js` | Never shipped to users | checked |
 
 Excluded: `node_modules/`, `dist/`, `package-lock.json`, images and SVGs,
@@ -1233,10 +1233,35 @@ These conditions belong to this change, not to the audit above, and are not in i
 | `sportsLinks` | Every form of sports and esports address, and pages that name no event |
 | `filterPanel` | Three new tests: the top of the volume and days-left sliders says "+" and hides nothing |
 
+## Tests added when React's log was turned off in development
+
+A refresh could use up the memory of the browser tab when the app was started with `npm run dev`. React's development
+build wrote down the old and the new props of every row of the table, and each row has the whole list of markets in
+its props. 1,167 tests before, 1,169 after. No test was changed or deleted.
+
+### What the new code relies on
+
+These conditions belong to this change, not to the audit above, and are not in its totals.
+
+| Invariant relied on | If it breaks | Test |
+|---|---|---|
+| React's development build looks for `console.timeStamp` when it loads, and writes nothing without it. This is not documented: check it when React is updated | It writes everything again, and the tab can run out of memory | `renderLog`: "is nothing" |
+| `main.jsx` imports `reactLog.js` before React | React calls a function that is gone, and the page stays empty | The same |
+
+### New tests
+
+They were seen to fail without the change, except the second, which shows that the first can fail.
+
+| Test file | What it covers |
+|---|---|
+| `renderLog` | React writes nothing at a refresh, and everything with `?profile` in the address |
+
+These tests cannot measure memory. `research/refresh-memory/measure.mjs` does, in a real browser.
+
 ## Tests changed when the messages came to be about the user's own markets
 
 The pop-ups about any market that resolved and any new market are gone. In their place is a strip at the bottom,
-a history, and lines beside what they concern. 1,167 tests before, 1,293 after. No test was deleted.
+a history, and lines beside what they concern. 1,169 tests before, 1,295 after. No test was deleted.
 
 ### Which events are reported, and how
 

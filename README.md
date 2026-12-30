@@ -849,7 +849,7 @@ src/
   *.js             the logic: requests, prices, fees, bet size, backup
   __tests__/       tests
   __benchmarks__/  speed measurements
-research/          three studies with their code and results
+research/          four studies with their code and results
 docs/images/       pictures for this README
 public/            icons
 .github/workflows/ automatic checks
@@ -871,6 +871,8 @@ vite.config.js     the build settings and the proxies to the market website
 
 > [!WARNING]
 > `npm run preview` uses port 4173. The browser treats that as another site, so it has **different saved data** from `npm run dev`. Estimates that you enter there do not appear at `localhost:5173`.
+
+`npm run dev` uses the development build of React. What that build writes to the browser's **Performance** panel is turned off (`src/reactLog.js`), because with a list of this size it can use up the computer's memory. To profile, open `http://localhost:5173/?profile`. Close that tab when you are done.
 
 `dist/` needs a server that forwards `/gamma-api`, `/clob-api`, and `/data-api` to the market website, as `vite.config.js` does. A plain static host answers these requests with a page or an error, and no markets load.
 
@@ -909,6 +911,7 @@ All requests only read data. No code signs or sends an order.
 
 - [Do the app's default estimates beat the market's own prices?](research/default-estimate-vs-market/REPORT.md) An earlier version of the app adjusted the market's price to make its own estimate. The study tested this on 34,828 prices from April to December 2026. **There is not enough data to tell.** The adjusted estimates were as accurate as the market's prices, as far as the test can see. Their error was slightly worse, by 0.3 per 10,000, with a 95% interval from 1.9 worse to 1.3 better. The report concludes that nothing in it supports treating the default estimate as an edge. The app no longer uses it.
 - [Is every open market found by the search?](research/search-coverage/REPORT.md) The study typed a search for each of 500 open markets, picked at random, into the running app. All 500 were found: 19 at once, and 481 after a click on **Show them**, because the filters hid them.
+- [Does a refresh use up the memory of the browser tab?](research/refresh-memory/REPORT.md) It did when the app was started with `npm run dev`. In the worst case the tab grew from 1.4 to 7.1 GB in 8 refreshes. Now it stays below 2.3 GB, like the production build.
 - [The interval on the My Estimates tab](research/my-estimates-interval/REPORT.md) tests the method behind the "Not enough data" message. The method allows a wrong verdict at most 5% of the time, no matter how often you look. In simulations it was wrong at most 3.0% of the time.
 
 ## Disclaimer
