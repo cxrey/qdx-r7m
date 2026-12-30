@@ -120,6 +120,11 @@ export async function wait(ms) {
 }
 /** Up to 20 seconds of the clock for `check`. */
 export const until = async (check) => { for (let i = 0; i < 200 && !check(); i++) await wait(100); expect(check()).toBeTruthy(); };
+/**
+ * The clock goes on at noon tomorrow. For a time on screen that the app takes itself, some moment after
+ * the event: called first in a test, the first minute is long enough that both are in it.
+ */
+export const startAtNoon = () => vi.setSystemTime(new Date().setHours(36, 0, 0, 0));
 /** The computer sleeps this long, and the app has looked again and waited its 10 seconds. */
 export const sleep = async (ms) => { await act(async () => { vi.setSystemTime(Date.now() + ms); document.dispatchEvent(new Event('visibilitychange')); }); await wait(12_000); };
 export const setHidden = (hidden) => act(async () => { site.hidden = hidden; document.dispatchEvent(new Event('visibilitychange')); });
@@ -131,7 +136,7 @@ export const resolveLive = (id, winner) => say({ event_type: 'market_resolved', 
 export const price = async (id, yes) => { await say({ event_type: 'best_bid_ask', asset_id: `${id}1`, best_bid: String(yes - 0.01), best_ask: String(yes + 0.01), timestamp: String(Date.now()) }); await wait(1500); };
 /** The live connection has another best offer to buy and to sell Yes. "0" and "1" stand for no offer. */
 export const quote = async (id, bid, ask) => { await say({ event_type: 'best_bid_ask', asset_id: `${id}1`, best_bid: String(bid ?? 0), best_ask: String(ask ?? 1), timestamp: String(Date.now()) }); await wait(1500); };
-/** The live connection says what it likes. */
+/** The live connection says what it likes. The clock is 1.5 seconds further then: for a time on screen, give the event its own `timestamp`. */
 export const sayLive = async (event) => { await say({ timestamp: String(Date.now()), ...event }); await wait(1500); };
 /** What a price on screen says, and what the pointer shows on it. */
 export const readPrice = (el) => ({ text: el.textContent.replace(/\s+/g, ' ').trim(), hover: (el.closest('[title]') ?? el.querySelector('[title]'))?.title ?? '' });

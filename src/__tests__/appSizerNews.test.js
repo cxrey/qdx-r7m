@@ -15,7 +15,7 @@ import { clearClobRateLimit } from '../ApiHealthManager';
 import { getEstimates } from '../estimates';
 import { whenText } from '../formatters';
 import { messages } from '../messages';
-import { ctl, site, setUp, loaded, wait, until, price, closeOnSite, hold, openMarket, resolveLive, text } from './helpers/app';
+import { ctl, site, setUp, loaded, wait, until, price, closeOnSite, hold, openMarket, resolveLive, text, startAtNoon } from './helpers/app';
 
 let id = 2000; // a new market each time: order books are kept between tests
 const SETTINGS = { bankroll: 1000, maxPositionPct: 100, maxTotalExposure: 100, minPracticalBet: 5, defaultFraction: 0.25 };
@@ -49,6 +49,7 @@ afterEach(() => { cleanup(); clearClobRateLimit(); vi.useRealTimers(); vi.unstub
 
 describe('the suggested bet', () => {
   it('is gone because a share costs more now: what it was, and both costs, after 10 seconds', async () => {
+    startAtNoon();
     await start();
     const was = bet();
     book(0.74, 0.76);
@@ -105,6 +106,7 @@ describe('the suggested bet', () => {
   });
 
   it('is another one because of another tab, until it is that bet again or the user changes something', async () => {
+    startAtNoon();
     await start();
     const was = bet();
     await otherTab('pm_kelly_settings', JSON.stringify({ ...SETTINGS, bankroll: 500 }));
