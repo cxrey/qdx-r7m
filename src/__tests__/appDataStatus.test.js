@@ -15,7 +15,7 @@ import { messages } from '../messages';
 import { gammaPauseEnds, resetGammaPause } from '../gammaPause';
 import { clearClobRateLimit, resetBackoff } from '../ApiHealthManager';
 import { whenText } from '../formatters';
-import { ctl, site, setUp, raw, loaded, wait, until, price, rows, text, hold, openMarket } from './helpers/app';
+import { ctl, site, setUp, raw, loaded, wait, until, price, rows, text, hold, openMarket, startAtNoon } from './helpers/app';
 
 const T = 60_000;
 const MIN = 60_000;
@@ -42,6 +42,7 @@ afterEach(() => { cleanup(); resetGammaPause(); clearClobRateLimit(); resetBacko
 
 describe('row 7: live prices stop', () => {
   it('is said at the top, on every tab, until they are back', async () => {
+    startAtNoon();
     await run();
     await until(() => top() === 'Live');
     await price(1001, 0.5);
@@ -51,8 +52,7 @@ describe('row 7: live prices stop', () => {
     await wait(5_000);
     expect(top()).toBe('Connecting…');
     await wait(7_000);
-    expect(top()).toMatch(/^No live prices since .+\. Trying again\.$/);
-    expect(top()).toContain(at.slice(0, -4));
+    expect(top()).toBe(`No live prices since ${at}. Trying again.`);
     await click(button(/^Portfolio/));
     expect(top()).toMatch(/^No live prices since/);
     await pass(6 * MIN);
