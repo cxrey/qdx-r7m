@@ -439,6 +439,15 @@ describe('row 11: a market leaves a list of 50 or fewer', () => {
     expect(line()).toBeNull();
   }, T);
 
+  it('an empty table does not blame the filters while no market has loaded', async () => {
+    ctl.loading = true;
+    await run([]);
+    expect(empty()).toBe('Loading markets…');
+    ctl.loading = false;
+    await ctl.setMarkets([]); // the download failed; the bar at the top says why
+    expect(empty()).toBe('No markets are loaded.');
+  }, T);
+
   it('joining is not reported', async () => {
     await run([...many(5), loaded(1010, { outcomePrices: '["0.7","0.3"]' })]);
     await ctl.setFilters({ yesPriceRange: [0, 45] });

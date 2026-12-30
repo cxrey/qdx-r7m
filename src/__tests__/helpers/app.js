@@ -14,14 +14,14 @@ import { processMarket } from '../../processMarket';
 import { makeMarket } from './marketFixtures';
 
 /** What the mocks and the tests share. */
-export const ctl = { markets: [], setMarkets: null, setFilters: null, refresh: async () => {} };
+export const ctl = { markets: [], setMarkets: null, setFilters: null, loading: false, refresh: async () => {} };
 
 export const useMarketsMock = {
   useMarkets: () => {
     const [rawMarkets, setRawMarkets] = useState(ctl.markets);
     const [lastFetch, setLastFetch] = useState(null);
     ctl.setMarkets = (next) => act(async () => { setRawMarkets(next); setLastFetch(new Date()); });
-    return { rawMarkets, setRawMarkets, loading: false, error: null, progress: 0, lastFetch, noteRefreshed: () => setLastFetch(new Date()), refresh: () => ctl.refresh() };
+    return { rawMarkets, setRawMarkets, loading: ctl.loading, error: null, progress: 0, lastFetch, noteRefreshed: () => setLastFetch(new Date()), refresh: () => ctl.refresh() };
   },
 };
 export const filterPanelMock = {
@@ -53,7 +53,7 @@ class FakeSocket {
 /** Before each test. */
 export function setUp() {
   localStorage.clear();
-  Object.assign(ctl, { markets: [], refresh: vi.fn(async () => {}) });
+  Object.assign(ctl, { markets: [], loading: false, refresh: vi.fn(async () => {}) });
   site = { events: [], closed: new Map(), answer: null, requests: [], socket: null, hidden: false };
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.stubGlobal('WebSocket', FakeSocket);

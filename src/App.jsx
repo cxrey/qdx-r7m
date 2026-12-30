@@ -415,6 +415,7 @@ function App() {
   } else if (gone.last) {
     empty = <>No markets match your filters any more. The last one left at {whenText(gone.last.at)}: <LeftMarket market={gone.last} onOpen={openMarket} /></>;
   } else if (words) empty = noMatchText({ open, hidden });
+  else if (rawMarkets.length === 0) empty = loading ? 'Loading markets…' : 'No markets are loaded.';
   // With only one gone, the empty table says all there is to say
   const left = gone.last && gone.left.length === 1 ? NO_MARKETS : gone.left;
 
