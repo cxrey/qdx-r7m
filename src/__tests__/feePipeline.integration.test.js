@@ -75,7 +75,7 @@ describe('Fee pipeline integration', () => {
         processMarket(makeRawMarket({ id: 'f1', feesEnabled: false })),
       ],
       filters: { ...APP_DEFAULTS, sortBy: 'fee', sortAsc: true },
-      searchLower: '', lookupState: NO_LOOKUP, portfolio: NO_PORTFOLIO,
+      lookupState: NO_LOOKUP, portfolio: NO_PORTFOLIO,
     });
     expect(sorted.map((m) => m.id)).toEqual(['f1', 's1', 'c1']);
   });

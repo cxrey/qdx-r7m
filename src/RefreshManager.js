@@ -11,6 +11,7 @@
 import { WebSocketPriceStream } from './WebSocketPriceStream';
 import { PriceUpdateBatcher } from './PriceUpdateBatcher';
 import { fetchCatalog, fetchClosedMarkets, flattenEventsToMarkets } from './api';
+import { gammaPauseEnds, pauseGamma } from './gammaPause';
 import { CATALOG_MIN_VOLUME } from './engineConfig';
 import { processMarkets } from './processMarkets';
 import { processAllInWorker } from './workerManager';
@@ -476,6 +477,7 @@ export class RefreshManager {
 
     // Cooldown: skip if Tier 2 completed less than TIER2_COOLDOWN ago
     if (Date.now() - this._tier2LastCompleted < TIER2_COOLDOWN) return;
+    if (Date.now() < gammaPauseEnds()) return; // the website said to slow down
 
     this._tier2Running = true;
 
@@ -499,6 +501,7 @@ export class RefreshManager {
         const res = await this._bgFetch(url);
 
         if (res.status === 429 || res.status === 403) {
+          pauseGamma(res.status, res.headers.get('Retry-After'));
           this._handleRateLimit(res.status);
           break;
         }
@@ -537,6 +540,7 @@ export class RefreshManager {
 
   async _runTier3() {
     if (!this._enabled || this._tier3Running) return;
+    if (Date.now() < gammaPauseEnds()) return; // the website said to slow down
     this._tier3Running = true;
     // This run's own controller. resetTier3Timer()/stop() abort it and null
     // this._tier3Controller (and may start a new run) while we're awaiting;

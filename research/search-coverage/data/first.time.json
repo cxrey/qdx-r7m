@@ -1,0 +1,225 @@
+{
+ "summary": {
+  "measuredAt": "2026-12-29T23:59:46.150Z",
+  "status": "Searched 97,652 markets. That includes all that were open at 11:59 PM.\nYour filters hide 22 matching markets.\nShow them",
+  "first search: ms until its results among the loaded markets": 409,
+  "first search: ms until all open markets were searched": 17847,
+  "requests for the list": 143,
+  "MB received for the list (compressed)": 54,
+  "later searches": 40,
+  "where the number of results changed": 38,
+  "later searches: ms, median": 392,
+  "later searches: ms, 95th percentile": 422,
+  "later searches: ms, longest": 480,
+  "of which waiting for the end of typing (ms)": 300,
+  "memory of the page before the first search (MB)": 92,
+  "and with the list (MB)": 174
+ },
+ "first": {
+  "text": "Inc NFLX HIGH",
+  "ms": 409,
+  "longestFrame": 122
+ },
+ "later": [
+  {
+   "text": "NHL Players 50+",
+   "ms": 403,
+   "longestFrame": 104
+  },
+  {
+   "text": "Elon post 8 2027",
+   "ms": 398,
+   "longestFrame": 106
+  },
+  {
+   "text": "Score FC 2 Park",
+   "ms": 391,
+   "longestFrame": 100
+  },
+  {
+   "text": "76ers Kings O/U 216.5",
+   "ms": 359,
+   "longestFrame": 64
+  },
+  {
+   "text": "2 Bundesliga 2026-27 Runner-Up",
+   "ms": 380,
+   "longestFrame": 81
+  },
+  {
+   "text": "UFC Johnny Walker Next",
+   "ms": 380,
+   "longestFrame": 90
+  },
+  {
+   "text": "Arena AI Lab end",
+   "ms": 405,
+   "longestFrame": 83
+  },
+  {
+   "text": "above December 30",
+   "ms": 392,
+   "longestFrame": 93
+  },
+  {
+   "text": "Presidential 1st française",
+   "ms": 373,
+   "longestFrame": 87
+  },
+  {
+   "text": "receive 2027 Lottery",
+   "ms": 387,
+   "longestFrame": 96
+  },
+  {
+   "text": "Browns vs Bengals",
+   "ms": 386,
+   "longestFrame": 86
+  },
+  {
+   "text": "Sam Supporting",
+   "ms": 377,
+   "longestFrame": 75
+  },
+  {
+   "text": "vs W",
+   "ms": 405,
+   "longestFrame": 117
+  },
+  {
+   "text": "FC Exact",
+   "ms": 396,
+   "longestFrame": 101
+  },
+  {
+   "text": "Spread -16.5",
+   "ms": 410,
+   "longestFrame": 125
+  },
+  {
+   "text": "Heat vs",
+   "ms": 396,
+   "longestFrame": 97
+  },
+  {
+   "text": "AFC City",
+   "ms": 480,
+   "longestFrame": 123
+  },
+  {
+   "text": "price hit 2026",
+   "ms": 386,
+   "longestFrame": 86
+  },
+  {
+   "text": "Tech Up 11:45AM-12:00PM",
+   "ms": 391,
+   "longestFrame": 97
+  },
+  {
+   "text": "Titans O/U",
+   "ms": 400,
+   "longestFrame": 102
+  },
+  {
+   "text": "Desmond Bane Assists 5.5",
+   "ms": 394,
+   "longestFrame": 100
+  },
+  {
+   "text": "Wildcats Duquesne Dukes",
+   "ms": 375,
+   "longestFrame": 79
+  },
+  {
+   "text": "FC leading",
+   "ms": 422,
+   "longestFrame": 92
+  },
+  {
+   "text": "Pro 1892",
+   "ms": 419,
+   "longestFrame": 83
+  },
+  {
+   "text": "Pat nominee Senate Iowa",
+   "ms": 432,
+   "longestFrame": 105
+  },
+  {
+   "text": "Raiders vs Chiefs",
+   "ms": 392,
+   "longestFrame": 99
+  },
+  {
+   "text": "Jets Bills",
+   "ms": null,
+   "longestFrame": 69
+  },
+  {
+   "text": "Orient -4.5",
+   "ms": 392,
+   "longestFrame": 96
+  },
+  {
+   "text": "200 Down December",
+   "ms": 380,
+   "longestFrame": 79
+  },
+  {
+   "text": "Milwaukee Titans",
+   "ms": 393,
+   "longestFrame": 93
+  },
+  {
+   "text": "Espanyol vs FC 6.5",
+   "ms": 422,
+   "longestFrame": 135
+  },
+  {
+   "text": "Waves vs Portland Pilots",
+   "ms": null,
+   "longestFrame": 108
+  },
+  {
+   "text": "Microsoft Agent 2027",
+   "ms": 381,
+   "longestFrame": 87
+  },
+  {
+   "text": "United 4.5",
+   "ms": 394,
+   "longestFrame": 100
+  },
+  {
+   "text": "Hapoel vs Exact",
+   "ms": 378,
+   "longestFrame": 81
+  },
+  {
+   "text": "Exact City",
+   "ms": 413,
+   "longestFrame": 115
+  },
+  {
+   "text": "Spread Vikings",
+   "ms": 400,
+   "longestFrame": 103
+  },
+  {
+   "text": "Steph Next",
+   "ms": 385,
+   "longestFrame": 93
+  },
+  {
+   "text": "Japan 225 December 30",
+   "ms": 372,
+   "longestFrame": 85
+  },
+  {
+   "text": "10.0 above earthquake 2027",
+   "ms": 399,
+   "longestFrame": 104
+  }
+ ]
+}

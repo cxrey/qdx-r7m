@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { filterAndSort } from '../utils/filterAndSort';
+import { searchMarkets } from '../utils/marketSearch';
 import { makeProcessedMarket as mkMarket } from './helpers/marketFixtures';
 
 afterEach(() => { vi.restoreAllMocks(); });
@@ -25,9 +26,8 @@ const NO_PORTFOLIO = { hasPortfolio: false, isMarketHeld: () => false };
 
 function run(opts = {}) {
   return filterAndSort({
-    markets: opts.markets || [],
+    markets: searchMarkets(opts.markets || [], opts.search || ''), // as in App
     filters: { ...DEFAULT_FILTERS, ...opts.filters },
-    searchLower: opts.searchLower || '',
     lookupState: opts.lookupState || NO_LOOKUP,
     portfolio: opts.portfolio || NO_PORTFOLIO,
   });
@@ -221,7 +221,7 @@ describe('filterAndSort', () => {
       mkMarket({ id: 'a', question: 'Will Bitcoin hit 100k?' }),
       mkMarket({ id: 'b', question: 'Will it snow tomorrow?' }),
     ];
-    const result = run({ markets, searchLower: 'bitcoin' });
+    const result = run({ markets, search: 'bitcoin' });
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe('a');
   });
@@ -231,7 +231,7 @@ describe('filterAndSort', () => {
       mkMarket({ id: 'a', question: 'Market A', description: 'About Ethereum price' }),
       mkMarket({ id: 'b', question: 'Market B', description: 'About sports' }),
     ];
-    const result = run({ markets, searchLower: 'ethereum' });
+    const result = run({ markets, search: 'ethereum' });
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe('a');
   });
@@ -242,25 +242,15 @@ describe('filterAndSort', () => {
       mkMarket({ id: 'b', question: 'Will SPX close up?' }),
       mkMarket({ id: 'c', question: 'Odds a.b vs axb', description: '' }),
     ];
-    expect(run({ markets, searchLower: 's&p 500 (spx)' }).map((m) => m.id)).toEqual(['a']);
+    expect(run({ markets, search: 's&p 500 (spx)' }).map((m) => m.id)).toEqual(['a']);
     // '.' must not act as a wildcard: 'a.b' matches only the literal text
-    expect(run({ markets, searchLower: 'a.b' }).map((m) => m.id)).toEqual(['c']);
-    expect(run({ markets, searchLower: 'a?b' })).toHaveLength(0);
+    expect(run({ markets, search: 'a.b' }).map((m) => m.id)).toEqual(['c']);
+    expect(run({ markets, search: 'a?b' })).toHaveLength(0);
   });
 
   it('matches non-ASCII text case-insensitively', () => {
     const markets = [mkMarket({ id: 'a', question: 'Will MÜNCHEN win?' })];
-    expect(run({ markets, searchLower: 'münchen' })).toHaveLength(1);
-  });
-
-  it('search is ignored when lookup is active', () => {
-    const markets = [mkMarket({ id: 'a', question: 'No match here' })];
-    const result = run({
-      markets,
-      searchLower: 'bitcoin',
-      lookupState: { isLookupActive: true, fetchedMarkets: [], foundInLoadedId: 'a' },
-    });
-    expect(result).toHaveLength(1);
+    expect(run({ markets, search: 'münchen' })).toHaveLength(1);
   });
 
   // ── Sorting ──

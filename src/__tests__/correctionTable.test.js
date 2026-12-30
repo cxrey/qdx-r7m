@@ -34,7 +34,7 @@ const make = (id, yes, over = {}) => processMarket(makeMarket({ id, question: `W
 /** The market with the table's results attached, as the app used to do. */
 const corrected = (m) => ({ ...m, flb: analyzeFLB(m) });
 const run = (markets, filters = {}) => filterAndSort({
-  markets, filters: { ...DEFAULT_FILTERS, ...filters }, searchLower: '',
+  markets, filters: { ...DEFAULT_FILTERS, ...filters },
   lookupState: { isLookupActive: false, fetchedMarkets: [], foundInLoadedId: null }, portfolio: { hasPortfolio: false },
 }).map((m) => m.id);
 

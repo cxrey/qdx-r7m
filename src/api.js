@@ -5,6 +5,7 @@ import { parseGammaMarkets, parseOrderBook } from './schemas';
 
 import { GAMMA_API, CLOB_API } from './apiConfig';
 import { dataApiGet } from './dataApi';
+import { pauseGamma } from './gammaPause';
 import { CATALOG_MIN_VOLUME } from './engineConfig';
 
 const PAGE_SIZE = 100;
@@ -69,6 +70,40 @@ export function flattenEventsToMarkets(events) {
 }
 
 /**
+ * One page of open events. A page that timed out, got a 5xx or no connection
+ * is asked for once more: a cursor chain can't skip a page.
+ *
+ * @param {string} query — what follows the page size and `closed=false`
+ * @returns {Promise<{ events: object[], next: string|null } | { status: number, retryAfter: string|null } | null>}
+ *   `status`: the HTTP status with which the request was refused (4xx). null:
+ *   no answer, or one without a list of events. Throws only when `signal` aborts.
+ */
+export async function fetchEventPage(query, signal) {
+  for (let attempt = 1; attempt <= PAGE_ATTEMPTS; attempt++) {
+    if (attempt > 1) await delay(RETRY_DELAY_MS);
+    signal?.throwIfAborted();
+    try {
+      const res = await fetch(`${GAMMA_API}/events/keyset?limit=${PAGE_SIZE}&closed=false${query}`, { signal: withTimeout(signal, TIMEOUT_GAMMA_PAGE) });
+      if (res.ok) {
+        const data = await res.json();
+        // Even an empty page has a list; without one this is not Gamma's answer
+        if (Array.isArray(data?.events)) return { events: data.events, next: data.next_cursor || null };
+        console.warn('[fetchEventPage] The page has no list of events:', query);
+        return null;
+      }
+      if (res.status !== 429) console.warn(`[fetchEventPage] HTTP ${res.status}:`, query);
+      // A 4xx (e.g. a rejected cursor) won't change on retry
+      if (res.status < 500) return { status: res.status, retryAfter: res.headers?.get('retry-after') ?? null };
+    } catch (err) {
+      // A caller abort ends the whole crawl; a withTimeout abort is just a failed page
+      if (signal?.aborted) throw err;
+      console.warn('[fetchEventPage] Page failed:', query, err.message);
+    }
+  }
+  return null;
+}
+
+/**
  * Follow one volume band's keyset cursor chain to the end.
  * Pushes each page's events into `events` (so partial results survive a stop)
  * and shares the page budget / rate-limit flag with the other bands via `crawl`.
@@ -85,59 +120,35 @@ async function crawlVolumeBand([volumeMin, volumeMax], events, crawl, signal) {
     if (signal?.aborted) return false;
     crawl.pages++;
 
-    let url = `${GAMMA_API}/events/keyset?limit=${PAGE_SIZE}&closed=false&order=volume&ascending=false&volume_min=${volumeMin}`;
-    if (volumeMax != null) url += `&volume_max=${volumeMax}`;
-    if (cursor) url += `&after_cursor=${encodeURIComponent(cursor)}`;
+    let query = `&order=volume&ascending=false&volume_min=${volumeMin}`;
+    if (volumeMax != null) query += `&volume_max=${volumeMax}`;
+    if (cursor) query += `&after_cursor=${encodeURIComponent(cursor)}`;
 
-    let data = null;
-    for (let attempt = 1; attempt <= PAGE_ATTEMPTS && data == null; attempt++) {
-      if (attempt > 1) await delay(RETRY_DELAY_MS);
-      if (signal?.aborted) return false;
-      try {
-        const res = await fetch(url, { signal: withTimeout(signal, TIMEOUT_GAMMA_PAGE) });
-        if (res.status === 429) {
-          crawl.rateLimited = true;
-          return false;
-        }
-        if (!res.ok) {
-          console.warn(`[fetchAllMarkets] Band ≥${volumeMin} page failed: HTTP ${res.status}`);
-          // A 4xx (e.g. a rejected cursor) won't change on retry — end this band
-          if (res.status < 500) return false;
-          continue;
-        }
-        data = (await res.json()) ?? {};
-      } catch (err) {
-        // A caller abort ends the whole crawl; a withTimeout abort is just a failed page
-        if (signal?.aborted) throw err;
-        console.warn(`[fetchAllMarkets] Band ≥${volumeMin} page failed:`, err.message);
-      }
+    const page = await fetchEventPage(query, signal);
+    if (page?.status === 429) {
+      crawl.rateLimited = true;
+      pauseGamma(page.status, page.retryAfter);
     }
-    if (data == null) return false; // retries exhausted
-    if (!Array.isArray(data.events)) {
-      // Even an empty band has a list; without one this is not the catalog
-      console.warn(`[fetchAllMarkets] Band ≥${volumeMin} page has no list of events`);
-      return false;
-    }
+    if (!page?.events) return false;
 
-    const page = data.events;
     const seenBefore = seen.size;
-    for (const e of page) seen.add(e.id);
-    events.push(...page);
+    for (const e of page.events) seen.add(e.id);
+    events.push(...page.events);
     // Progress counts listed markets in unique, active events only — the same
     // filters applied to the final result — so the counter never overshoots.
-    for (const e of page) {
+    for (const e of page.events) {
       if (e.active === false || crawl.countedEvents.has(e.id)) continue;
       crawl.countedEvents.add(e.id);
       if (Array.isArray(e.markets)) crawl.marketCount += e.markets.filter(isListedMarket).length;
     }
     if (crawl.onProgress && crawl.marketCount > 0) crawl.onProgress(crawl.marketCount);
 
-    if (!data.next_cursor || page.length === 0) return true; // natural end of band
-    if (data.next_cursor === cursor && seen.size === seenBefore) { // the same page again
+    if (!page.next || page.events.length === 0) return true; // natural end of band
+    if (page.next === cursor && seen.size === seenBefore) { // the same page again
       console.warn(`[fetchAllMarkets] Band ≥${volumeMin} repeats its cursor`);
       return false;
     }
-    cursor = data.next_cursor;
+    cursor = page.next;
   }
   return false; // page cap or rate limit stopped the band
 }

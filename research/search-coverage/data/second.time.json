@@ -1,0 +1,225 @@
+{
+ "summary": {
+  "measuredAt": "2026-12-30T00:18:44.010Z",
+  "status": "Searched 97,924 markets. That includes all that were open at 12:18 AM.\nYour filters hide 28 matching markets.\nShow them",
+  "first search: ms until its results among the loaded markets": 386,
+  "first search: ms until all open markets were searched": 15014,
+  "requests for the list": 142,
+  "MB received for the list (compressed)": 54.2,
+  "later searches": 40,
+  "where the number of results changed": 39,
+  "later searches: ms, median": 375,
+  "later searches: ms, 95th percentile": 403,
+  "later searches: ms, longest": 476,
+  "of which waiting for the end of typing (ms)": 300,
+  "memory of the page before the first search (MB)": 91,
+  "and with the list (MB)": 175
+ },
+ "first": {
+  "text": "Spread 49ers -3.5",
+  "ms": 386,
+  "longestFrame": 100
+ },
+ "later": [
+  {
+   "text": "Williams 27.5+ 2026-27",
+   "ms": 363,
+   "longestFrame": 87
+  },
+  {
+   "text": "Croatia 2027 Nations",
+   "ms": null,
+   "longestFrame": 78
+  },
+  {
+   "text": "Saint Gaels W",
+   "ms": 366,
+   "longestFrame": 70
+  },
+  {
+   "text": "Liga Guatemala",
+   "ms": 370,
+   "longestFrame": 75
+  },
+  {
+   "text": "Vítkovice 2026-27 Czech championship",
+   "ms": 367,
+   "longestFrame": 66
+  },
+  {
+   "text": "Colts vs Browns",
+   "ms": 403,
+   "longestFrame": 84
+  },
+  {
+   "text": "vs Northeastern",
+   "ms": 362,
+   "longestFrame": 69
+  },
+  {
+   "text": "Exact Any Other",
+   "ms": 414,
+   "longestFrame": 102
+  },
+  {
+   "text": "Jeanty finish regular scrimmage",
+   "ms": 352,
+   "longestFrame": 60
+  },
+  {
+   "text": "Balogun Galatasaray",
+   "ms": 362,
+   "longestFrame": 61
+  },
+  {
+   "text": "Bang PRO Secret Game",
+   "ms": 357,
+   "longestFrame": 59
+  },
+  {
+   "text": "Palantir finish $207",
+   "ms": 362,
+   "longestFrame": 72
+  },
+  {
+   "text": "Sydney Wanderers More",
+   "ms": 372,
+   "longestFrame": 82
+  },
+  {
+   "text": "76ers Kings Exact",
+   "ms": 358,
+   "longestFrame": 61
+  },
+  {
+   "text": "Sportif Club Markets",
+   "ms": 382,
+   "longestFrame": 96
+  },
+  {
+   "text": "vs Buccaneers",
+   "ms": 378,
+   "longestFrame": 78
+  },
+  {
+   "text": "Raiders vs",
+   "ms": 380,
+   "longestFrame": 78
+  },
+  {
+   "text": "Jigga played Big halftime",
+   "ms": 382,
+   "longestFrame": 80
+  },
+  {
+   "text": "Shanghai 30",
+   "ms": 367,
+   "longestFrame": 69
+  },
+  {
+   "text": "companies 1 December 31",
+   "ms": 371,
+   "longestFrame": 75
+  },
+  {
+   "text": "Glory Macarthur Markets",
+   "ms": 363,
+   "longestFrame": 74
+  },
+  {
+   "text": "Northampton Town Bristol",
+   "ms": 476,
+   "longestFrame": 95
+  },
+  {
+   "text": "Amazon.com Inc AMZN December",
+   "ms": 378,
+   "longestFrame": 83
+  },
+  {
+   "text": "Critics Choice Awards 2027",
+   "ms": 375,
+   "longestFrame": 77
+  },
+  {
+   "text": "win Champions",
+   "ms": 377,
+   "longestFrame": 75
+  },
+  {
+   "text": "Schalke 15th",
+   "ms": 371,
+   "longestFrame": 83
+  },
+  {
+   "text": "Seahawks vs Panthers",
+   "ms": 383,
+   "longestFrame": 85
+  },
+  {
+   "text": "next Meta Muse 17",
+   "ms": 383,
+   "longestFrame": 88
+  },
+  {
+   "text": "Vercelli 1892",
+   "ms": 360,
+   "longestFrame": 69
+  },
+  {
+   "text": "Alabama Old",
+   "ms": 381,
+   "longestFrame": 86
+  },
+  {
+   "text": "yards 2026-27 NFL season",
+   "ms": 385,
+   "longestFrame": 91
+  },
+  {
+   "text": "2Q O/U 13.5",
+   "ms": 375,
+   "longestFrame": 86
+  },
+  {
+   "text": "Ravens vs Bengals",
+   "ms": 382,
+   "longestFrame": 87
+  },
+  {
+   "text": "VCU vs",
+   "ms": 377,
+   "longestFrame": 87
+  },
+  {
+   "text": "Stade runner-up Ligue",
+   "ms": 383,
+   "longestFrame": 85
+  },
+  {
+   "text": "Half O/U",
+   "ms": 367,
+   "longestFrame": 78
+  },
+  {
+   "text": "Shi Taifeng Politburo 30",
+   "ms": 385,
+   "longestFrame": 94
+  },
+  {
+   "text": "Wealdstone FC vs Score",
+   "ms": 384,
+   "longestFrame": 62
+  },
+  {
+   "text": "declare problem",
+   "ms": 372,
+   "longestFrame": 73
+  },
+  {
+   "text": "Television Golden",
+   "ms": 387,
+   "longestFrame": 96
+  }
+ ]
+}

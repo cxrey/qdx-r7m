@@ -32,7 +32,7 @@ const defaultFilters = defaultFilterConfig('volume');
 // Full pipeline: process → filter/sort
 results.push(benchSync('pipeline-full-2k', () => {
   const processed = rawMarkets.map(m => processMarket(m));
-  filterAndSort({ markets: processed, filters: defaultFilters, searchLower: '', lookupState: defaultLookupState, portfolio: defaultPortfolio });
+  filterAndSort({ markets: processed, filters: defaultFilters, lookupState: defaultLookupState, portfolio: defaultPortfolio });
 }, { iterations: 10, warmup: 2 }));
 
 // ── B13: JSON.parse cost ────────────────────────────────────────

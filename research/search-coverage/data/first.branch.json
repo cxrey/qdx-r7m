@@ -1,0 +1,4521 @@
+{
+ "summary": {
+  "label": "branch",
+  "sample": "first",
+  "measuredAt": "2026-12-29T23:54:41.184Z",
+  "options": [],
+  "marketsLoaded": 27452,
+  "found": "495 of 500 (99.0%)",
+  "found at once": "23 of 500 (4.6%)",
+  "found, event below the limit": "363 of 367 (98.9%)",
+  "found, event at or above it": "132 of 133 (99.2%)",
+  "found, sports": "354 of 355 (99.7%)",
+  "found, other": "141 of 145 (97.2%)",
+  "missed and still open": 0,
+  "missed, closed since the draw": 5,
+  "ms until found, median": 399,
+  "ms until found, 95th percentile": 421,
+  "requests": {
+   "events": 684,
+   "search": 0
+  },
+  "seconds": 242
+ },
+ "rows": [
+  {
+   "id": "7335911",
+   "search": "Inc NFLX HIGH",
+   "found": "after the button",
+   "ms": 29850,
+   "results": 22,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5083956",
+   "search": "NHL Players 50+",
+   "found": "after the button",
+   "ms": 30477,
+   "results": 81,
+   "position": 58,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8107001",
+   "search": "Elon post 8 2027",
+   "found": "after the button",
+   "ms": 28843,
+   "results": 55,
+   "position": 22,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8091928",
+   "search": "Score FC 2 Park",
+   "found": "after the button",
+   "ms": 29973,
+   "results": 22,
+   "position": 22,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8098046",
+   "search": "76ers Kings O/U 216.5",
+   "found": "after the button",
+   "ms": 808,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "3545060",
+   "search": "2 Bundesliga 2026-27 Runner-Up",
+   "found": "after the button",
+   "ms": 799,
+   "results": 48,
+   "position": 35,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6916808",
+   "search": "UFC Johnny Walker Next",
+   "found": "after the button",
+   "ms": 819,
+   "results": 3,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5176769",
+   "search": "Arena AI Lab end",
+   "found": "after the button",
+   "ms": 861,
+   "results": 106,
+   "position": 25,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8013661",
+   "search": "above December 30",
+   "found": "after the button",
+   "ms": 855,
+   "results": 183,
+   "position": 49,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7889498",
+   "search": "Presidential 1st française",
+   "found": "after the button",
+   "ms": 836,
+   "results": 7,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3400268",
+   "search": "receive 2027 Lottery",
+   "found": "after the button",
+   "ms": 950,
+   "results": 30,
+   "position": 10,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8121728",
+   "search": "Browns vs Bengals",
+   "found": "after the button",
+   "ms": 951,
+   "results": 283,
+   "position": 37,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8114728",
+   "search": "Sam Supporting",
+   "found": "after the button",
+   "ms": 951,
+   "results": 12,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8020294",
+   "search": "vs W",
+   "found": "after the button",
+   "ms": 1585,
+   "results": 15197,
+   "position": 14908,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8056036",
+   "search": "FC Exact",
+   "found": "after the button",
+   "ms": 933,
+   "results": 7640,
+   "position": 6339,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7986279",
+   "search": "Spread -16.5",
+   "found": "after the button",
+   "ms": 982,
+   "results": 283,
+   "position": 41,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8111625",
+   "search": "Heat vs",
+   "found": "after the button",
+   "ms": 835,
+   "results": 607,
+   "position": 396,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8038628",
+   "search": "AFC City",
+   "found": "after the button",
+   "ms": 827,
+   "results": 691,
+   "position": 558,
+   "hidden": "Show them"
+  },
+  {
+   "id": "701541",
+   "search": "price hit 2026",
+   "found": "at once",
+   "ms": 398,
+   "results": 121,
+   "position": 88,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8115221",
+   "search": "Tech Up 11:45AM-12:00PM",
+   "found": "after the button",
+   "ms": 849,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8117870",
+   "search": "Titans O/U",
+   "found": "after the button",
+   "ms": 813,
+   "results": 254,
+   "position": 200,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8103531",
+   "search": "Desmond Bane Assists 5.5",
+   "found": "after the button",
+   "ms": 821,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8126688",
+   "search": "Wildcats Duquesne Dukes",
+   "found": "after the button",
+   "ms": 820,
+   "results": 55,
+   "position": 50,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8038645",
+   "search": "FC leading",
+   "found": "after the button",
+   "ms": 820,
+   "results": 414,
+   "position": 214,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8078030",
+   "search": "Pro 1892",
+   "found": "after the button",
+   "ms": 869,
+   "results": 80,
+   "position": 44,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7680265",
+   "search": "Pat nominee Senate Iowa",
+   "found": "after the button",
+   "ms": 822,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8120651",
+   "search": "Raiders vs Chiefs",
+   "found": "after the button",
+   "ms": 836,
+   "results": 283,
+   "position": 150,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8122161",
+   "search": "Jets Bills",
+   "found": "after the button",
+   "ms": 825,
+   "results": 283,
+   "position": 131,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8049952",
+   "search": "Orient -4.5",
+   "found": "after the button",
+   "ms": 884,
+   "results": 6,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8106465",
+   "search": "200 Down December",
+   "found": "after the button",
+   "ms": 802,
+   "results": 30,
+   "position": 17,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8127952",
+   "search": "Milwaukee Titans",
+   "found": "after the button",
+   "ms": 838,
+   "results": 56,
+   "position": 23,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8041413",
+   "search": "Espanyol vs FC 6.5",
+   "found": "after the button",
+   "ms": 834,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "7917135",
+   "search": "Waves vs Portland Pilots",
+   "found": "after the button",
+   "ms": 799,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "6530606",
+   "search": "Microsoft Agent 2027",
+   "found": "after the button",
+   "ms": 840,
+   "results": 3,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5925617",
+   "search": "United 4.5",
+   "found": "after the button",
+   "ms": 810,
+   "results": 281,
+   "position": 248,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8097162",
+   "search": "Hapoel vs Exact",
+   "found": "after the button",
+   "ms": 804,
+   "results": 333,
+   "position": 89,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7991697",
+   "search": "Exact City",
+   "found": "after the button",
+   "ms": 841,
+   "results": 1194,
+   "position": 23,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7987217",
+   "search": "Spread Vikings",
+   "found": "after the button",
+   "ms": 826,
+   "results": 366,
+   "position": 101,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3241880",
+   "search": "Steph Next",
+   "found": "after the button",
+   "ms": 821,
+   "results": 31,
+   "position": 16,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8104656",
+   "search": "Japan 225 December 30",
+   "found": "after the button",
+   "ms": 836,
+   "results": 22,
+   "position": 6,
+   "hidden": "Show them"
+  },
+  {
+   "id": "897844",
+   "search": "10.0 above earthquake 2027",
+   "found": "at once",
+   "ms": 389,
+   "results": 1,
+   "position": 1
+  },
+  {
+   "id": "5671793",
+   "search": "Tartu KML",
+   "found": "after the button",
+   "ms": 805,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8128150",
+   "search": "Leeds United",
+   "found": "after the button",
+   "ms": 830,
+   "results": 327,
+   "position": 101,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8130775",
+   "search": "Moussa 15.5",
+   "found": "after the button",
+   "ms": 839,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "7670052",
+   "search": "Next Secretary Defense",
+   "found": "after the button",
+   "ms": 859,
+   "results": 8,
+   "position": 5,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5671318",
+   "search": "Betclic Elite Champion",
+   "found": "after the button",
+   "ms": 828,
+   "results": 16,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8088832",
+   "search": "vs CA",
+   "found": "after the button",
+   "ms": 844,
+   "results": 8817,
+   "position": 2371,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8114381",
+   "search": "30 Up Down December",
+   "found": "after the button",
+   "ms": 827,
+   "results": 3623,
+   "position": 387,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8128530",
+   "search": "vs Jaguars",
+   "found": "after the button",
+   "ms": 818,
+   "results": 858,
+   "position": 133,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3848956",
+   "search": "Servette FC finish Swiss",
+   "found": "after the button",
+   "ms": 861,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7906307",
+   "search": "Technologies $1.00 December",
+   "found": "after the button",
+   "ms": 850,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8126663",
+   "search": "Wildcats vs",
+   "found": "after the button",
+   "ms": 823,
+   "results": 416,
+   "position": 320,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8120358",
+   "search": "3Q Spread -10.5",
+   "found": "after the button",
+   "ms": 793,
+   "results": 64,
+   "position": 19,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8116683",
+   "search": "Kelly Oubre 1.5",
+   "found": "after the button",
+   "ms": 837,
+   "results": 5,
+   "position": 5,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3377871",
+   "search": "leave Burnham Cabinet",
+   "found": "after the button",
+   "ms": 952,
+   "results": 22,
+   "position": 10,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8115314",
+   "search": "Heart FC Exact Score",
+   "found": "after the button",
+   "ms": 885,
+   "results": 111,
+   "position": 74,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8079567",
+   "search": "Athletic Exact Score",
+   "found": "after the button",
+   "ms": 957,
+   "results": 446,
+   "position": 48,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5651502",
+   "search": "NBA Clutch Player Year",
+   "found": "after the button",
+   "ms": 928,
+   "results": 55,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7592419",
+   "search": "Trump pardon 2028",
+   "found": "after the button",
+   "ms": 879,
+   "results": 30,
+   "position": 25,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8120861",
+   "search": "Jaguars vs Colts",
+   "found": "after the button",
+   "ms": 809,
+   "results": 283,
+   "position": 71,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8125158",
+   "search": "CE FC -3.5",
+   "found": "after the button",
+   "ms": 837,
+   "results": 28,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "2772160",
+   "search": "Liga 2027",
+   "found": "after the button",
+   "ms": 898,
+   "results": 443,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8090195",
+   "search": "Fath Sport FAR Markets",
+   "found": "after the button",
+   "ms": 803,
+   "results": 46,
+   "position": 43,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8120646",
+   "search": "3Q Spread Raiders -13.5",
+   "found": "after the button",
+   "ms": 822,
+   "results": 4,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8059491",
+   "search": "4 Beitar",
+   "found": "after the button",
+   "ms": 817,
+   "results": 17,
+   "position": 9,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8059977",
+   "search": "Wrexham vs FC",
+   "found": "after the button",
+   "ms": 800,
+   "results": 129,
+   "position": 115,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7807900",
+   "search": "Solana best week",
+   "found": "after the button",
+   "ms": 800,
+   "results": 3,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8099528",
+   "search": "vs Mary's O/U 168.5",
+   "found": "after the button",
+   "ms": 833,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8110135",
+   "search": "Lowest temperature",
+   "found": "after the button",
+   "ms": 792,
+   "results": 638,
+   "position": 297,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8116157",
+   "search": "Raiders vs Cardinals",
+   "found": "after the button",
+   "ms": 816,
+   "results": 328,
+   "position": 104,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7872421",
+   "search": "Spread Oregon -18.5",
+   "found": "after the button",
+   "ms": 820,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7972903",
+   "search": "Spread SMU -9.5",
+   "found": "after the button",
+   "ms": 802,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8091176",
+   "search": "Mike say press",
+   "found": "after the button",
+   "ms": 821,
+   "results": 15,
+   "position": 11,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8114635",
+   "search": "nominated Best Director",
+   "found": "after the button",
+   "ms": 829,
+   "results": 47,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3460953",
+   "search": "FC Bay Total",
+   "found": "after the button",
+   "ms": 817,
+   "results": 24,
+   "position": 11,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3847729",
+   "search": "Belgium Pro qualify Conference",
+   "found": "after the button",
+   "ms": 814,
+   "results": 18,
+   "position": 17,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8100853",
+   "search": "speak Lula January",
+   "found": "after the button",
+   "ms": 857,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "7665496",
+   "search": "companies IPO",
+   "found": "after the button",
+   "ms": 812,
+   "results": 30,
+   "position": 11,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8058555",
+   "search": "Societa SRL Score",
+   "found": "after the button",
+   "ms": 868,
+   "results": 38,
+   "position": 19,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7404973",
+   "search": "close December",
+   "found": "after the button",
+   "ms": 836,
+   "results": 245,
+   "position": 164,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8028522",
+   "search": "United FC vs Markets",
+   "found": "after the button",
+   "ms": 863,
+   "results": 1372,
+   "position": 667,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8038007",
+   "search": "29 de",
+   "found": "after the button",
+   "ms": 854,
+   "results": 1534,
+   "position": 1411,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3529654",
+   "search": "Swiss 2026-27 Winner",
+   "found": "after the button",
+   "ms": 798,
+   "results": 12,
+   "position": 10,
+   "hidden": "Show them"
+  },
+  {
+   "id": "704274",
+   "search": "FDV $700M day",
+   "found": "at once",
+   "ms": 403,
+   "results": 3,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7990517",
+   "search": "Fulham FC O/U",
+   "found": "after the button",
+   "ms": 870,
+   "results": 182,
+   "position": 17,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5204868",
+   "search": "diesel stocks 30M 2026",
+   "found": "after the button",
+   "ms": 796,
+   "results": 3,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8057545",
+   "search": "Ramat Gan Score",
+   "found": "after the button",
+   "ms": 805,
+   "results": 76,
+   "position": 13,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8058993",
+   "search": "1913 5 1",
+   "found": "after the button",
+   "ms": 820,
+   "results": 211,
+   "position": 204,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8098117",
+   "search": "Trail Blazers",
+   "found": "after the button",
+   "ms": 869,
+   "results": 552,
+   "position": 58,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8075767",
+   "search": "Exact Gubbio Guidonia Montecelio",
+   "found": "after the button",
+   "ms": 836,
+   "results": 37,
+   "position": 30,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8077831",
+   "search": "United vs Sydney Markets",
+   "found": "after the button",
+   "ms": 825,
+   "results": 45,
+   "position": 21,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8091911",
+   "search": "FC Park Score",
+   "found": "after the button",
+   "ms": 822,
+   "results": 81,
+   "position": 55,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3764445",
+   "search": "Browns top-12",
+   "found": "after the button",
+   "ms": 824,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8025142",
+   "search": "CD Castellón More",
+   "found": "after the button",
+   "ms": 795,
+   "results": 37,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8122233",
+   "search": "Jets vs Bills 28.5",
+   "found": "after the button",
+   "ms": 785,
+   "results": 3,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8036195",
+   "search": "Vallecano 1",
+   "found": "after the button",
+   "ms": 874,
+   "results": 44,
+   "position": 43,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7981821",
+   "search": "Score North UR Trabalhadores",
+   "found": "after the button",
+   "ms": 830,
+   "results": 39,
+   "position": 8,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7277641",
+   "search": "rental December",
+   "found": "at once",
+   "ms": 404,
+   "results": 128,
+   "position": 70,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8122803",
+   "search": "Kirk Cousins",
+   "found": "after the button",
+   "ms": 850,
+   "results": 22,
+   "position": 14,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8057413",
+   "search": "City Tottenham Markets",
+   "found": "after the button",
+   "ms": 842,
+   "results": 50,
+   "position": 38,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5464673",
+   "search": "Morena seats Congress election",
+   "found": "after the button",
+   "ms": 861,
+   "results": 31,
+   "position": 10,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4216737",
+   "search": "Drake London season",
+   "found": "after the button",
+   "ms": 860,
+   "results": 30,
+   "position": 23,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8028497",
+   "search": "Leeds vs Everton Markets",
+   "found": "after the button",
+   "ms": 818,
+   "results": 50,
+   "position": 14,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5212613",
+   "search": "Rennais vs Total",
+   "found": "after the button",
+   "ms": 797,
+   "results": 21,
+   "position": 20,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8038637",
+   "search": "Exact Sunderland AFC 5",
+   "found": "after the button",
+   "ms": 856,
+   "results": 44,
+   "position": 41,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6096560",
+   "search": "Ahli Dubai vs Score",
+   "found": "after the button",
+   "ms": 804,
+   "results": 42,
+   "position": 40,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8119621",
+   "search": "vs Saints",
+   "found": "after the button",
+   "ms": 839,
+   "results": 674,
+   "position": 668,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8018254",
+   "search": "CD Feirense win 2026-12-30",
+   "found": "after the button",
+   "ms": 863,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7668863",
+   "search": "Syria target Israel",
+   "found": "after the button",
+   "ms": 823,
+   "results": 3,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8058058",
+   "search": "1913 vs Total Corners",
+   "found": "after the button",
+   "ms": 834,
+   "results": 36,
+   "position": 20,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5651985",
+   "search": "Per Leader",
+   "found": "after the button",
+   "ms": 880,
+   "results": 535,
+   "position": 245,
+   "hidden": "Show them"
+  },
+  {
+   "id": "561999",
+   "search": "Brady 2028 Republican nomination",
+   "found": "at once",
+   "ms": 401,
+   "results": 1,
+   "position": 1
+  },
+  {
+   "id": "8096295",
+   "search": "Burnley vs",
+   "found": "after the button",
+   "ms": 827,
+   "results": 129,
+   "position": 50,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7936227",
+   "search": "Hornets vs Bucks",
+   "found": "after the button",
+   "ms": 834,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8106280",
+   "search": "Up ET",
+   "found": "after the button",
+   "ms": 847,
+   "results": 4521,
+   "position": 2103,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7993669",
+   "search": "Aston FC Score",
+   "found": "after the button",
+   "ms": 910,
+   "results": 172,
+   "position": 153,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5651785",
+   "search": "Jordan win Coach Year",
+   "found": "after the button",
+   "ms": 799,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8114012",
+   "search": "Gas prices December 30",
+   "found": "after the button",
+   "ms": 802,
+   "results": 6,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7519792",
+   "search": "George Bush departs",
+   "found": "after the button",
+   "ms": 813,
+   "results": 3,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8110657",
+   "search": "Up 30 6:45AM-7:00AM ET",
+   "found": "after the button",
+   "ms": 797,
+   "results": 12,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8075329",
+   "search": "Dolomiti vs US",
+   "found": "after the button",
+   "ms": 820,
+   "results": 80,
+   "position": 28,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7936493",
+   "search": "Vikings vs Jets",
+   "found": "after the button",
+   "ms": 792,
+   "results": 443,
+   "position": 16,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8081063",
+   "search": "Mansfield FC vs",
+   "found": "after the button",
+   "ms": 837,
+   "results": 163,
+   "position": 27,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8078086",
+   "search": "Treviso vs Score",
+   "found": "after the button",
+   "ms": 828,
+   "results": 38,
+   "position": 18,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4370703",
+   "search": "record most",
+   "found": "after the button",
+   "ms": 833,
+   "results": 617,
+   "position": 266,
+   "hidden": "Show them"
+  },
+  {
+   "id": "2038089",
+   "search": "Secretary-General Nations",
+   "found": "after the button",
+   "ms": 830,
+   "results": 26,
+   "position": 6,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8113111",
+   "search": "Témara Club Athletic",
+   "found": "after the button",
+   "ms": 806,
+   "results": 89,
+   "position": 62,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7360986",
+   "search": "SpaceX Q4 2026 launches",
+   "found": "after the button",
+   "ms": 858,
+   "results": 6,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8105014",
+   "search": "Texas Aggies O/U",
+   "found": "after the button",
+   "ms": 867,
+   "results": 29,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8098858",
+   "search": "AC Milan Fiorentina Corners",
+   "found": "after the button",
+   "ms": 857,
+   "results": 18,
+   "position": 14,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8038296",
+   "search": "FC Rovers",
+   "found": "after the button",
+   "ms": 853,
+   "results": 642,
+   "position": 212,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8084138",
+   "search": "vs Dolphins 1Q",
+   "found": "after the button",
+   "ms": 819,
+   "results": 49,
+   "position": 25,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8119464",
+   "search": "2Q Spread Buccaneers",
+   "found": "after the button",
+   "ms": 833,
+   "results": 36,
+   "position": 5,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8055910",
+   "search": "Score United FC",
+   "found": "after the button",
+   "ms": 870,
+   "results": 1373,
+   "position": 1079,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5177265",
+   "search": "AI 2026",
+   "found": "after the button",
+   "ms": 831,
+   "results": 1318,
+   "position": 279,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8084131",
+   "search": "vs Buccaneers 1Q",
+   "found": "after the button",
+   "ms": 843,
+   "results": 49,
+   "position": 49,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7973113",
+   "search": "BYU vs Moneyline",
+   "found": "after the button",
+   "ms": 831,
+   "results": 6,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6198196",
+   "search": "Southport FC",
+   "found": "after the button",
+   "ms": 837,
+   "results": 72,
+   "position": 47,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8084438",
+   "search": "Maghreb vs Exact",
+   "found": "after the button",
+   "ms": 799,
+   "results": 74,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8124839",
+   "search": "Hubenko Maksym Maliuk",
+   "found": "after the button",
+   "ms": 820,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "3948091",
+   "search": "Stuttgart 4 season",
+   "found": "after the button",
+   "ms": 827,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "997488",
+   "search": "Trump acquire Greenland",
+   "found": "at once",
+   "ms": 399,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8113666",
+   "search": "SD de",
+   "found": "after the button",
+   "ms": 843,
+   "results": 331,
+   "position": 178,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8081361",
+   "search": "Montpellier win",
+   "found": "after the button",
+   "ms": 837,
+   "results": 9,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8123097",
+   "search": "vs Props",
+   "found": "after the button",
+   "ms": 843,
+   "results": 1628,
+   "position": 994,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7985716",
+   "search": "1H Spread Bengals -20.5",
+   "found": "after the button",
+   "ms": 803,
+   "results": 4,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7538804",
+   "search": "Jorge Sobisch 2027 gubernatorial",
+   "found": "after the button",
+   "ms": 798,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "7538995",
+   "search": "win 2027",
+   "found": "after the button",
+   "ms": 818,
+   "results": 5313,
+   "position": 2059,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8102563",
+   "search": "Iowa Team Total 10.5",
+   "found": "after the button",
+   "ms": 826,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "4583017",
+   "search": "Guastatoya vs Pedro Total",
+   "found": "after the button",
+   "ms": 806,
+   "results": 22,
+   "position": 14,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5671591",
+   "search": "2027 Champion",
+   "found": "after the button",
+   "ms": 812,
+   "results": 1773,
+   "position": 1178,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8036807",
+   "search": "Score FC 5",
+   "found": "after the button",
+   "ms": 851,
+   "results": 2255,
+   "position": 1335,
+   "hidden": "Show them"
+  },
+  {
+   "id": "1633611",
+   "search": "China 2027",
+   "found": "at once",
+   "ms": 421,
+   "results": 17,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6404220",
+   "search": "South 50+",
+   "found": "after the button",
+   "ms": 827,
+   "results": 8,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7978509",
+   "search": "Boston College",
+   "found": "after the button",
+   "ms": 811,
+   "results": 7,
+   "position": 6,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4972335",
+   "search": "1st 2.5",
+   "found": "after the button",
+   "ms": 783,
+   "results": 666,
+   "position": 545,
+   "hidden": "Show them"
+  },
+  {
+   "id": "679046",
+   "search": "win 2027 election",
+   "found": "at once",
+   "ms": 387,
+   "results": 116,
+   "position": 62,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8056401",
+   "search": "vs Havre 11.5 Total",
+   "found": "after the button",
+   "ms": 807,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "3362653",
+   "search": "Mash Mubarek First",
+   "found": "after the button",
+   "ms": 825,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8029980",
+   "search": "2-year Treasury 5.30% 2027",
+   "found": "after the button",
+   "ms": 815,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8109958",
+   "search": "Nets Trail Blazers",
+   "found": "after the button",
+   "ms": 851,
+   "results": 509,
+   "position": 270,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8107003",
+   "search": "Up December 30 12:00AM-1:00AM",
+   "found": "after the button",
+   "ms": 805,
+   "results": 11,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8098836",
+   "search": "Omaha vs Kansas 150.5",
+   "found": "after the button",
+   "ms": 821,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8087280",
+   "search": "OpenRouter share week 28",
+   "found": "after the button",
+   "ms": 886,
+   "results": 36,
+   "position": 29,
+   "hidden": "Show them"
+  },
+  {
+   "id": "2371085",
+   "search": "advance second election",
+   "found": "after the button",
+   "ms": 875,
+   "results": 37,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8105671",
+   "search": "Spread Kansas",
+   "found": "after the button",
+   "ms": 816,
+   "results": 83,
+   "position": 32,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8096336",
+   "search": "FC vs Score",
+   "found": "after the button",
+   "ms": 889,
+   "results": 8230,
+   "position": 4085,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6530851",
+   "search": "AI end",
+   "found": "after the button",
+   "ms": 871,
+   "results": 1135,
+   "position": 312,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8044268",
+   "search": "Opendoor hit Week 2026",
+   "found": "after the button",
+   "ms": 813,
+   "results": 11,
+   "position": 8,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8074844",
+   "search": "BC U23 FC",
+   "found": "after the button",
+   "ms": 798,
+   "results": 80,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8080146",
+   "search": "Petah More",
+   "found": "after the button",
+   "ms": 806,
+   "results": 74,
+   "position": 17,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5085001",
+   "search": "NHL Season",
+   "found": "after the button",
+   "ms": 827,
+   "results": 1001,
+   "position": 582,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8119093",
+   "search": "Eagles -6.5",
+   "found": "after the button",
+   "ms": 826,
+   "results": 32,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8099543",
+   "search": "Roadrunners Gophers O/U 169.5",
+   "found": "after the button",
+   "ms": 818,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "3358044",
+   "search": "Nuevo León Governor Election",
+   "found": "after the button",
+   "ms": 805,
+   "results": 21,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8044177",
+   "search": "Opendoor closes Dec",
+   "found": "after the button",
+   "ms": 862,
+   "results": 11,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8013270",
+   "search": "Norway U20 vs Canada",
+   "found": "after the button",
+   "ms": 794,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "7985761",
+   "search": "Spread -7.5",
+   "found": "after the button",
+   "ms": 867,
+   "results": 586,
+   "position": 62,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8128471",
+   "search": "Antonio Williams",
+   "found": "after the button",
+   "ms": 908,
+   "results": 18,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8079617",
+   "search": "Exact Barnet 1 York",
+   "found": "after the button",
+   "ms": 899,
+   "results": 11,
+   "position": 6,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8104343",
+   "search": "Kelly Jr",
+   "found": "after the button",
+   "ms": 827,
+   "results": 28,
+   "position": 8,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7986674",
+   "search": "Rams vs",
+   "found": "after the button",
+   "ms": 834,
+   "results": 986,
+   "position": 864,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8113770",
+   "search": "FC 1909 O/U Corners",
+   "found": "after the button",
+   "ms": 865,
+   "results": 36,
+   "position": 12,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8112203",
+   "search": "Bucks vs Thunder",
+   "found": "after the button",
+   "ms": 875,
+   "results": 571,
+   "position": 414,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8108347",
+   "search": "Durant 7.5",
+   "found": "after the button",
+   "ms": 840,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "1243896",
+   "search": "Brazil Annual Inflation 2026",
+   "found": "at once",
+   "ms": 400,
+   "results": 10,
+   "position": 3
+  },
+  {
+   "id": "3847816",
+   "search": "2 Team",
+   "found": "after the button",
+   "ms": 852,
+   "results": 4448,
+   "position": 3691,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5463015",
+   "search": "Congress Election",
+   "found": "after the button",
+   "ms": 826,
+   "results": 223,
+   "position": 40,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8127845",
+   "search": "vs Oakland Golden",
+   "found": "after the button",
+   "ms": 800,
+   "results": 61,
+   "position": 48,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8001172",
+   "search": "Bobcats vs Colorado Rams",
+   "found": "after the button",
+   "ms": 821,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8125284",
+   "search": "Fresneda goals assists",
+   "found": null,
+   "ms": 798,
+   "results": 1,
+   "position": null,
+   "hidden": "Show it",
+   "now": "closed at 2026-12-29 23:30:41.745043+00"
+  },
+  {
+   "id": "1057883",
+   "search": "price Bitcoin hit 2026",
+   "found": "at once",
+   "ms": 415,
+   "results": 29,
+   "position": 20
+  },
+  {
+   "id": "6644085",
+   "search": "advance MLB Playoffs",
+   "found": "after the button",
+   "ms": 822,
+   "results": 30,
+   "position": 16,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3714828",
+   "search": "Manresa Sant",
+   "found": "after the button",
+   "ms": 811,
+   "results": 17,
+   "position": 13,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8060350",
+   "search": "Keynes vs City Markets",
+   "found": "after the button",
+   "ms": 863,
+   "results": 37,
+   "position": 26,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8106740",
+   "search": "Difaâ Jadida 5",
+   "found": "after the button",
+   "ms": 804,
+   "results": 110,
+   "position": 20,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8097225",
+   "search": "Siena vs 149.5",
+   "found": "after the button",
+   "ms": 809,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8085405",
+   "search": "Tigers Mississippi State",
+   "found": "after the button",
+   "ms": 829,
+   "results": 3,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8099151",
+   "search": "Spread Sun -28.5",
+   "found": "after the button",
+   "ms": 784,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8116822",
+   "search": "Lions vs Bears",
+   "found": "after the button",
+   "ms": 885,
+   "results": 298,
+   "position": 144,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8118737",
+   "search": "Commanders Team Total O/U",
+   "found": "after the button",
+   "ms": 820,
+   "results": 108,
+   "position": 21,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8080878",
+   "search": "Half O/U",
+   "found": "after the button",
+   "ms": 817,
+   "results": 3789,
+   "position": 439,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8040110",
+   "search": "vs Calcio Exact Score",
+   "found": "after the button",
+   "ms": 779,
+   "results": 629,
+   "position": 376,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7679973",
+   "search": "model end February Style",
+   "found": "after the button",
+   "ms": 795,
+   "results": 21,
+   "position": 9,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7535866",
+   "search": "many votes Ilse Germany",
+   "found": "after the button",
+   "ms": 802,
+   "results": 10,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8112666",
+   "search": "Up December 8:30AM-8:45AM",
+   "found": "after the button",
+   "ms": 807,
+   "results": 12,
+   "position": 10,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8041422",
+   "search": "RCD de Barcelona FC",
+   "found": "after the button",
+   "ms": 825,
+   "results": 119,
+   "position": 73,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5051612",
+   "search": "Timo Meier win Trophy",
+   "found": "after the button",
+   "ms": 794,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8075085",
+   "search": "San O/U",
+   "found": "after the button",
+   "ms": 815,
+   "results": 314,
+   "position": 154,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8107041",
+   "search": "Silver Up 30 12:00AM-1:00AM",
+   "found": "after the button",
+   "ms": 842,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8120942",
+   "search": "Jaguars Colts",
+   "found": "after the button",
+   "ms": 881,
+   "results": 283,
+   "position": 149,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7985793",
+   "search": "Ravens vs Bengals",
+   "found": "after the button",
+   "ms": 809,
+   "results": 606,
+   "position": 153,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8089056",
+   "search": "UR dos",
+   "found": "after the button",
+   "ms": 814,
+   "results": 181,
+   "position": 57,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5672353",
+   "search": "Juventus Champions",
+   "found": "after the button",
+   "ms": 775,
+   "results": 6,
+   "position": 6,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8058042",
+   "search": "FC vs 9.5 Corners",
+   "found": "after the button",
+   "ms": 813,
+   "results": 78,
+   "position": 53,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8036182",
+   "search": "Vallecano Exact",
+   "found": "after the button",
+   "ms": 790,
+   "results": 37,
+   "position": 13,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8090752",
+   "search": "vs Exact",
+   "found": "after the button",
+   "ms": 775,
+   "results": 11365,
+   "position": 5157,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7850358",
+   "search": "Oklahoma State",
+   "found": "after the button",
+   "ms": 805,
+   "results": 69,
+   "position": 25,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8100573",
+   "search": "Liverpool -4.5",
+   "found": "after the button",
+   "ms": 793,
+   "results": 8,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8097654",
+   "search": "Spread Horned Frogs -23.5",
+   "found": "after the button",
+   "ms": 792,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8038290",
+   "search": "FC vs Exact Score",
+   "found": "after the button",
+   "ms": 803,
+   "results": 7640,
+   "position": 4477,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8091559",
+   "search": "average ship Bab",
+   "found": "after the button",
+   "ms": 801,
+   "results": 36,
+   "position": 26,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8102987",
+   "search": "Onyeka Okongwu 3-Pointers Made",
+   "found": "after the button",
+   "ms": 798,
+   "results": 5,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8128244",
+   "search": "Pennsylvania Democratic Winner 2028",
+   "found": "after the button",
+   "ms": 1080,
+   "results": 36,
+   "position": 14,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7588959",
+   "search": "Jesus Christ",
+   "found": "after the button",
+   "ms": 1125,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8040351",
+   "search": "Spread CF",
+   "found": "after the button",
+   "ms": 1159,
+   "results": 172,
+   "position": 111,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8014966",
+   "search": "Haifa Maccabi Netanya Score",
+   "found": "after the button",
+   "ms": 1124,
+   "results": 38,
+   "position": 33,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8055946",
+   "search": "Exact Score Woking 3",
+   "found": "after the button",
+   "ms": 828,
+   "results": 11,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8079661",
+   "search": "Ipswich Score",
+   "found": "after the button",
+   "ms": 810,
+   "results": 171,
+   "position": 94,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3957455",
+   "search": "Bournemouth place English season",
+   "found": "after the button",
+   "ms": 799,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8112712",
+   "search": "Bitcoin 30",
+   "found": "after the button",
+   "ms": 832,
+   "results": 392,
+   "position": 239,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8060666",
+   "search": "Spread FC",
+   "found": "after the button",
+   "ms": 830,
+   "results": 2157,
+   "position": 1710,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8043195",
+   "search": "Macarthur win",
+   "found": "after the button",
+   "ms": 836,
+   "results": 5,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3208507",
+   "search": "Catherine Clarity Act",
+   "found": "at once",
+   "ms": 392,
+   "results": 1,
+   "position": 1
+  },
+  {
+   "id": "8043862",
+   "search": "AMZN week Dec",
+   "found": "after the button",
+   "ms": 815,
+   "results": 38,
+   "position": 12,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8058442",
+   "search": "Exact Barcelona",
+   "found": "after the button",
+   "ms": 836,
+   "results": 74,
+   "position": 41,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8097410",
+   "search": "Spread College",
+   "found": "after the button",
+   "ms": 824,
+   "results": 27,
+   "position": 10,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8092670",
+   "search": "FC Blackburn Rovers",
+   "found": "after the button",
+   "ms": 794,
+   "results": 86,
+   "position": 50,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8042102",
+   "search": "Lorient vs More Markets",
+   "found": "after the button",
+   "ms": 828,
+   "results": 55,
+   "position": 55,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8129679",
+   "search": "East Carolina Pirates vs",
+   "found": "after the button",
+   "ms": 849,
+   "results": 61,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8074839",
+   "search": "Guidonia 1937 FC",
+   "found": "after the button",
+   "ms": 824,
+   "results": 80,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7972821",
+   "search": "Miami FL vs Utah",
+   "found": "after the button",
+   "ms": 819,
+   "results": 162,
+   "position": 37,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8098771",
+   "search": "vs Hull Corners",
+   "found": "after the button",
+   "ms": 827,
+   "results": 36,
+   "position": 8,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7952737",
+   "search": "vs Roar Exact",
+   "found": "after the button",
+   "ms": 798,
+   "results": 111,
+   "position": 111,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8094842",
+   "search": "More Markets",
+   "found": "after the button",
+   "ms": 818,
+   "results": 12149,
+   "position": 4371,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3848567",
+   "search": "Japan 17th Relegation 2026-27",
+   "found": "after the button",
+   "ms": 804,
+   "results": 16,
+   "position": 14,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7972770",
+   "search": "Miami vs Utah",
+   "found": "after the button",
+   "ms": 802,
+   "results": 163,
+   "position": 13,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8087202",
+   "search": "Houston 66°F",
+   "found": "after the button",
+   "ms": 790,
+   "results": 3,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8051184",
+   "search": "Sassuolo Calcio Total",
+   "found": "after the button",
+   "ms": 819,
+   "results": 18,
+   "position": 11,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8108391",
+   "search": "Fred O/U 5.5",
+   "found": "after the button",
+   "ms": 811,
+   "results": 3,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8057603",
+   "search": "Bnei Hapoel Haifa",
+   "found": "after the button",
+   "ms": 792,
+   "results": 80,
+   "position": 71,
+   "hidden": "Show them"
+  },
+  {
+   "id": "1294367",
+   "search": "hit end December",
+   "found": "at once",
+   "ms": 402,
+   "results": 20,
+   "position": 8,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5176859",
+   "search": "Best AI Company end",
+   "found": "at once",
+   "ms": 395,
+   "results": 31,
+   "position": 19,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8119481",
+   "search": "Buccaneers vs Saints",
+   "found": "after the button",
+   "ms": 851,
+   "results": 283,
+   "position": 140,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8118984",
+   "search": "49ers Cardinals",
+   "found": "after the button",
+   "ms": 809,
+   "results": 283,
+   "position": 214,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8039195",
+   "search": "Exact Score FC",
+   "found": "after the button",
+   "ms": 870,
+   "results": 7640,
+   "position": 5375,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7288138",
+   "search": "win 2027",
+   "found": "at once",
+   "ms": 403,
+   "results": 434,
+   "position": 42,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3236079",
+   "search": "year Rankings",
+   "found": "after the button",
+   "ms": 887,
+   "results": 35,
+   "position": 25,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8128123",
+   "search": "Halifax Town",
+   "found": "after the button",
+   "ms": 822,
+   "results": 124,
+   "position": 72,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8117981",
+   "search": "Steelers vs Ravens",
+   "found": "after the button",
+   "ms": 799,
+   "results": 284,
+   "position": 59,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8105010",
+   "search": "Up Down 29 9:00PM-9:15PM",
+   "found": "after the button",
+   "ms": 801,
+   "results": 12,
+   "position": 9,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4224729",
+   "search": "RB Points",
+   "found": "after the button",
+   "ms": 826,
+   "results": 104,
+   "position": 63,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8001095",
+   "search": "Eastern Austin Peay",
+   "found": "after the button",
+   "ms": 822,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7889441",
+   "search": "First Round 1st",
+   "found": "at once",
+   "ms": 381,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8111857",
+   "search": "Magic vs Hornets",
+   "found": "after the button",
+   "ms": 823,
+   "results": 571,
+   "position": 371,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7657735",
+   "search": "15 AP",
+   "found": "after the button",
+   "ms": 808,
+   "results": 162,
+   "position": 120,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7518546",
+   "search": "Grok model released December",
+   "found": "after the button",
+   "ms": 832,
+   "results": 32,
+   "position": 9,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7540706",
+   "search": "Colombia Decision",
+   "found": "after the button",
+   "ms": 798,
+   "results": 15,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8116831",
+   "search": "Lions vs Bears",
+   "found": "after the button",
+   "ms": 851,
+   "results": 298,
+   "position": 153,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8066347",
+   "search": "highest temperature Warsaw 29",
+   "found": null,
+   "ms": 801,
+   "results": 0,
+   "position": null,
+   "now": "closed at 2026-12-29 23:23:45.969694+00"
+  },
+  {
+   "id": "7668610",
+   "search": "Russian nuclear least 4,500",
+   "found": "after the button",
+   "ms": 827,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "3503236",
+   "search": "Football Yards",
+   "found": "after the button",
+   "ms": 823,
+   "results": 1163,
+   "position": 9,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8083603",
+   "search": "Colorado Avalanche vs Utah",
+   "found": "after the button",
+   "ms": 808,
+   "results": 15,
+   "position": 14,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8121087",
+   "search": "Team 20.5",
+   "found": "after the button",
+   "ms": 835,
+   "results": 203,
+   "position": 59,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7973041",
+   "search": "Baylor Missouri",
+   "found": "after the button",
+   "ms": 830,
+   "results": 57,
+   "position": 40,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8099835",
+   "search": "Brighton vs AFC",
+   "found": "after the button",
+   "ms": 837,
+   "results": 114,
+   "position": 96,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8099936",
+   "search": "AC Milan O/U",
+   "found": "after the button",
+   "ms": 828,
+   "results": 141,
+   "position": 51,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8087233",
+   "search": "lowest temperature Austin between",
+   "found": "after the button",
+   "ms": 872,
+   "results": 27,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8130866",
+   "search": "Silver December ET",
+   "found": "after the button",
+   "ms": 826,
+   "results": 114,
+   "position": 80,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8088212",
+   "search": "Sao December 30",
+   "found": "after the button",
+   "ms": 800,
+   "results": 24,
+   "position": 9,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8111311",
+   "search": "December 7:45AM-8:00AM",
+   "found": "after the button",
+   "ms": 838,
+   "results": 12,
+   "position": 5,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8128838",
+   "search": "George Chicago Ramblers",
+   "found": "after the button",
+   "ms": 819,
+   "results": 55,
+   "position": 13,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8112920",
+   "search": "vs 98.5",
+   "found": "after the button",
+   "ms": 798,
+   "results": 17,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7492795",
+   "search": "Hung KMT",
+   "found": "after the button",
+   "ms": 813,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3867543",
+   "search": "price Pump.fun hit 2026",
+   "found": "after the button",
+   "ms": 814,
+   "results": 7,
+   "position": 5,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8121388",
+   "search": "Lions vs",
+   "found": "after the button",
+   "ms": 850,
+   "results": 893,
+   "position": 574,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8111795",
+   "search": "Clippers vs Race",
+   "found": "after the button",
+   "ms": 819,
+   "results": 3,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8105302",
+   "search": "Hyperliquid Up ET",
+   "found": "after the button",
+   "ms": 803,
+   "results": 422,
+   "position": 138,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5104754",
+   "search": "Putin Zelenskyy meet next",
+   "found": "after the button",
+   "ms": 809,
+   "results": 43,
+   "position": 39,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6530646",
+   "search": "AI model end",
+   "found": "after the button",
+   "ms": 815,
+   "results": 287,
+   "position": 196,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8077849",
+   "search": "United vs Sydney More",
+   "found": "after the button",
+   "ms": 815,
+   "results": 45,
+   "position": 39,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8095238",
+   "search": "Melbourne Wellington Markets",
+   "found": "after the button",
+   "ms": 846,
+   "results": 45,
+   "position": 38,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6280833",
+   "search": "Ukraine agrees",
+   "found": "at once",
+   "ms": 382,
+   "results": 9,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8031319",
+   "search": "Gold hit January",
+   "found": "after the button",
+   "ms": 793,
+   "results": 14,
+   "position": 12,
+   "hidden": "Show them"
+  },
+  {
+   "id": "2695699",
+   "search": "Next Prime Minister",
+   "found": "after the button",
+   "ms": 797,
+   "results": 116,
+   "position": 44,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8100985",
+   "search": "Kris 2028 Republican Kansas",
+   "found": "after the button",
+   "ms": 803,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8056615",
+   "search": "3 Mansfield",
+   "found": "after the button",
+   "ms": 810,
+   "results": 34,
+   "position": 21,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8105489",
+   "search": "Razorbacks -4.5",
+   "found": "after the button",
+   "ms": 807,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8111897",
+   "search": "Bucks vs Thunder",
+   "found": "after the button",
+   "ms": 796,
+   "results": 571,
+   "position": 399,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3678336",
+   "search": "vs Fayal SC Total",
+   "found": "after the button",
+   "ms": 784,
+   "results": 23,
+   "position": 11,
+   "hidden": "Show them"
+  },
+  {
+   "id": "679071",
+   "search": "Florian win 2027 presidential",
+   "found": "after the button",
+   "ms": 818,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8066716",
+   "search": "Lowest Warsaw",
+   "found": null,
+   "ms": 813,
+   "results": 22,
+   "position": null,
+   "hidden": "Show them",
+   "now": "closed at 2026-12-29 23:23:51.5778+00"
+  },
+  {
+   "id": "3847974",
+   "search": "Huesca promoted LaLiga",
+   "found": "after the button",
+   "ms": 782,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8062579",
+   "search": "Exact Racing",
+   "found": "after the button",
+   "ms": 802,
+   "results": 74,
+   "position": 33,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8121440",
+   "search": "Spread Broncos -14.5",
+   "found": "after the button",
+   "ms": 810,
+   "results": 29,
+   "position": 17,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8055822",
+   "search": "Exact Hornchurch 0",
+   "found": "after the button",
+   "ms": 796,
+   "results": 11,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8099205",
+   "search": "Loyola Marymount",
+   "found": "after the button",
+   "ms": 813,
+   "results": 65,
+   "position": 24,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8056725",
+   "search": "Bnei Sakhnin",
+   "found": "after the button",
+   "ms": 803,
+   "results": 80,
+   "position": 12,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8118830",
+   "search": "1H Spread Cardinals -6.5",
+   "found": "after the button",
+   "ms": 792,
+   "results": 4,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8096620",
+   "search": "FC Villa end draw",
+   "found": "after the button",
+   "ms": 796,
+   "results": 7,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8090451",
+   "search": "Athletic Tétouan Markets",
+   "found": "after the button",
+   "ms": 824,
+   "results": 46,
+   "position": 22,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6530801",
+   "search": "company AI",
+   "found": "after the button",
+   "ms": 814,
+   "results": 479,
+   "position": 120,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4368006",
+   "search": "League Differential",
+   "found": "after the button",
+   "ms": 815,
+   "results": 72,
+   "position": 9,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8091435",
+   "search": "ship traffic 28",
+   "found": "after the button",
+   "ms": 795,
+   "results": 88,
+   "position": 75,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8042535",
+   "search": "FC vs Angers SCO",
+   "found": "after the button",
+   "ms": 809,
+   "results": 276,
+   "position": 25,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8110219",
+   "search": "76ers vs",
+   "found": "after the button",
+   "ms": 804,
+   "results": 529,
+   "position": 78,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8126130",
+   "search": "MSTR Up 3:45PM-4:00PM",
+   "found": "after the button",
+   "ms": 814,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "3741295",
+   "search": "Swifts Total",
+   "found": "after the button",
+   "ms": 797,
+   "results": 20,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8105481",
+   "search": "Texas-Rio Valley vs Razorbacks",
+   "found": "after the button",
+   "ms": 843,
+   "results": 57,
+   "position": 21,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8118629",
+   "search": "3Q Spread Cowboys -6.5",
+   "found": "after the button",
+   "ms": 780,
+   "results": 4,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8104152",
+   "search": "vs Grizzlies",
+   "found": "after the button",
+   "ms": 818,
+   "results": 603,
+   "position": 138,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8097756",
+   "search": "S.S.D 1st O/U",
+   "found": "after the button",
+   "ms": 799,
+   "results": 5,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8054688",
+   "search": "Como vs Lecce More",
+   "found": "after the button",
+   "ms": 807,
+   "results": 55,
+   "position": 30,
+   "hidden": "Show them"
+  },
+  {
+   "id": "1515759",
+   "search": "Afghanistan Lanka Top",
+   "found": "after the button",
+   "ms": 826,
+   "results": 18,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7121778",
+   "search": "2027 Senate Democratic",
+   "found": "after the button",
+   "ms": 835,
+   "results": 21,
+   "position": 14,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8040385",
+   "search": "CD Tenerife vs",
+   "found": "after the button",
+   "ms": 816,
+   "results": 80,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8118581",
+   "search": "Cowboys vs Commanders",
+   "found": "after the button",
+   "ms": 796,
+   "results": 283,
+   "position": 94,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8105758",
+   "search": "Ospreys vs Georgia",
+   "found": "after the button",
+   "ms": 797,
+   "results": 56,
+   "position": 17,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8059955",
+   "search": "Wrexham AFC vs Markets",
+   "found": "after the button",
+   "ms": 817,
+   "results": 37,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5588911",
+   "search": "Louis Los Player",
+   "found": "after the button",
+   "ms": 804,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8105833",
+   "search": "North Bulldogs",
+   "found": "after the button",
+   "ms": 801,
+   "results": 57,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4417105",
+   "search": "Town FC vs",
+   "found": "after the button",
+   "ms": 824,
+   "results": 2097,
+   "position": 1129,
+   "hidden": "Show them"
+  },
+  {
+   "id": "559695",
+   "search": "James win Democratic presidential",
+   "found": "at once",
+   "ms": 360,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8120141",
+   "search": "Vikings 13.5",
+   "found": "after the button",
+   "ms": 813,
+   "results": 48,
+   "position": 39,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3683086",
+   "search": "Werder Bremen qualify",
+   "found": "after the button",
+   "ms": 789,
+   "results": 3,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3074549",
+   "search": "Fernando Mendoza award 2026-27",
+   "found": "at once",
+   "ms": 383,
+   "results": 1,
+   "position": 1
+  },
+  {
+   "id": "8103997",
+   "search": "Up Down December",
+   "found": "after the button",
+   "ms": 807,
+   "results": 4299,
+   "position": 413,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8112512",
+   "search": "Rockets Team 108.5",
+   "found": "after the button",
+   "ms": 823,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8129292",
+   "search": "Hyperliquid Down December 4:20PM-4:25PM",
+   "found": "after the button",
+   "ms": 820,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8066696",
+   "search": "lowest -5°C 29",
+   "found": null,
+   "ms": 838,
+   "results": 0,
+   "position": null,
+   "now": "closed at 2026-12-29 23:46:44.560373+00"
+  },
+  {
+   "id": "8114988",
+   "search": "Spread Panthers",
+   "found": "after the button",
+   "ms": 811,
+   "results": 427,
+   "position": 15,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8003538",
+   "search": "Spread Konyaspor -4.5",
+   "found": "after the button",
+   "ms": 849,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8110527",
+   "search": "30 6:15AM-6:30AM",
+   "found": "after the button",
+   "ms": 814,
+   "results": 12,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8069382",
+   "search": "Play Armor Pro",
+   "found": "after the button",
+   "ms": 801,
+   "results": 8,
+   "position": 8,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5925614",
+   "search": "Glentoran FC vs 1.5",
+   "found": "after the button",
+   "ms": 811,
+   "results": 14,
+   "position": 11,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7658199",
+   "search": "next leave Cabinet",
+   "found": "after the button",
+   "ms": 832,
+   "results": 24,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "1810715",
+   "search": "Fuse FDV after launch",
+   "found": "after the button",
+   "ms": 795,
+   "results": 10,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7336043",
+   "search": "MSTR LOW $30 December",
+   "found": "after the button",
+   "ms": 832,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5162372",
+   "search": "top 10 Premier season",
+   "found": "after the button",
+   "ms": 819,
+   "results": 20,
+   "position": 12,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4417013",
+   "search": "Chippenham Half O/U Corners",
+   "found": "after the button",
+   "ms": 834,
+   "results": 14,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7728594",
+   "search": "Quinten 1+ goals assists",
+   "found": "after the button",
+   "ms": 804,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "3613763",
+   "search": "Shamrock Rovers Total",
+   "found": "after the button",
+   "ms": 793,
+   "results": 19,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8129309",
+   "search": "Nets vs Trail Blazers",
+   "found": "after the button",
+   "ms": 862,
+   "results": 509,
+   "position": 466,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7978520",
+   "search": "State vs",
+   "found": "after the button",
+   "ms": 810,
+   "results": 2277,
+   "position": 2191,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4730018",
+   "search": "Chippenham Total",
+   "found": "after the button",
+   "ms": 793,
+   "results": 30,
+   "position": 24,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3764306",
+   "search": "Football Top",
+   "found": "after the button",
+   "ms": 830,
+   "results": 744,
+   "position": 79,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8110678",
+   "search": "Dogecoin Down December",
+   "found": "after the button",
+   "ms": 815,
+   "results": 421,
+   "position": 177,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3947991",
+   "search": "EPL 2",
+   "found": "after the button",
+   "ms": 825,
+   "results": 272,
+   "position": 67,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8106044",
+   "search": "Austria 4.5",
+   "found": "after the button",
+   "ms": 937,
+   "results": 6,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6644941",
+   "search": "2026-27 All-NBA First Team",
+   "found": "after the button",
+   "ms": 862,
+   "results": 31,
+   "position": 10,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8090503",
+   "search": "vs Tiznit Teams",
+   "found": "after the button",
+   "ms": 936,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7985608",
+   "search": "Spread Bengals -4.5",
+   "found": "after the button",
+   "ms": 815,
+   "results": 28,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8050821",
+   "search": "Port Vale vs 0.5",
+   "found": "after the button",
+   "ms": 859,
+   "results": 8,
+   "position": 6,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8017409",
+   "search": "Club Tijuana Juarez Exact",
+   "found": "after the button",
+   "ms": 836,
+   "results": 37,
+   "position": 8,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8129050",
+   "search": "Spread Citadel -17.5",
+   "found": "after the button",
+   "ms": 818,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3072317",
+   "search": "Humanity’s Exam 2026",
+   "found": "after the button",
+   "ms": 812,
+   "results": 27,
+   "position": 23,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8108516",
+   "search": "Rockets vs Lakers",
+   "found": "after the button",
+   "ms": 826,
+   "results": 512,
+   "position": 23,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8127710",
+   "search": "Green Oakland",
+   "found": "after the button",
+   "ms": 807,
+   "results": 54,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7342222",
+   "search": "average Strait",
+   "found": "after the button",
+   "ms": 829,
+   "results": 89,
+   "position": 78,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8119079",
+   "search": "Eagles vs Giants",
+   "found": "after the button",
+   "ms": 815,
+   "results": 283,
+   "position": 29,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8057825",
+   "search": "AC Markets",
+   "found": "after the button",
+   "ms": 798,
+   "results": 1696,
+   "position": 1089,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4867876",
+   "search": "US-Iran senior 31 2026",
+   "found": "at once",
+   "ms": 370,
+   "results": 19,
+   "position": 3,
+   "hidden": "Show it"
+  },
+  {
+   "id": "3544085",
+   "search": "Getafe runner-up 2026-27",
+   "found": "after the button",
+   "ms": 835,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "1541329",
+   "search": "FDV launch",
+   "found": "after the button",
+   "ms": 838,
+   "results": 427,
+   "position": 213,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8111515",
+   "search": "Down 30",
+   "found": "after the button",
+   "ms": 891,
+   "results": 3687,
+   "position": 2036,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3848959",
+   "search": "FC St",
+   "found": "after the button",
+   "ms": 872,
+   "results": 7533,
+   "position": 7448,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4371969",
+   "search": "assists 2026-27",
+   "found": "after the button",
+   "ms": 862,
+   "results": 372,
+   "position": 300,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8119115",
+   "search": "1H Spread Giants -14.5",
+   "found": "after the button",
+   "ms": 847,
+   "results": 4,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8103456",
+   "search": "Club 1st O/U",
+   "found": "after the button",
+   "ms": 838,
+   "results": 269,
+   "position": 31,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7952667",
+   "search": "Bengal Odisha Markets",
+   "found": "after the button",
+   "ms": 840,
+   "results": 37,
+   "position": 9,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8041805",
+   "search": "vs OGC Nice O/U",
+   "found": "after the button",
+   "ms": 822,
+   "results": 57,
+   "position": 25,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8056452",
+   "search": "Strasbourg More",
+   "found": "after the button",
+   "ms": 933,
+   "results": 55,
+   "position": 41,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8124581",
+   "search": "Score Côte",
+   "found": "after the button",
+   "ms": 897,
+   "results": 76,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8097605",
+   "search": "Israeli Minister Religious Services",
+   "found": "after the button",
+   "ms": 837,
+   "results": 17,
+   "position": 14,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8119092",
+   "search": "Eagles vs Giants",
+   "found": "after the button",
+   "ms": 889,
+   "results": 283,
+   "position": 41,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7818411",
+   "search": "Revolut June 30 2027",
+   "found": "after the button",
+   "ms": 869,
+   "results": 8,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8109300",
+   "search": "Bucks vs Thunder",
+   "found": "after the button",
+   "ms": 850,
+   "results": 571,
+   "position": 324,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8090188",
+   "search": "Fath Union Sport FAR",
+   "found": "after the button",
+   "ms": 908,
+   "results": 89,
+   "position": 79,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8038905",
+   "search": "Exact Score Newport FC",
+   "found": "after the button",
+   "ms": 828,
+   "results": 74,
+   "position": 51,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7748286",
+   "search": "TIME 2027",
+   "found": "after the button",
+   "ms": 872,
+   "results": 180,
+   "position": 142,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6765243",
+   "search": "Presidential Election United Right",
+   "found": "after the button",
+   "ms": 780,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "7850378",
+   "search": "Oklahoma Clemson",
+   "found": "after the button",
+   "ms": 847,
+   "results": 58,
+   "position": 50,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8088126",
+   "search": "Lowest Paulo",
+   "found": "after the button",
+   "ms": 814,
+   "results": 33,
+   "position": 29,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8117024",
+   "search": "Spread Broncos -5.5",
+   "found": "after the button",
+   "ms": 814,
+   "results": 12,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8031253",
+   "search": "hynix January 2027",
+   "found": "after the button",
+   "ms": 838,
+   "results": 14,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7687811",
+   "search": "6.3+ Text Arena",
+   "found": "after the button",
+   "ms": 859,
+   "results": 8,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8105235",
+   "search": "Nets Trail",
+   "found": "after the button",
+   "ms": 900,
+   "results": 509,
+   "position": 159,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3529751",
+   "search": "Surdulica 2026-27 Serbian",
+   "found": "after the button",
+   "ms": 797,
+   "results": 5,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8119246",
+   "search": "Eagles vs Giants",
+   "found": "after the button",
+   "ms": 859,
+   "results": 283,
+   "position": 187,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7882751",
+   "search": "NVIDIA NVDA hit LOW",
+   "found": "after the button",
+   "ms": 843,
+   "results": 22,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8094808",
+   "search": "vs Half O/U 1.5",
+   "found": "after the button",
+   "ms": 814,
+   "results": 595,
+   "position": 189,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4370653",
+   "search": "record most",
+   "found": "after the button",
+   "ms": 829,
+   "results": 617,
+   "position": 26,
+   "hidden": "Show them"
+  },
+  {
+   "id": "2977704",
+   "search": "Peter searched actor Google",
+   "found": "after the button",
+   "ms": 812,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8071541",
+   "search": "Ospitaletto win 2027-01-03",
+   "found": "after the button",
+   "ms": 846,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8112901",
+   "search": "Maghreb de",
+   "found": "after the button",
+   "ms": 802,
+   "results": 178,
+   "position": 105,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4970858",
+   "search": "Premier 30",
+   "found": "after the button",
+   "ms": 843,
+   "results": 5,
+   "position": 5,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8114967",
+   "search": "Spread Seattle -1.5",
+   "found": "after the button",
+   "ms": 834,
+   "results": 4,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6274632",
+   "search": "Player Props",
+   "found": "after the button",
+   "ms": 814,
+   "results": 1628,
+   "position": 1602,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7840483",
+   "search": "USA500 ETF",
+   "found": "after the button",
+   "ms": 824,
+   "results": 43,
+   "position": 15,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8102927",
+   "search": "29 ET",
+   "found": null,
+   "ms": 782,
+   "results": 1237,
+   "position": null,
+   "hidden": "Show them",
+   "now": "closed at 2026-12-29 23:45:20.103593+00"
+  },
+  {
+   "id": "8060122",
+   "search": "Rotherham Teams",
+   "found": "after the button",
+   "ms": 842,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5651438",
+   "search": "NBA Defensive",
+   "found": "after the button",
+   "ms": 828,
+   "results": 79,
+   "position": 52,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8024466",
+   "search": "XRP December",
+   "found": "after the button",
+   "ms": 803,
+   "results": 533,
+   "position": 32,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8117679",
+   "search": "2H Spread -1.5",
+   "found": "after the button",
+   "ms": 814,
+   "results": 68,
+   "position": 41,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4175669",
+   "search": "League Team 2027",
+   "found": "after the button",
+   "ms": 830,
+   "results": 739,
+   "position": 147,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8114580",
+   "search": "Up December",
+   "found": "after the button",
+   "ms": 848,
+   "results": 4399,
+   "position": 961,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7665558",
+   "search": "Cognition 2028",
+   "found": "after the button",
+   "ms": 829,
+   "results": 4,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8120873",
+   "search": "vs Colts",
+   "found": "after the button",
+   "ms": 898,
+   "results": 579,
+   "position": 87,
+   "hidden": "Show them"
+  },
+  {
+   "id": "5762087",
+   "search": "NBA 2026-27 MVP",
+   "found": "at once",
+   "ms": 424,
+   "results": 20,
+   "position": 5,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6999516",
+   "search": "many affairs 31",
+   "found": "at once",
+   "ms": 400,
+   "results": 4,
+   "position": 1
+  },
+  {
+   "id": "7562187",
+   "search": "agencies up",
+   "found": "after the button",
+   "ms": 841,
+   "results": 3,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3915299",
+   "search": "Kingdom warships 2026",
+   "found": "after the button",
+   "ms": 780,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8086891",
+   "search": "vs CF More Markets",
+   "found": "after the button",
+   "ms": 849,
+   "results": 672,
+   "position": 91,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3503865",
+   "search": "Pro Football 2026-27",
+   "found": "after the button",
+   "ms": 816,
+   "results": 2236,
+   "position": 2167,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8097667",
+   "search": "Oral Horned Frogs",
+   "found": "after the button",
+   "ms": 836,
+   "results": 56,
+   "position": 14,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8053295",
+   "search": "FC Hapoel Shmona Markets",
+   "found": "after the button",
+   "ms": 773,
+   "results": 37,
+   "position": 24,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8014734",
+   "search": "Athletic RC Coruña 0.5",
+   "found": "after the button",
+   "ms": 870,
+   "results": 4,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8119754",
+   "search": "2Q Spread Patriots -10.5",
+   "found": "after the button",
+   "ms": 856,
+   "results": 4,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8024470",
+   "search": "price December 31",
+   "found": "after the button",
+   "ms": 819,
+   "results": 362,
+   "position": 349,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8075761",
+   "search": "Exact Gubbio 3 FC",
+   "found": "after the button",
+   "ms": 831,
+   "results": 37,
+   "position": 24,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8125481",
+   "search": "Up 30 3:10PM-3:15PM",
+   "found": "after the button",
+   "ms": 833,
+   "results": 8,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8118485",
+   "search": "Down 12:20PM-12:25PM ET",
+   "found": "after the button",
+   "ms": 841,
+   "results": 8,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8050633",
+   "search": "Shrewsbury More",
+   "found": "after the button",
+   "ms": 846,
+   "results": 74,
+   "position": 18,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7029421",
+   "search": "traffic December",
+   "found": "after the button",
+   "ms": 855,
+   "results": 88,
+   "position": 70,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8094007",
+   "search": "price Solana $45 4",
+   "found": "after the button",
+   "ms": 791,
+   "results": 8,
+   "position": 4,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6645369",
+   "search": "Kawhi 2027 NBA",
+   "found": "after the button",
+   "ms": 912,
+   "results": 4,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8097803",
+   "search": "1922 vs 1928 Markets",
+   "found": "after the button",
+   "ms": 828,
+   "results": 37,
+   "position": 31,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8030763",
+   "search": "Georgia Troy Trojans",
+   "found": "after the button",
+   "ms": 908,
+   "results": 3,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7957370",
+   "search": "Bitcoin 6 green 4",
+   "found": "after the button",
+   "ms": 901,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8084838",
+   "search": "Cairns Taipans vs Zealand",
+   "found": "after the button",
+   "ms": 870,
+   "results": 3,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7735299",
+   "search": "Ro run nomination",
+   "found": "after the button",
+   "ms": 899,
+   "results": 8,
+   "position": 7,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7992534",
+   "search": "Ipswich Town 1st Half",
+   "found": "after the button",
+   "ms": 853,
+   "results": 68,
+   "position": 54,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7670701",
+   "search": "win 2027 Anchorage mayoral",
+   "found": "after the button",
+   "ms": 853,
+   "results": 2,
+   "position": 2,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8127265",
+   "search": "Colgate Raiders vs Bison",
+   "found": "after the button",
+   "ms": 852,
+   "results": 56,
+   "position": 20,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3848457",
+   "search": "relegated 2026-27",
+   "found": "after the button",
+   "ms": 822,
+   "results": 435,
+   "position": 280,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8129539",
+   "search": "76ers vs Kings",
+   "found": "after the button",
+   "ms": 844,
+   "results": 512,
+   "position": 494,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8106432",
+   "search": "Camara Made 3.5",
+   "found": "after the button",
+   "ms": 921,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "8124163",
+   "search": "vs Raptors",
+   "found": "after the button",
+   "ms": 869,
+   "results": 82,
+   "position": 42,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8084405",
+   "search": "Wydad Athletic",
+   "found": "after the button",
+   "ms": 838,
+   "results": 267,
+   "position": 29,
+   "hidden": "Show them"
+  },
+  {
+   "id": "1821265",
+   "search": "upgrade implemented",
+   "found": "at once",
+   "ms": 392,
+   "results": 5,
+   "position": 2
+  },
+  {
+   "id": "5550874",
+   "search": "Forest Rovers",
+   "found": "after the button",
+   "ms": 826,
+   "results": 281,
+   "position": 269,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8110562",
+   "search": "Magic vs Hornets",
+   "found": "after the button",
+   "ms": 820,
+   "results": 571,
+   "position": 318,
+   "hidden": "Show them"
+  },
+  {
+   "id": "1279001",
+   "search": "Unit above after",
+   "found": "after the button",
+   "ms": 817,
+   "results": 8,
+   "position": 8,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8037573",
+   "search": "FC Half O/U 4.5",
+   "found": "after the button",
+   "ms": 971,
+   "results": 447,
+   "position": 103,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4755383",
+   "search": "Rovers Total",
+   "found": "after the button",
+   "ms": 920,
+   "results": 58,
+   "position": 15,
+   "hidden": "Show them"
+  },
+  {
+   "id": "1090099",
+   "search": "Heavyweight end",
+   "found": "at once",
+   "ms": 452,
+   "results": 13,
+   "position": 10,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8117600",
+   "search": "Packers O/U",
+   "found": "after the button",
+   "ms": 918,
+   "results": 218,
+   "position": 217,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4370825",
+   "search": "awards Champions",
+   "found": "after the button",
+   "ms": 924,
+   "results": 28,
+   "position": 15,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3849709",
+   "search": "sheets 2026-27 Primeira",
+   "found": "after the button",
+   "ms": 847,
+   "results": 18,
+   "position": 17,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8109090",
+   "search": "Up Down",
+   "found": "after the button",
+   "ms": 888,
+   "results": 4349,
+   "position": 3975,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7990299",
+   "search": "FC Forest More",
+   "found": "after the button",
+   "ms": 876,
+   "results": 330,
+   "position": 314,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7791755",
+   "search": "President Israel",
+   "found": "after the button",
+   "ms": 836,
+   "results": 33,
+   "position": 6,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8075833",
+   "search": "Score 0",
+   "found": "after the button",
+   "ms": 811,
+   "results": 4164,
+   "position": 1019,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8074754",
+   "search": "Carolina Hurricanes O/U",
+   "found": "after the button",
+   "ms": 862,
+   "results": 46,
+   "position": 10,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8118406",
+   "search": "Falcons vs Panthers",
+   "found": "after the button",
+   "ms": 864,
+   "results": 283,
+   "position": 204,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7987702",
+   "search": "Giants Cowboys",
+   "found": "after the button",
+   "ms": 811,
+   "results": 298,
+   "position": 37,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8056028",
+   "search": "Altrincham FC",
+   "found": "after the button",
+   "ms": 831,
+   "results": 80,
+   "position": 52,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6329956",
+   "search": "SoFi 500",
+   "found": "after the button",
+   "ms": 833,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "3948062",
+   "search": "Serie Top",
+   "found": "after the button",
+   "ms": 835,
+   "results": 72,
+   "position": 20,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3358952",
+   "search": "capitalization between 2026",
+   "found": "after the button",
+   "ms": 826,
+   "results": 42,
+   "position": 38,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7182109",
+   "search": "EC Vitória vs Red",
+   "found": "after the button",
+   "ms": 819,
+   "results": 6,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7992623",
+   "search": "Aston FC Liverpool Markets",
+   "found": "after the button",
+   "ms": 840,
+   "results": 50,
+   "position": 32,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4368060",
+   "search": "UEFA Phase Largest Goal",
+   "found": "after the button",
+   "ms": 892,
+   "results": 72,
+   "position": 33,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4567198",
+   "search": "PPA Tour Final",
+   "found": "after the button",
+   "ms": 819,
+   "results": 189,
+   "position": 173,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8110986",
+   "search": "Heat vs Mavericks",
+   "found": "after the button",
+   "ms": 860,
+   "results": 580,
+   "position": 373,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8101065",
+   "search": "valuation hit 30",
+   "found": "after the button",
+   "ms": 845,
+   "results": 109,
+   "position": 104,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8117164",
+   "search": "3Q Spread",
+   "found": "after the button",
+   "ms": 827,
+   "results": 666,
+   "position": 311,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8058489",
+   "search": "Score Real de FC",
+   "found": "after the button",
+   "ms": 867,
+   "results": 38,
+   "position": 33,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3678894",
+   "search": "SC vs",
+   "found": "after the button",
+   "ms": 818,
+   "results": 13654,
+   "position": 13609,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8054417",
+   "search": "FC Olympique Lyonnais Corners",
+   "found": "after the button",
+   "ms": 861,
+   "results": 18,
+   "position": 6,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7516191",
+   "search": "get investiture",
+   "found": "after the button",
+   "ms": 804,
+   "results": 10,
+   "position": 5,
+   "hidden": "Show them"
+  },
+  {
+   "id": "2688637",
+   "search": "launch token",
+   "found": "after the button",
+   "ms": 910,
+   "results": 308,
+   "position": 42,
+   "hidden": "Show them"
+  },
+  {
+   "id": "4220261",
+   "search": "receptions 2026-27 NFL",
+   "found": "after the button",
+   "ms": 862,
+   "results": 98,
+   "position": 89,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8123604",
+   "search": "USL vs",
+   "found": "after the button",
+   "ms": 837,
+   "results": 88,
+   "position": 41,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3569253",
+   "search": "Northwich vs Bootle Total",
+   "found": "after the button",
+   "ms": 845,
+   "results": 8,
+   "position": 8,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8058577",
+   "search": "vs Result",
+   "found": "after the button",
+   "ms": 839,
+   "results": 907,
+   "position": 767,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8037521",
+   "search": "Liverpool vs City",
+   "found": "after the button",
+   "ms": 903,
+   "results": 114,
+   "position": 23,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8120874",
+   "search": "Jaguars vs Colts",
+   "found": "after the button",
+   "ms": 859,
+   "results": 283,
+   "position": 84,
+   "hidden": "Show them"
+  },
+  {
+   "id": "3721745",
+   "search": "NSVV vs Kloetinge Corners",
+   "found": "after the button",
+   "ms": 811,
+   "results": 13,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "7710276",
+   "search": "charged US 2027",
+   "found": "after the button",
+   "ms": 807,
+   "results": 3,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "6645080",
+   "search": "Cason 2027",
+   "found": "after the button",
+   "ms": 827,
+   "results": 1,
+   "position": 1,
+   "hidden": "Show it"
+  },
+  {
+   "id": "3388227",
+   "search": "Oscars 2027 Best Director",
+   "found": "after the button",
+   "ms": 883,
+   "results": 50,
+   "position": 29,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8107121",
+   "search": "Kalkbrenner Points",
+   "found": "after the button",
+   "ms": 808,
+   "results": 3,
+   "position": 3,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8118861",
+   "search": "2H Spread",
+   "found": "after the button",
+   "ms": 826,
+   "results": 1050,
+   "position": 807,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8110862",
+   "search": "0 Pouso Alegre",
+   "found": "after the button",
+   "ms": 825,
+   "results": 38,
+   "position": 10,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8080965",
+   "search": "vs City More",
+   "found": "after the button",
+   "ms": 819,
+   "results": 1106,
+   "position": 194,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8125536",
+   "search": "Spread Terriers",
+   "found": "after the button",
+   "ms": 841,
+   "results": 52,
+   "position": 17,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8091220",
+   "search": "U.S aircraft carrier enters",
+   "found": "after the button",
+   "ms": 812,
+   "results": 2,
+   "position": 1,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8110351",
+   "search": "XRP Down December 30",
+   "found": "after the button",
+   "ms": 881,
+   "results": 350,
+   "position": 62,
+   "hidden": "Show them"
+  },
+  {
+   "id": "8119588",
+   "search": "Saints Team O/U",
+   "found": "after the button",
+   "ms": 828,
+   "results": 108,
+   "position": 20,
+   "hidden": "Show them"
+  }
+ ]
+}

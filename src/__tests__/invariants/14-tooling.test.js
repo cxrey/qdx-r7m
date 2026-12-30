@@ -33,7 +33,7 @@ describe('module 14: benchmarks measure what they say', () => {
   tested('DEV-04', 'the filter benchmarks still have markets to sort after their fixed dates have passed', () => {
     vi.useFakeTimers({ now: new Date('2027-01-15T00:00:00Z') });
     const markets = generateMarkets(500).map((m) => processMarket(m));
-    const shown = filterAndSort({ markets, filters: defaultFilterConfig(), searchLower: '', lookupState: defaultLookupState, portfolio: defaultPortfolio });
+    const shown = filterAndSort({ markets, filters: defaultFilterConfig(), lookupState: defaultLookupState, portfolio: defaultPortfolio });
     expect(shown.length).toBeGreaterThan(250);
   });
 

@@ -63,7 +63,7 @@ export default function FilterPanel({ filters, setFilters, categories, hasPortfo
         onChange={(v) => update('volumeRange', v)}
         displayFormat={(v) => (v >= VOLUME_FILTER_MAX ? `${formatVolumeShort(v)}+` : formatVolumeShort(v))}
         logScale
-        hint={`Only events with ${formatVolumeShort(CATALOG_MIN_VOLUME)}+ total volume are loaded. Markets under ${formatVolumeShort(CATALOG_MIN_VOLUME)} are hidden by default — lower the slider to show them.`}
+        hint={`Markets under ${formatVolumeShort(CATALOG_MIN_VOLUME)} are hidden by default: lower the slider to show them. Events under ${formatVolumeShort(CATALOG_MIN_VOLUME)} total volume are not in the table until you search.`}
       />
 
       {/* Yes Price Range */}

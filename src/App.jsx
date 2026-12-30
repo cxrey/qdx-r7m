@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import ExportReminder from './components/ExportReminder';
 import FilterPanel from './components/FilterPanel';
 import ResultsTable from './components/ResultsTable';
+import SearchStatus from './components/SearchStatus';
 import ToastContainer from './components/ToastContainer';
 
 // Code-split heavy tab components
@@ -12,51 +13,31 @@ import { useMarkets } from './hooks/useMarkets';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { useDebounce } from './hooks/useDebounce';
 import { useDirectLookup } from './hooks/useDirectLookup';
+import { useOpenMarkets } from './hooks/useOpenMarkets';
 import { usePortfolio } from './hooks/usePortfolio';
 import { useBackup } from './hooks/useBackup';
 import { useEstimateOutcomes } from './hooks/useEstimateOutcomes';
 import { PortfolioProvider } from './contexts/PortfolioContext';
 import { ALL_CATEGORIES } from './processMarket';
-import { buildIndexMap, diffPriceSnapshot, shouldRefilter, staleMarkChanged } from './utils/priceSnapshot';
+import { applyPrices, buildIndexMap, diffPriceSnapshot, shouldRefilter } from './utils/priceSnapshot';
 import { fetchLeaderboard, buildLeaderboardIndex, pruneWalletHistories } from './TradeFlowEngine';
 import { filterAndSort } from './utils/filterAndSort';
+import { searchMarkets } from './utils/marketSearch';
+import { noMatchText } from './utils/noMatchText';
 import { detectMarketLink } from './utils/detectMarketLink';
-import { produce } from 'immer';
 import ErrorBoundary from './components/ErrorBoundary';
 import { PRICE_THROTTLE_MS, THROTTLE_LOG_EVERY } from './uiConfig';
-import { DEFAULT_FILTERS } from './filterDefaults';
+import { DEFAULT_FILTERS, limitsKey, withoutLimits } from './filterDefaults';
 
 /** What the price status in the header means. */
 const PRICE_STATUS = {
-  connected: 'Prices on screen and of markets you hold update live. Beyond the first 5,000 markets, prices off screen are up to 10 minutes old.',
-  polling: 'No live connection: the prices on screen, of markets you hold and of the 300 markets with the most volume are read every 30 seconds, the rest every 10 minutes.',
+  connected: 'Prices on screen and of markets you hold update live. Beyond the first 5,000 markets, prices off screen are up to 10 minutes old, and those of markets that only a search shows are from when their list was downloaded.',
+  polling: 'No live connection: the prices on screen, of markets you hold and of the 300 markets with the most volume are read every 30 seconds, the rest every 10 minutes, except markets that only a search shows.',
 };
 
 const NO_FLASHES = {};
 const isEmpty = (obj) => Object.keys(obj).length === 0;
-
-/** `markets` with the pending prices applied; the same array if none changed. */
-function applyPrices(markets, updates, idxMap) {
-  let changed = false;
-  const next = produce(markets, draft => {
-    for (const [marketId, update] of updates) {
-      const idx = idxMap.get(marketId);
-      if (idx == null) continue;
-      const m = draft[idx];
-      const newYes = update.yesPrice ?? m.yesPrice;
-      const newNo = update.noPrice ?? m.noPrice;
-      if (staleMarkChanged(m, update)) {
-        m.priceStale = update.priceStale;
-        changed = true;
-      }
-      if (newYes === m.yesPrice && newNo === m.noPrice) continue;
-      changed = true;
-      m.yesPrice = newYes;
-      m.noPrice = newNo;
-    }
-  });
-  return changed ? next : markets;
-}
+const NO_MARKETS = [];
 
 function App() {
   const { rawMarkets, setRawMarkets, loading, error, progress, lastFetch, refresh, noteRefreshed } = useMarkets();
@@ -98,14 +79,44 @@ function App() {
   const [activeTab, setActiveTab] = useState('scanner'); // 'scanner' | 'portfolio' | 'estimates'
   const [leaderboardReady, setLeaderboardReady] = useState(false);
 
+  const debouncedSearch = useDebounce(searchInput, 300);
+
+  // Direct lookup
+  const lookup = useDirectLookup(rawMarkets);
+  const {
+    detection, fetchedMarkets, foundInLoadedId, foundIds, lookupError,
+    isLookupActive, runLookup, clearLookup,
+  } = lookup;
+  if (linked.from !== fetchedMarkets) setLinked({ from: fetchedMarkets, markets: fetchedMarkets });
+
+  // The words to search for, '' for a link or an ID. A number that turned out
+  // not to be a market's ID is a word like any other.
+  const words = useMemo(() => {
+    const text = debouncedSearch.trim();
+    const { type } = detectMarketLink(text);
+    const notAnId = type === 'MARKET_ID' && detection?.extracted === text && lookupError != null;
+    return (type === 'TEXT' && !isLookupActive) || notAnId ? text : '';
+  }, [debouncedSearch, detection, lookupError, isLookupActive]);
+
+  // The open markets that are not in rawMarkets, for a search for words
+  const { list: openList, open } = useOpenMarkets({ loaded: rawMarkets, refreshedAt: lastFetch, words });
+
   // Auto-refresh system
   const {
     autoRefreshEnabled, toggleAutoRefresh, wsStatus,
-    toasts, removeToast, handleManualRefresh, handleHistoryPrice, watchMarkets,
+    toasts, removeToast, handleManualRefresh, handleHistoryPrice, watchMarkets, restoreLivePrices,
     pricesDirtyRef, pendingPriceUpdatesRef,
-  } = useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed: noteRefreshed });
+  } = useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed: noteRefreshed, onResolved: (id) => openList.close(id) });
+  useEffect(() => openList.whenReplaced(restoreLivePrices), [openList, restoreLivePrices]);
 
-  const debouncedSearch = useDebounce(searchInput, 300);
+  // Refresh renews the other markets too, if somebody is searching them
+  const wordsRef = useRef(words);
+  wordsRef.current = words;
+  const refreshAll = useCallback(async () => {
+    openList.expire();
+    await handleManualRefresh();
+    if (wordsRef.current) openList.search();
+  }, [openList, handleManualRefresh]);
 
   // Portfolio hook
   const portfolio = usePortfolio(rawMarkets);
@@ -212,6 +223,11 @@ function App() {
           setLinked(prev => ({ ...prev, markets: applyPrices(prev.markets, snapshot, buildIndexMap(prev.markets)) }));
           Object.assign(flashes, linkedDiff.flashes);
         }
+        const openDiff = diffPriceSnapshot(openList.current.markets, snapshot, flashSeqRef.current, openList.index);
+        if (openDiff.priceChanged) {
+          openList.applyPrices(snapshot);
+          Object.assign(flashes, openDiff.flashes);
+        }
         setPriceFlashes(prev => (isEmpty(flashes) && isEmpty(prev) ? prev : flashes));
       }
 
@@ -232,14 +248,6 @@ function App() {
       }
     };
   }, []);
-
-  // Direct lookup
-  const lookup = useDirectLookup(rawMarkets);
-  const {
-    fetchedMarkets, foundInLoadedId, foundIds,
-    isLookupActive, runLookup, clearLookup,
-  } = lookup;
-  if (linked.from !== fetchedMarkets) setLinked({ from: fetchedMarkets, markets: fetchedMarkets });
 
   // Run lookup when debounced search changes (for typed input), and once
   // more when markets first load — a link pasted during the initial load
@@ -281,21 +289,30 @@ function App() {
     setSearchInput('');
   }, [clearLookup]);
 
-  // Pre-compute lowercase search text once
-  const searchLower = useMemo(() => debouncedSearch?.toLowerCase() || '', [debouncedSearch]);
+  // "Show them" for the matches that the filters hide holds until the search is
+  // cleared or the filters change
+  const limits = limitsKey(filters);
+  const [shownDespite, setShownDespite] = useState(null); // the filters it was clicked for
+  if (shownDespite != null && (!words || shownDespite !== limits)) setShownDespite(null);
+  const showHidden = shownDespite != null;
 
-  // Consolidated single-pass filter + sort (extracted to pure utility)
-  const filteredMarkets = useMemo(() => {
-    lastFilteredSourceRef.current = rawMarketsRef.current;
-    return filterAndSort({
-      markets: rawMarketsRef.current,
-      filters,
-      searchLower,
+  // First the search, then the filters: what they hide is counted
+  const unloaded = words ? open.markets : NO_MARKETS;
+  const { filteredMarkets, hidden } = useMemo(() => {
+    const loaded = rawMarketsRef.current;
+    lastFilteredSourceRef.current = loaded;
+    const matching = words ? [...searchMarkets(loaded, words), ...searchMarkets(unloaded, words)] : loaded;
+    const pass = (by) => filterAndSort({
+      markets: matching,
+      filters: by,
       lookupState: { isLookupActive, fetchedMarkets: linked.markets, foundInLoadedId, foundIds },
       portfolio,
     });
+    const passing = pass(filters);
+    const count = words ? matching.length - passing.length : 0;
+    return { filteredMarkets: showHidden && count > 0 ? pass(withoutLimits(filters)) : passing, hidden: count };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [marketsVersion, searchLower, filters, isLookupActive, linked.markets, foundInLoadedId, foundIds, portfolio.hasPortfolio, portfolio.isMarketHeld]);
+  }, [marketsVersion, words, unloaded, showHidden, filters, isLookupActive, linked.markets, foundInLoadedId, foundIds, portfolio.hasPortfolio, portfolio.isMarketHeld]);
 
   const handleFiltersChange = useCallback((updater) => {
     setFilters(updater);
@@ -427,7 +444,7 @@ function App() {
             </span>
           )}
           <button
-            onClick={handleManualRefresh}
+            onClick={refreshAll}
             disabled={loading}
             className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-sm font-medium disabled:opacity-50 transition-colors"
           >
@@ -458,16 +475,31 @@ function App() {
           />
           <PortfolioProvider value={portfolio.rowContext} details={portfolio}>
             <ErrorBoundary name="ResultsTable">
-              <ResultsTable
-                markets={filteredMarkets}
-                lookupState={lookup}
-                onClearSearch={handleClearSearch}
-                filters={filters}
-                leaderboardReady={leaderboardReady}
-                priceFlashes={priceFlashes}
-                onLivePriceUpdate={handleHistoryPrice}
-                onVisibleMarkets={keepLive}
-              />
+              <div className="flex-1 flex flex-col min-w-0">
+                {words && (
+                  <SearchStatus
+                    words={words}
+                    open={open}
+                    searched={rawMarkets.length + open.markets.length}
+                    hidden={hidden}
+                    showHidden={showHidden}
+                    onShowHidden={(show) => setShownDespite(show ? limits : null)}
+                    onRetry={() => openList.retry()}
+                  />
+                )}
+                <ResultsTable
+                  markets={filteredMarkets}
+                  lookupState={lookup}
+                  onClearSearch={handleClearSearch}
+                  filters={filters}
+                  showEvents={Boolean(words)}
+                  emptyText={words ? noMatchText({ open, hidden }) : undefined}
+                  leaderboardReady={leaderboardReady}
+                  priceFlashes={priceFlashes}
+                  onLivePriceUpdate={handleHistoryPrice}
+                  onVisibleMarkets={keepLive}
+                />
+              </div>
             </ErrorBoundary>
           </PortfolioProvider>
         </div>

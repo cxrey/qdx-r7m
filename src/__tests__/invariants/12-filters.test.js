@@ -7,6 +7,7 @@ import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, act, fireEvent, cleanup, screen } from '@testing-library/react';
 import { broken, tested, given, rng } from '../helpers/invariant';
 import { filterAndSort } from '../../utils/filterAndSort';
+import { searchMarkets } from '../../utils/marketSearch';
 import { DEFAULT_FILTERS, VOLUME_FILTER_MAX } from '../../filterDefaults';
 import { formatVolume, formatVolumeShort } from '../../formatters';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -17,7 +18,7 @@ const noLookup = { isLookupActive: false, fetchedMarkets: [], foundInLoadedId: n
 const inDays = (days) => (days == null ? null : new Date(Date.now() + days * 86_400_000).toISOString());
 const m = (id, over = {}) => ({ id, question: `Q ${id}`, description: '', volume: 100_000, yesPrice: 0.5, noPrice: 0.5, endDateIso: inDays(10), categories: ['Politics'], feeParams: null, ...over });
 const run = (markets, filters = {}, search = '') => filterAndSort({
-  markets, filters: { ...DEFAULT_FILTERS, ...filters }, searchLower: search.toLowerCase(), lookupState: noLookup, portfolio: { hasPortfolio: false, isMarketHeld: () => false },
+  markets: searchMarkets(markets, search), filters: { ...DEFAULT_FILTERS, ...filters }, lookupState: noLookup, portfolio: { hasPortfolio: false, isMarketHeld: () => false },
 }).map((x) => x.id);
 
 beforeEach(() => { localStorage.clear(); });

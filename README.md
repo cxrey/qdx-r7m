@@ -16,13 +16,21 @@ The app has three tabs at the top of the window.
 
 A table of the markets on the market website.
 
-- Search for a word, or paste a link from the market website to find that market.
+- Search for words, or paste a link from the market website to open that event or market. Links to sports and esports games work too.
 - Filter by volume (how much money has been traded), price, days left, and category.
 - Sort by volume, days left, price, or fee.
 - Click a row to open its panel. It shows the price chart, the order book (the offers to buy and sell right now), recent trades, the trading costs, and the rules that decide the outcome.
 - Click **+** on a row to write down a position (shares that you hold).
 
-Markets that belong to an event with less than $15,000 of total volume are not loaded.
+At the start, the app loads the markets of events with at least $15,000 of total volume. The search covers all open markets.
+
+**How the search works.** Type words from a market's question or from the title of its event, in any order. Capitals, accents, and most punctuation make no difference. Matches among the loaded markets appear at once. The line above the table says how many markets were searched.
+
+With your first search, the app also downloads the list of all other open markets. That is about 100,000 markets together with the loaded ones. It takes 10 to 20 seconds, about 140 requests, and about 55 MB of data. Later searches use the same list. After 2 minutes, a new search asks only for events that started since then. After 30 minutes, or after you click **Refresh**, it downloads the list again. So a market that was just added to an older event can be missing for up to 30 minutes. The line above the table says from what time the list is.
+
+**Filters and the search.** The filters also apply to what you search for. At the start, the volume filter hides markets with less than $15,000 of volume. If filters hide matches, the line above the table says how many, and **Show them** shows them.
+
+**The top of a slider means no limit.** At the top, the volume filter says `$50.0M+` and the days-left filter says `365+`. Larger volumes and later dates are included.
 
 ### Bet sizer
 
@@ -409,7 +417,7 @@ To stop the app, click the Command Prompt window and press **Ctrl + C**. If it a
 This walkthrough takes you from the opened app to a bet size. Nothing here places a bet or costs money.
 
 1. **Wait for the table.** The top of the page shows the number of markets loaded and the word **Live**.
-2. **Find a market.** Type a word in the search field at the top, such as `Fed` or `Bitcoin`.
+2. **Find a market.** Type a word in the search field at the top, such as `Fed` or `Bitcoin`. If the line above the table says that your filters hide matches, click **Show them** to see them too.
 3. **Open it.** Click an empty part of the row, for example its volume. The market's name is a link that opens the market website instead.
 4. **Read the rules.** In the panel, look for **Description & Resolution**. It says exactly what counts as Yes.
 5. **Open the bet sizer.** In the same panel, find **Position Sizer (Kelly)** and click it. It says "No Suggested Bet" and "Enter your own estimate to get a bet size." That is correct. The app does not know the answer and does not guess.
@@ -539,7 +547,8 @@ Import only adds what is missing. It never deletes, replaces, or doubles anythin
 | What | Where it goes |
 |---|---|
 | Requests for markets, prices, order books, price charts, trades, holders, and a public list of top traders. They show which markets you look at. | The market website |
-| Links and market IDs that you enter in the search field. Ordinary search words are not sent. | The market website |
+| Links, IDs, and single numbers of 4 to 8 digits that you enter in the search field, to look up the market that they name | The market website |
+| With your first search for words: requests for the list of all open markets. **The words that you type are not sent.** The search runs on your computer. The requests are the same for every search, but they show that you are searching. | The market website |
 | The IDs of markets that you hold, estimated, or have in your journal, to get their prices and outcomes | The market website |
 | Your wallet address, only if you enter one | The market website |
 | Your IP address, as with every website that you visit | The market website, GitHub, and npm |
@@ -822,11 +831,11 @@ src/
   components/      tables, charts, bet sizer, portfolio, estimates page
   hooks/           loading, refreshing, and saved state
   contexts/        the portfolio, shared between tabs
-  utils/           small helpers: filters, days left, market links
+  utils/           small helpers: search, filters, days left, market links
   *.js             the logic: requests, prices, fees, bet size, backup
   __tests__/       tests
   __benchmarks__/  speed measurements
-research/          two studies with their code and results
+research/          three studies with their code and results
 docs/images/       pictures for this README
 public/            icons
 .github/workflows/ automatic checks
@@ -865,11 +874,12 @@ APIs of the market website
 ```
 
 1. **Markets.** At the start, `src/api.js` reads all open events with at least $15,000 of volume from the Gamma API, in several volume bands at once. Web workers turn them into rows (`src/processMarket.js`).
-2. **Live prices.** `src/WebSocketPriceStream.js` connects the browser directly to the live price feed of the market website. It follows the 5,000 markets with the most volume, the markets on screen, and the markets that you hold.
-3. **Refresh.** `src/RefreshManager.js` looks for new markets every minute and reads the whole list again every 10 minutes. If the live connection keeps failing, it asks for prices every 30 seconds.
-4. **Market panel.** Order books come from the CLOB API. Price history, trades, holders, and wallet positions come from the Data API (`src/dataApi.js`).
-5. **Bet size.** `src/KellyEngine.js` takes the user's estimate. It gets the cost from the order book plus the fee (`src/executionCost.js`, `src/feeCalculator.js`), and then applies the limits from Settings. It suggests no bet if a price, a fee, or the order book is missing or out of date.
-6. **Saved data.** Everything that the user enters goes to `localStorage`. `src/backup.js` exports and imports it.
+2. **Search.** `src/utils/marketSearch.js` compares the typed words with question and event title. The first search downloads the list of all open events, whatever their volume: `src/OpenMarketList.js` decides when, and `src/openMarkets.js` does it in a web worker. The list is kept in memory and is not saved. If the website answers "too many requests" (HTTP 429), the download stops at once. It goes on where it was when the waiting time is over and you search again or click **Continue**.
+3. **Live prices.** `src/WebSocketPriceStream.js` connects the browser directly to the live price feed of the market website. It follows the 5,000 markets with the most volume, the markets on screen, and the markets that you hold.
+4. **Refresh.** `src/RefreshManager.js` looks for new markets every minute and reads the whole list again every 10 minutes. If the live connection keeps failing, it asks for prices every 30 seconds.
+5. **Market panel.** Order books come from the CLOB API. Price history, trades, holders, and wallet positions come from the Data API (`src/dataApi.js`).
+6. **Bet size.** `src/KellyEngine.js` takes the user's estimate. It gets the cost from the order book plus the fee (`src/executionCost.js`, `src/feeCalculator.js`), and then applies the limits from Settings. It suggests no bet if a price, a fee, or the order book is missing or out of date.
+7. **Saved data.** Everything that the user enters goes to `localStorage`. `src/backup.js` exports and imports it.
 
 All requests only read data. No code signs or sends an order.
 
@@ -882,6 +892,7 @@ All requests only read data. No code signs or sends an order.
 ### Research
 
 - [Do the app's default estimates beat the market's own prices?](research/default-estimate-vs-market/REPORT.md) An earlier version of the app adjusted the market's price to make its own estimate. The study tested this on 34,828 prices from April to December 2026. **There is not enough data to tell.** The adjusted estimates were as accurate as the market's prices, as far as the test can see. Their error was slightly worse, by 0.3 per 10,000, with a 95% interval from 1.9 worse to 1.3 better. The report concludes that nothing in it supports treating the default estimate as an edge. The app no longer uses it.
+- [Is every open market found by the search?](research/search-coverage/REPORT.md) The study typed a search for each of 500 open markets, picked at random, into the running app. All 500 were found: 19 at once, and 481 after a click on **Show them**, because the filters hid them.
 - [The interval on the My Estimates tab](research/my-estimates-interval/REPORT.md) tests the method behind the "Not enough data" message. The method allows a wrong verdict at most 5% of the time, no matter how often you look. In simulations it was wrong at most 3.0% of the time.
 
 ## Disclaimer

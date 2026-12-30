@@ -1,0 +1,4516 @@
+{
+ "summary": {
+  "label": "master-volume-from-zero",
+  "sample": "second",
+  "measuredAt": "2026-12-30T00:11:45.100Z",
+  "options": [
+   "--volume-from-zero"
+  ],
+  "marketsLoaded": 28260,
+  "found": "12 of 500 (2.4%)",
+  "found at once": "12 of 500 (2.4%)",
+  "found, event below the limit": "0 of 355 (0.0%)",
+  "found, event at or above it": "12 of 145 (8.3%)",
+  "found, sports": "7 of 371 (1.9%)",
+  "found, other": "5 of 129 (3.9%)",
+  "missed and still open": 488,
+  "missed, closed since the draw": 0,
+  "ms until found, median": 751,
+  "ms until found, 95th percentile": 1154,
+  "requests": {
+   "events": 81,
+   "search": 0
+  },
+  "seconds": 345
+ },
+ "rows": [
+  {
+   "id": "8118807",
+   "search": "Spread 49ers -3.5",
+   "found": null,
+   "ms": 1120,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3503726",
+   "search": "Williams 27.5+ 2026-27",
+   "found": null,
+   "ms": 1083,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4410914",
+   "search": "Croatia 2027 Nations",
+   "found": null,
+   "ms": 959,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8047325",
+   "search": "Saint Gaels W",
+   "found": null,
+   "ms": 1117,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3914476",
+   "search": "Liga Guatemala",
+   "found": null,
+   "ms": 1409,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5672250",
+   "search": "Vítkovice 2026-27 Czech championship",
+   "found": null,
+   "ms": 1123,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7988235",
+   "search": "Colts vs Browns",
+   "found": null,
+   "ms": 1373,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7895842",
+   "search": "vs Northeastern",
+   "found": null,
+   "ms": 1158,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8043345",
+   "search": "Exact Any Other",
+   "found": null,
+   "ms": 1381,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4226471",
+   "search": "Jeanty finish regular scrimmage",
+   "found": null,
+   "ms": 1405,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8122456",
+   "search": "Balogun Galatasaray",
+   "found": null,
+   "ms": 1362,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8110609",
+   "search": "Bang PRO Secret Game",
+   "found": null,
+   "ms": 1452,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8044195",
+   "search": "Palantir finish $207",
+   "found": null,
+   "ms": 1414,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7927202",
+   "search": "Sydney Wanderers More",
+   "found": null,
+   "ms": 1167,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8112635",
+   "search": "76ers Kings Exact",
+   "found": null,
+   "ms": 1245,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8113113",
+   "search": "Sportif Club Markets",
+   "found": null,
+   "ms": 1401,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7986724",
+   "search": "vs Buccaneers",
+   "found": null,
+   "ms": 1435,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8120782",
+   "search": "Raiders vs",
+   "found": null,
+   "ms": 1353,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6920544",
+   "search": "Jigga played Big halftime",
+   "found": null,
+   "ms": 1598,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8085920",
+   "search": "Shanghai 30",
+   "found": null,
+   "ms": 1218,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "2109517",
+   "search": "companies 1 December 31",
+   "found": null,
+   "ms": 1877,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8058273",
+   "search": "Glory Macarthur Markets",
+   "found": null,
+   "ms": 1169,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8057069",
+   "search": "Northampton Town Bristol",
+   "found": null,
+   "ms": 1120,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7335839",
+   "search": "Amazon.com Inc AMZN December",
+   "found": null,
+   "ms": 1261,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7300022",
+   "search": "Critics Choice Awards 2027",
+   "found": null,
+   "ms": 1049,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4411716",
+   "search": "win Champions",
+   "found": null,
+   "ms": 1125,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3848855",
+   "search": "Schalke 15th",
+   "found": null,
+   "ms": 1098,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8115775",
+   "search": "Seahawks vs Panthers",
+   "found": null,
+   "ms": 1147,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7518589",
+   "search": "next Meta Muse 17",
+   "found": null,
+   "ms": 1052,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8078064",
+   "search": "Vercelli 1892",
+   "found": null,
+   "ms": 1568,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8047097",
+   "search": "Alabama Old",
+   "found": null,
+   "ms": 1416,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3502733",
+   "search": "yards 2026-27 NFL season",
+   "found": null,
+   "ms": 1447,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8117857",
+   "search": "2Q O/U 13.5",
+   "found": null,
+   "ms": 1403,
+   "results": 5,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7985929",
+   "search": "Ravens vs Bengals",
+   "found": null,
+   "ms": 1482,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8129851",
+   "search": "VCU vs",
+   "found": null,
+   "ms": 1150,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3545104",
+   "search": "Stade runner-up Ligue",
+   "found": null,
+   "ms": 1546,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8081430",
+   "search": "Half O/U",
+   "found": null,
+   "ms": 1750,
+   "results": 60,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7835470",
+   "search": "Shi Taifeng Politburo 30",
+   "found": null,
+   "ms": 1082,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8053517",
+   "search": "Wealdstone FC vs Score",
+   "found": null,
+   "ms": 1198,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4412663",
+   "search": "declare problem",
+   "found": null,
+   "ms": 1301,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7002447",
+   "search": "Television Golden",
+   "found": null,
+   "ms": 1442,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3503822",
+   "search": "3,274.5+ 2026-27 NFL",
+   "found": null,
+   "ms": 1244,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7888433",
+   "search": "Mélenchon win first 2027",
+   "found": null,
+   "ms": 1325,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4300422",
+   "search": "FC Hill 4.5 Total",
+   "found": null,
+   "ms": 1242,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3005134",
+   "search": "Football Scrimmage Touchdowns",
+   "found": null,
+   "ms": 2225,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8014150",
+   "search": "publicly December",
+   "found": null,
+   "ms": 2504,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8107171",
+   "search": "O/U 1.5",
+   "found": "at once",
+   "ms": 1719,
+   "results": 556,
+   "position": 169
+  },
+  {
+   "id": "6645466",
+   "search": "first win",
+   "found": null,
+   "ms": 1305,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8056042",
+   "search": "Score FC 2 4",
+   "found": null,
+   "ms": 1365,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8115893",
+   "search": "Saints vs Falcons",
+   "found": null,
+   "ms": 1227,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8129606",
+   "search": "Down December 4:40PM-4:45PM",
+   "found": null,
+   "ms": 1536,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4886416",
+   "search": "FC Anstey Total",
+   "found": null,
+   "ms": 1554,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3503992",
+   "search": "Pro Football Highest-Rated Defense",
+   "found": null,
+   "ms": 1259,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8120096",
+   "search": "4Q Spread -14.5",
+   "found": null,
+   "ms": 1348,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8092019",
+   "search": "Birmingham City FC vs",
+   "found": null,
+   "ms": 1184,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8095234",
+   "search": "Melbourne Wellington Phoenix",
+   "found": null,
+   "ms": 1251,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8130102",
+   "search": "30 ET",
+   "found": null,
+   "ms": 1495,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8129448",
+   "search": "East vs More",
+   "found": null,
+   "ms": 1241,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7278017",
+   "search": "Ornn H100 rental",
+   "found": "at once",
+   "ms": 724,
+   "results": 128,
+   "position": 24
+  },
+  {
+   "id": "8128815",
+   "search": "Green UAB Blazers",
+   "found": null,
+   "ms": 1229,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8106235",
+   "search": "Down December",
+   "found": null,
+   "ms": 1452,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8121954",
+   "search": "Browns vs Bengals",
+   "found": null,
+   "ms": 1553,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5653513",
+   "search": "2027 trade deadline",
+   "found": null,
+   "ms": 1100,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8082744",
+   "search": "Jiří champion 2027",
+   "found": null,
+   "ms": 1224,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5652368",
+   "search": "Edwards game",
+   "found": null,
+   "ms": 1063,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8075660",
+   "search": "US Giana",
+   "found": null,
+   "ms": 1485,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8070521",
+   "search": "Exeter More",
+   "found": null,
+   "ms": 1166,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8040373",
+   "search": "Valencia Deportivo",
+   "found": null,
+   "ms": 1481,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8105269",
+   "search": "Spread Rockets -25.5",
+   "found": null,
+   "ms": 1286,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8109703",
+   "search": "Down December",
+   "found": null,
+   "ms": 1603,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7852599",
+   "search": "Lab Vals",
+   "found": null,
+   "ms": 1476,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3914073",
+   "search": "finish 2",
+   "found": null,
+   "ms": 1329,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3913640",
+   "search": "Teams 2026-27",
+   "found": null,
+   "ms": 1456,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7973003",
+   "search": "Baylor vs Missouri",
+   "found": null,
+   "ms": 1526,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8090412",
+   "search": "Wydad Sportif Témara Markets",
+   "found": null,
+   "ms": 1225,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6973872",
+   "search": "win Alabama 2028 Election",
+   "found": null,
+   "ms": 1396,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6920538",
+   "search": "songs played Game",
+   "found": null,
+   "ms": 1577,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8063722",
+   "search": "Syracuse Orange vs Seminoles",
+   "found": null,
+   "ms": 1186,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7335907",
+   "search": "hit December",
+   "found": null,
+   "ms": 1264,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5176826",
+   "search": "2 lab 2026",
+   "found": null,
+   "ms": 1364,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8087177",
+   "search": "Highest temperature Chicago 30",
+   "found": null,
+   "ms": 1462,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8115129",
+   "search": "vs Score",
+   "found": null,
+   "ms": 1356,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4226537",
+   "search": "Pro Leader",
+   "found": null,
+   "ms": 2093,
+   "results": 15,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7590596",
+   "search": "2027 Election",
+   "found": null,
+   "ms": 1274,
+   "results": 2,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8080131",
+   "search": "Hapoel Tikva FC",
+   "found": null,
+   "ms": 1334,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7888219",
+   "search": "French Place",
+   "found": null,
+   "ms": 1239,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8128908",
+   "search": "Hatters Trojans",
+   "found": null,
+   "ms": 1163,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5463083",
+   "search": "Guanajuato Congress Election Winner",
+   "found": null,
+   "ms": 1212,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3764216",
+   "search": "Tucker top-5 TE 2026-27",
+   "found": null,
+   "ms": 856,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8131218",
+   "search": "December 7:00PM-7:05PM",
+   "found": null,
+   "ms": 1024,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8070586",
+   "search": "FC Rovers",
+   "found": null,
+   "ms": 946,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5177030",
+   "search": "ByteDance AI end 2026",
+   "found": null,
+   "ms": 961,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8015798",
+   "search": "Hapoel Exact",
+   "found": null,
+   "ms": 1052,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7362353",
+   "search": "average Ornn H200 December",
+   "found": null,
+   "ms": 1141,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8103144",
+   "search": "Mitchell Rebounds O/U 2.5",
+   "found": null,
+   "ms": 863,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3503599",
+   "search": "699.5+ 2026-27",
+   "found": null,
+   "ms": 1275,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8115241",
+   "search": "Motherwell FC Exact",
+   "found": null,
+   "ms": 909,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7930520",
+   "search": "Auckland Adelaide United Exact",
+   "found": null,
+   "ms": 1126,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7888921",
+   "search": "Presidential Round Place",
+   "found": null,
+   "ms": 1100,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3544359",
+   "search": "Radnik SuperLiga",
+   "found": null,
+   "ms": 1006,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4389219",
+   "search": "price $PONS hit 2026",
+   "found": null,
+   "ms": 1358,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8042469",
+   "search": "Chennaiyin FC vs Odisha",
+   "found": null,
+   "ms": 1602,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3678428",
+   "search": "Elvas CAD Roque Corners",
+   "found": null,
+   "ms": 1259,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8126031",
+   "search": "George -33.5",
+   "found": null,
+   "ms": 1266,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3544498",
+   "search": "Slovak Niké",
+   "found": null,
+   "ms": 1122,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3377148",
+   "search": "2027 Best Hairstyling Winner",
+   "found": null,
+   "ms": 1220,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8080901",
+   "search": "Spread County -5.5",
+   "found": null,
+   "ms": 1610,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8130029",
+   "search": "3 Manchester",
+   "found": null,
+   "ms": 1100,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8071928",
+   "search": "Calcio Foggia Crotone More",
+   "found": null,
+   "ms": 1189,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3847733",
+   "search": "Lig qualify 2027-28",
+   "found": null,
+   "ms": 1318,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8099299",
+   "search": "Denver Colorado Buffaloes",
+   "found": null,
+   "ms": 1589,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8106725",
+   "search": "Difaâ Fès Exact Score",
+   "found": null,
+   "ms": 1359,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8102201",
+   "search": "Rushing O/U",
+   "found": null,
+   "ms": 1820,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7562104",
+   "search": "SK hit",
+   "found": null,
+   "ms": 1435,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8123211",
+   "search": "team Anthony Davis join",
+   "found": null,
+   "ms": 1444,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8130747",
+   "search": "Magic vs Hornets",
+   "found": null,
+   "ms": 1440,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3074916",
+   "search": "Liga MX",
+   "found": "at once",
+   "ms": 1121,
+   "results": 50,
+   "position": 20
+  },
+  {
+   "id": "8051182",
+   "search": "US Calcio",
+   "found": null,
+   "ms": 1251,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8113177",
+   "search": "Bucks Thunder",
+   "found": null,
+   "ms": 1255,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8057439",
+   "search": "Real Madrid",
+   "found": null,
+   "ms": 1364,
+   "results": 51,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8126076",
+   "search": "USC Purdue",
+   "found": null,
+   "ms": 1343,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8055465",
+   "search": "Chelsea FC vs Corners",
+   "found": null,
+   "ms": 1228,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4332309",
+   "search": "FC Alpendorada AD First",
+   "found": null,
+   "ms": 1452,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8099851",
+   "search": "Hove Albion vs First",
+   "found": null,
+   "ms": 1415,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8126291",
+   "search": "FC vs Coventry Score",
+   "found": null,
+   "ms": 1555,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8082801",
+   "search": "Lightweight 2027",
+   "found": null,
+   "ms": 1420,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8035858",
+   "search": "Hove O/U",
+   "found": null,
+   "ms": 1183,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8124668",
+   "search": "FC Exact Score",
+   "found": null,
+   "ms": 1169,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8103427",
+   "search": "NEOM 3.5",
+   "found": null,
+   "ms": 1362,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8127605",
+   "search": "Spread Furman -4.5",
+   "found": null,
+   "ms": 1278,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7986686",
+   "search": "Buccaneers O/U",
+   "found": null,
+   "ms": 1132,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7881679",
+   "search": "delay earth export",
+   "found": null,
+   "ms": 1364,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8125756",
+   "search": "SC Saudi",
+   "found": null,
+   "ms": 1501,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8122166",
+   "search": "Jets vs Bills",
+   "found": null,
+   "ms": 1104,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "2772199",
+   "search": "Champions League Champion",
+   "found": "at once",
+   "ms": 751,
+   "results": 35,
+   "position": 33
+  },
+  {
+   "id": "5670861",
+   "search": "m0NESY play",
+   "found": "at once",
+   "ms": 543,
+   "results": 20,
+   "position": 1
+  },
+  {
+   "id": "3529423",
+   "search": "Sønderjyske 2026-27 Denmark Superliga",
+   "found": null,
+   "ms": 1239,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8044201",
+   "search": "finish week",
+   "found": null,
+   "ms": 1010,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8113368",
+   "search": "Dundee FC",
+   "found": null,
+   "ms": 1011,
+   "results": 37,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3544495",
+   "search": "Slovak 2026-27 Runner-Up",
+   "found": null,
+   "ms": 1007,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7991634",
+   "search": "Crystal Palace Exact Score",
+   "found": null,
+   "ms": 1252,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3848963",
+   "search": "Swiss League Place",
+   "found": null,
+   "ms": 1116,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7821837",
+   "search": "$15B 2027",
+   "found": null,
+   "ms": 1050,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8044202",
+   "search": "Palantir PLTR above end",
+   "found": null,
+   "ms": 1087,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8003580",
+   "search": "Galatasaray Markets",
+   "found": null,
+   "ms": 1239,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8075828",
+   "search": "Score 4",
+   "found": null,
+   "ms": 1316,
+   "results": 127,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8123092",
+   "search": "Tetairoa O/U",
+   "found": null,
+   "ms": 1119,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6645350",
+   "search": "Devin 2027 NBA All-Star",
+   "found": null,
+   "ms": 1313,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8091812",
+   "search": "leading halftime",
+   "found": null,
+   "ms": 1304,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8122708",
+   "search": "Heat Mavericks",
+   "found": null,
+   "ms": 1392,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8123921",
+   "search": "76ers vs Kings",
+   "found": null,
+   "ms": 1367,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8054916",
+   "search": "Score Calcio 3 US",
+   "found": null,
+   "ms": 1345,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4175681",
+   "search": "UEFA Europa League quarterfinal",
+   "found": "at once",
+   "ms": 743,
+   "results": 13,
+   "position": 9
+  },
+  {
+   "id": "8110354",
+   "search": "Down December 30 5:35AM-5:40AM",
+   "found": null,
+   "ms": 1159,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8112681",
+   "search": "Spread Port FC -4.5",
+   "found": null,
+   "ms": 1160,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8105642",
+   "search": "Wildcats -13.5",
+   "found": null,
+   "ms": 1271,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "2697672",
+   "search": "Linera launch token",
+   "found": null,
+   "ms": 1133,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7277986",
+   "search": "average December",
+   "found": null,
+   "ms": 1037,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7936420",
+   "search": "Chiefs vs Chargers",
+   "found": null,
+   "ms": 1539,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8056428",
+   "search": "Lille vs RC",
+   "found": null,
+   "ms": 1394,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7991749",
+   "search": "Exact Newcastle",
+   "found": null,
+   "ms": 1342,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8090479",
+   "search": "Athletic More Markets",
+   "found": null,
+   "ms": 1201,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7952694",
+   "search": "East O/U",
+   "found": null,
+   "ms": 1401,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7670536",
+   "search": "Ross 2027 Salt City",
+   "found": null,
+   "ms": 1963,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8079266",
+   "search": "Exact FC Albion",
+   "found": null,
+   "ms": 1571,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "1250459",
+   "search": "Africa Annual",
+   "found": null,
+   "ms": 1162,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8039887",
+   "search": "Bournemouth vs Aston FC",
+   "found": null,
+   "ms": 1180,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7850401",
+   "search": "State vs O/U 71.5",
+   "found": null,
+   "ms": 1391,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7342214",
+   "search": "ship traffic through",
+   "found": "at once",
+   "ms": 1004,
+   "results": 60,
+   "position": 43
+  },
+  {
+   "id": "3847660",
+   "search": "Chance qualify UEFA",
+   "found": null,
+   "ms": 1123,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8104876",
+   "search": "Ethereum Down 8:55PM-9:00PM ET",
+   "found": null,
+   "ms": 1479,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8099594",
+   "search": "Spread Utah State Aggies",
+   "found": null,
+   "ms": 1579,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7973115",
+   "search": "BYU vs Georgia 1Q",
+   "found": null,
+   "ms": 1233,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8079449",
+   "search": "vs Park Score",
+   "found": null,
+   "ms": 1067,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8038673",
+   "search": "Exact Score 1",
+   "found": null,
+   "ms": 1293,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8062484",
+   "search": "Chennaiyin Odisha Exact Score",
+   "found": null,
+   "ms": 1335,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3358009",
+   "search": "Governor Election",
+   "found": "at once",
+   "ms": 596,
+   "results": 337,
+   "position": 252
+  },
+  {
+   "id": "8121461",
+   "search": "1H Spread Chargers",
+   "found": null,
+   "ms": 1359,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8118295",
+   "search": "2H Spread Panthers -9.5",
+   "found": null,
+   "ms": 1284,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8059930",
+   "search": "Palace Markets",
+   "found": null,
+   "ms": 1273,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8055081",
+   "search": "FC vs Barrow",
+   "found": null,
+   "ms": 1233,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3075018",
+   "search": "Clean Sheets",
+   "found": null,
+   "ms": 1404,
+   "results": 102,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8035492",
+   "search": "Rayo Total Corners",
+   "found": null,
+   "ms": 1455,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7104801",
+   "search": "Democratic December",
+   "found": null,
+   "ms": 1281,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6645364",
+   "search": "Morant 2027 All-Star",
+   "found": null,
+   "ms": 1101,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8086004",
+   "search": "temperature Amsterdam 8°C 30",
+   "found": null,
+   "ms": 1176,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8080868",
+   "search": "Grimsby FC O/U 3.5",
+   "found": null,
+   "ms": 1271,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8101992",
+   "search": "Spread Florida Gators -63.5",
+   "found": null,
+   "ms": 1223,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7936503",
+   "search": "Exact Dolphins 14-20",
+   "found": null,
+   "ms": 1379,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8077426",
+   "search": "AC Union Brescia More",
+   "found": null,
+   "ms": 1575,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7986636",
+   "search": "vs Buccaneers",
+   "found": null,
+   "ms": 1257,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8042603",
+   "search": "Exact Score Any",
+   "found": null,
+   "ms": 1626,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8120199",
+   "search": "Bears vs",
+   "found": null,
+   "ms": 1195,
+   "results": 29,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8105063",
+   "search": "Black Bears vs",
+   "found": null,
+   "ms": 1178,
+   "results": 29,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3157305",
+   "search": "Oscars Best Actress Winner",
+   "found": null,
+   "ms": 1061,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7002597",
+   "search": "Series Globes",
+   "found": null,
+   "ms": 1217,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8068344",
+   "search": "temperature December",
+   "found": null,
+   "ms": 827,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8044090",
+   "search": "NVDA week December above",
+   "found": null,
+   "ms": 1015,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8118136",
+   "search": "Steelers vs Ravens",
+   "found": null,
+   "ms": 833,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8096893",
+   "search": "FC Bournemouth 1st 0.5",
+   "found": null,
+   "ms": 962,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "2683297",
+   "search": "Adam Novotný 2026-27 Calder",
+   "found": null,
+   "ms": 960,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8106496",
+   "search": "BNB Up 29",
+   "found": null,
+   "ms": 1226,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5652715",
+   "search": "Kyrie Efficiency 2026-27",
+   "found": null,
+   "ms": 984,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3502669",
+   "search": "touchdowns regular",
+   "found": null,
+   "ms": 1304,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8001333",
+   "search": "Eagles Dukes",
+   "found": null,
+   "ms": 983,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "679059",
+   "search": "Marion French presidential election",
+   "found": null,
+   "ms": 1288,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8110524",
+   "search": "W35 Pune Arora vs",
+   "found": null,
+   "ms": 1292,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7973180",
+   "search": "Texas vs Wake",
+   "found": null,
+   "ms": 1294,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7986236",
+   "search": "Spread Chargers -3.5",
+   "found": null,
+   "ms": 1906,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5652036",
+   "search": "2026-27 Assists Game",
+   "found": null,
+   "ms": 1464,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7680120",
+   "search": "best lab February 15",
+   "found": null,
+   "ms": 1517,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3127295",
+   "search": "Monster launch token",
+   "found": null,
+   "ms": 1211,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3399376",
+   "search": "Valencia CF Total",
+   "found": null,
+   "ms": 1435,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8102357",
+   "search": "Miami FL vs Utah",
+   "found": null,
+   "ms": 1201,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8097314",
+   "search": "vs Belmont 156.5",
+   "found": null,
+   "ms": 957,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8111194",
+   "search": "United Markets",
+   "found": null,
+   "ms": 1312,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8061984",
+   "search": "Score Hibernian 0 St",
+   "found": null,
+   "ms": 1010,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4336189",
+   "search": "listed Bybit days TGE",
+   "found": null,
+   "ms": 1051,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "2303265",
+   "search": "Rodríguez sentenced",
+   "found": null,
+   "ms": 1064,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8003550",
+   "search": "Galatasaray vs Both",
+   "found": null,
+   "ms": 1156,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8119627",
+   "search": "Dolphins vs Patriots",
+   "found": null,
+   "ms": 1130,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3061226",
+   "search": "Ljungskile vs Sandvikens Total",
+   "found": null,
+   "ms": 1102,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8118503",
+   "search": "Spread Cowboys -14.5",
+   "found": null,
+   "ms": 1151,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7987943",
+   "search": "Giants vs Cowboys",
+   "found": null,
+   "ms": 899,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8087153",
+   "search": "Highest temperature December",
+   "found": null,
+   "ms": 1126,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8110516",
+   "search": "Kamilla Bartone",
+   "found": null,
+   "ms": 1003,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3338014",
+   "search": "5 10:55AM-11:00AM ET",
+   "found": null,
+   "ms": 1132,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8117487",
+   "search": "Packers -6.5",
+   "found": null,
+   "ms": 1065,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5652141",
+   "search": "lead NBA made",
+   "found": null,
+   "ms": 1139,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6400516",
+   "search": "2027 Women's d'Or",
+   "found": null,
+   "ms": 1072,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3914254",
+   "search": "Skalica sheets Slovak Niké",
+   "found": null,
+   "ms": 908,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8041602",
+   "search": "FC vs O/U Corners",
+   "found": null,
+   "ms": 775,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4371221",
+   "search": "League 2026-27",
+   "found": null,
+   "ms": 955,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8039350",
+   "search": "XRP above January 1",
+   "found": null,
+   "ms": 832,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5176945",
+   "search": "AI Style Control",
+   "found": null,
+   "ms": 979,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8112798",
+   "search": "Bucks vs Thunder",
+   "found": null,
+   "ms": 1471,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6096529",
+   "search": "Score Dubai 1 FC",
+   "found": null,
+   "ms": 1441,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3764134",
+   "search": "Fantasy Top 5 WRs",
+   "found": null,
+   "ms": 1121,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "2054227",
+   "search": "2027 Presidential ballot",
+   "found": null,
+   "ms": 1102,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4370641",
+   "search": "record UEFA",
+   "found": null,
+   "ms": 1025,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3238128",
+   "search": "SAD Corners",
+   "found": null,
+   "ms": 1228,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8110796",
+   "search": "Up 30",
+   "found": null,
+   "ms": 1098,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8128862",
+   "search": "vs Chargers",
+   "found": null,
+   "ms": 1390,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8112577",
+   "search": "Exact Margin Hawks 6-10",
+   "found": null,
+   "ms": 1697,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7735955",
+   "search": "2028 Utah Democratic Winner",
+   "found": null,
+   "ms": 1309,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8050276",
+   "search": "vs Clara Markets",
+   "found": null,
+   "ms": 1406,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8120375",
+   "search": "Seahawks vs Rams",
+   "found": null,
+   "ms": 1221,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8095422",
+   "search": "Nassr Saudi Club 2",
+   "found": null,
+   "ms": 1347,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8108209",
+   "search": "76ers vs Kings",
+   "found": null,
+   "ms": 1262,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3503453",
+   "search": "Jalen rushing",
+   "found": null,
+   "ms": 1239,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "2761052",
+   "search": "USMCA extended 2026",
+   "found": null,
+   "ms": 1145,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7990813",
+   "search": "2027 ATP Year-End 1",
+   "found": null,
+   "ms": 1408,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3914194",
+   "search": "Mladost Lučani clean",
+   "found": null,
+   "ms": 1570,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5176868",
+   "search": "Baidu third-best AI end",
+   "found": null,
+   "ms": 1657,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8114947",
+   "search": "Up Down",
+   "found": null,
+   "ms": 2468,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3765286",
+   "search": "Bauchi Nigeria Election",
+   "found": null,
+   "ms": 1430,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7854535",
+   "search": "Island Saint Hawks",
+   "found": null,
+   "ms": 1170,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8130769",
+   "search": "Moussa Diabaté Rebounds",
+   "found": null,
+   "ms": 1443,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8129288",
+   "search": "Down 4:20PM-4:25PM",
+   "found": null,
+   "ms": 1734,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8060109",
+   "search": "Spread Athletic",
+   "found": null,
+   "ms": 1489,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7990389",
+   "search": "FC vs More Markets",
+   "found": null,
+   "ms": 1274,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7854850",
+   "search": "State W",
+   "found": null,
+   "ms": 1088,
+   "results": 183,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8128428",
+   "search": "O/U 49.5",
+   "found": null,
+   "ms": 1198,
+   "results": 18,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8053535",
+   "search": "4 Aldershot",
+   "found": null,
+   "ms": 898,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4153882",
+   "search": "Daejon guilty crime 30",
+   "found": null,
+   "ms": 1160,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7966225",
+   "search": "Democratic Senate",
+   "found": null,
+   "ms": 1339,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8055120",
+   "search": "Harriers 2027-01-02",
+   "found": null,
+   "ms": 1284,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7848859",
+   "search": "control released",
+   "found": null,
+   "ms": 1123,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8069866",
+   "search": "Toronto 29",
+   "found": null,
+   "ms": 1178,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7917694",
+   "search": "Saint Billikens W",
+   "found": null,
+   "ms": 1299,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5049450",
+   "search": "Teams Record 80+",
+   "found": null,
+   "ms": 1575,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7836097",
+   "search": "Kentucky 2028",
+   "found": null,
+   "ms": 1325,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7492172",
+   "search": "Israel against",
+   "found": null,
+   "ms": 1102,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8126377",
+   "search": "Grok Model released",
+   "found": null,
+   "ms": 1279,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8127268",
+   "search": "Clermont Pau FC 5.5",
+   "found": null,
+   "ms": 1185,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7989230",
+   "search": "earthquake worldwide 31",
+   "found": null,
+   "ms": 1238,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8105421",
+   "search": "vs State 149.5",
+   "found": null,
+   "ms": 1201,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8043668",
+   "search": "Jazira UAE vs",
+   "found": null,
+   "ms": 1343,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8040187",
+   "search": "de Fútbol vs",
+   "found": null,
+   "ms": 1181,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8128978",
+   "search": "Patrick Rushing O/U 29.5",
+   "found": null,
+   "ms": 1676,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8057838",
+   "search": "AC Savoia Picerno",
+   "found": null,
+   "ms": 1365,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7362356",
+   "search": "Ornn rental September above",
+   "found": null,
+   "ms": 1172,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8124507",
+   "search": "Precious 3-Pointers 1.5",
+   "found": null,
+   "ms": 1089,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8050844",
+   "search": "Town FC",
+   "found": null,
+   "ms": 1415,
+   "results": 37,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6057274",
+   "search": "vs Exact Score",
+   "found": null,
+   "ms": 1075,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7929936",
+   "search": "next Gemini Krypton",
+   "found": null,
+   "ms": 1061,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4620167",
+   "search": "vs 6 Junio Corners",
+   "found": null,
+   "ms": 1706,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8117652",
+   "search": "Titans vs Texans",
+   "found": null,
+   "ms": 1747,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4368343",
+   "search": "Paris Saint-Germain UCL league",
+   "found": null,
+   "ms": 1319,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8117099",
+   "search": "Broncos Patriots",
+   "found": null,
+   "ms": 1136,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3091051",
+   "search": "China x clash",
+   "found": null,
+   "ms": 1010,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8102855",
+   "search": "Norman Points",
+   "found": null,
+   "ms": 1423,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8105571",
+   "search": "State Eagles vs UMBC",
+   "found": null,
+   "ms": 1127,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8031257",
+   "search": "hynix SKHY $132 January",
+   "found": null,
+   "ms": 1352,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8058937",
+   "search": "CF Total",
+   "found": null,
+   "ms": 1143,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8036481",
+   "search": "Spread Lazio",
+   "found": null,
+   "ms": 1305,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8080974",
+   "search": "vs Stoke",
+   "found": null,
+   "ms": 1277,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8113925",
+   "search": "FC O/U 5.5",
+   "found": null,
+   "ms": 1477,
+   "results": 6,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5651937",
+   "search": "Assists Per",
+   "found": "at once",
+   "ms": 822,
+   "results": 50,
+   "position": 24
+  },
+  {
+   "id": "8098685",
+   "search": "FC vs 9.5",
+   "found": null,
+   "ms": 1338,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6645438",
+   "search": "No 2027",
+   "found": null,
+   "ms": 1494,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8078705",
+   "search": "2027 Men's Wimbledon",
+   "found": null,
+   "ms": 1308,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8069786",
+   "search": "FC Town",
+   "found": null,
+   "ms": 1313,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8057765",
+   "search": "RC Alsace Score",
+   "found": null,
+   "ms": 1254,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8089162",
+   "search": "FC vs",
+   "found": null,
+   "ms": 1814,
+   "results": 860,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8081757",
+   "search": "Alavés First",
+   "found": null,
+   "ms": 2069,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7978141",
+   "search": "Elon December 25 2027",
+   "found": null,
+   "ms": 1109,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8061755",
+   "search": "vs Corners",
+   "found": null,
+   "ms": 1697,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7913467",
+   "search": "level Dubai",
+   "found": null,
+   "ms": 995,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5652782",
+   "search": "NBA Regular Record",
+   "found": null,
+   "ms": 1229,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8109343",
+   "search": "Up Down December 30",
+   "found": null,
+   "ms": 1341,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5050868",
+   "search": "win 2026-27 Richard Trophy",
+   "found": null,
+   "ms": 1396,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7967283",
+   "search": "Next Israel Police Commissioner",
+   "found": "at once",
+   "ms": 709,
+   "results": 17,
+   "position": 17
+  },
+  {
+   "id": "3957487",
+   "search": "Pedro win Season",
+   "found": null,
+   "ms": 1447,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8054735",
+   "search": "Udinese vs O/U",
+   "found": null,
+   "ms": 1088,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8121283",
+   "search": "Lions 26.5",
+   "found": null,
+   "ms": 1151,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5162364",
+   "search": "League Finishers",
+   "found": null,
+   "ms": 927,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6400695",
+   "search": "Kansas 1",
+   "found": null,
+   "ms": 825,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7988237",
+   "search": "Colts vs Browns",
+   "found": null,
+   "ms": 861,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3816085",
+   "search": "AFC Rushden Corners",
+   "found": null,
+   "ms": 841,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4757843",
+   "search": "FC vs Turriff Total",
+   "found": null,
+   "ms": 829,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8056642",
+   "search": "Exact Burton",
+   "found": null,
+   "ms": 950,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3502831",
+   "search": "TreVeyon Regular Touchdowns",
+   "found": null,
+   "ms": 882,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7948486",
+   "search": "Wellington United",
+   "found": null,
+   "ms": 842,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3503198",
+   "search": "NFL season",
+   "found": null,
+   "ms": 920,
+   "results": 1511,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8084410",
+   "search": "Exact 2",
+   "found": null,
+   "ms": 803,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6641583",
+   "search": "2027 Europa League winner",
+   "found": null,
+   "ms": 839,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8120870",
+   "search": "Jaguars vs Colts",
+   "found": null,
+   "ms": 806,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7214176",
+   "search": "US crude 2026",
+   "found": null,
+   "ms": 801,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8100923",
+   "search": "hit December 31 2027",
+   "found": null,
+   "ms": 818,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8091540",
+   "search": "approval rating 1",
+   "found": null,
+   "ms": 860,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6404251",
+   "search": "Russia February",
+   "found": null,
+   "ms": 866,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3682054",
+   "search": "qualify 2027-28",
+   "found": null,
+   "ms": 798,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3682952",
+   "search": "Levante 2027-28 Conference League",
+   "found": null,
+   "ms": 971,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5686280",
+   "search": "Best Screenplay Nominations",
+   "found": null,
+   "ms": 982,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5622472",
+   "search": "Christine first 2027",
+   "found": null,
+   "ms": 1273,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8098787",
+   "search": "FC vs City Corners",
+   "found": null,
+   "ms": 1050,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3399373",
+   "search": "CF Mestalla O/U Total",
+   "found": null,
+   "ms": 1028,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7973279",
+   "search": "Oklahoma vs Wisconsin",
+   "found": null,
+   "ms": 901,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8102677",
+   "search": "Bulls vs Hawks",
+   "found": null,
+   "ms": 869,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7992577",
+   "search": "Spread Liverpool -3.5",
+   "found": null,
+   "ms": 815,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6403134",
+   "search": "Israel Decision",
+   "found": null,
+   "ms": 820,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7405318",
+   "search": "NVDA close",
+   "found": null,
+   "ms": 1044,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3201966",
+   "search": "Axis December 31",
+   "found": null,
+   "ms": 992,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8099442",
+   "search": "Princeton Mary's",
+   "found": null,
+   "ms": 904,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8105028",
+   "search": "Up December 9:00PM-10:00PM ET",
+   "found": null,
+   "ms": 1073,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8105918",
+   "search": "Iowa State Cyclones -47.5",
+   "found": null,
+   "ms": 1117,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "1539656",
+   "search": "vs Top Batter",
+   "found": null,
+   "ms": 1395,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8100867",
+   "search": "January 31",
+   "found": "at once",
+   "ms": 1154,
+   "results": 554,
+   "position": 165
+  },
+  {
+   "id": "8073205",
+   "search": "Cup 92 Bristol",
+   "found": null,
+   "ms": 1171,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "678421",
+   "search": "grossing movie 2026",
+   "found": null,
+   "ms": 1208,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5084985",
+   "search": "Regular Season Points",
+   "found": null,
+   "ms": 1229,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8068380",
+   "search": "Austin 31°F",
+   "found": null,
+   "ms": 1395,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6530635",
+   "search": "Code Lab end",
+   "found": null,
+   "ms": 1324,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8105229",
+   "search": "vs Trail",
+   "found": null,
+   "ms": 1120,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8104111",
+   "search": "Heat vs Mavericks",
+   "found": null,
+   "ms": 1402,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4411039",
+   "search": "UEFA Nations League 2026-27",
+   "found": null,
+   "ms": 1789,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8111741",
+   "search": "Clippers vs Pacers",
+   "found": null,
+   "ms": 1137,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7991618",
+   "search": "Exact Score Palace",
+   "found": null,
+   "ms": 1350,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7326399",
+   "search": "Vera Rubin on-demand March",
+   "found": null,
+   "ms": 1410,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8118814",
+   "search": "1H 49ers",
+   "found": null,
+   "ms": 1273,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3358627",
+   "search": "Daylín García Ruvalcaba Election",
+   "found": null,
+   "ms": 1584,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6404257",
+   "search": "Bank Canada Decision March",
+   "found": null,
+   "ms": 1475,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7987019",
+   "search": "Steelers Titans",
+   "found": null,
+   "ms": 1389,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8128046",
+   "search": "IU Northern Norse",
+   "found": null,
+   "ms": 1669,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8024362",
+   "search": "price $50,000 December 31",
+   "found": null,
+   "ms": 1597,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8003548",
+   "search": "O/U 7.5",
+   "found": null,
+   "ms": 1506,
+   "results": 203,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7476592",
+   "search": "gas hit end December",
+   "found": null,
+   "ms": 1244,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8091806",
+   "search": "Exact Score Any",
+   "found": null,
+   "ms": 1435,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8024818",
+   "search": "CF vs Exact",
+   "found": null,
+   "ms": 1203,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4567154",
+   "search": "Tour Semifinals",
+   "found": null,
+   "ms": 1295,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8121029",
+   "search": "Jaguars 4Q O/U",
+   "found": null,
+   "ms": 1327,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3503037",
+   "search": "Jefferson Season Touchdowns",
+   "found": null,
+   "ms": 1798,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8062031",
+   "search": "Exact Score 3 Dundee",
+   "found": null,
+   "ms": 1682,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8017436",
+   "search": "Score Club Juarez",
+   "found": null,
+   "ms": 1190,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3914151",
+   "search": "Shakhtar League",
+   "found": null,
+   "ms": 1681,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8058226",
+   "search": "Parma Calcio O/U 5.5",
+   "found": null,
+   "ms": 1651,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3347370",
+   "search": "George Presidential",
+   "found": null,
+   "ms": 1174,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8104139",
+   "search": "Daniel Gafford 13.5",
+   "found": null,
+   "ms": 1486,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7986332",
+   "search": "1Q Spread -14.5",
+   "found": null,
+   "ms": 1520,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7405261",
+   "search": "Tesla close December",
+   "found": null,
+   "ms": 1396,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "916082",
+   "search": "Trump's rating go 2026",
+   "found": null,
+   "ms": 1103,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8038143",
+   "search": "Exact Score Other",
+   "found": null,
+   "ms": 1344,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8124916",
+   "search": "Serhii Slozka Mykola",
+   "found": null,
+   "ms": 1538,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8128781",
+   "search": "Spread Tulane Wave -11.5",
+   "found": null,
+   "ms": 1008,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8113600",
+   "search": "Hyperliquid Up Down December",
+   "found": null,
+   "ms": 1153,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5084040",
+   "search": "Dylan 30+ 2026-27",
+   "found": null,
+   "ms": 1168,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8102893",
+   "search": "Matas Buzelis Assists 3.5",
+   "found": null,
+   "ms": 995,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8089224",
+   "search": "Villa O/U",
+   "found": null,
+   "ms": 1210,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8128183",
+   "search": "win California",
+   "found": null,
+   "ms": 867,
+   "results": 2,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6264959",
+   "search": "GTA PC month",
+   "found": null,
+   "ms": 831,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4750725",
+   "search": "AFC More",
+   "found": null,
+   "ms": 1081,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8124117",
+   "search": "Nets vs Trail",
+   "found": null,
+   "ms": 1074,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8112520",
+   "search": "76ers vs",
+   "found": null,
+   "ms": 1114,
+   "results": 100,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8100401",
+   "search": "Exact Pesaro Delfino",
+   "found": null,
+   "ms": 945,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7986764",
+   "search": "Buccaneers 1H Team Total",
+   "found": null,
+   "ms": 919,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3503211",
+   "search": "Pro Football Receiving",
+   "found": null,
+   "ms": 847,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8106781",
+   "search": "Score Berkane 4 Meknès",
+   "found": null,
+   "ms": 1394,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8115270",
+   "search": "St Exact",
+   "found": null,
+   "ms": 1243,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7518572",
+   "search": "Next Grok Model 4.8+",
+   "found": null,
+   "ms": 1289,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8039019",
+   "search": "York FC leading",
+   "found": null,
+   "ms": 979,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8096023",
+   "search": "Score Any",
+   "found": null,
+   "ms": 1295,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8125272",
+   "search": "vs Sporting CP",
+   "found": null,
+   "ms": 1358,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8084328",
+   "search": "Wydad Témara",
+   "found": null,
+   "ms": 1200,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7987229",
+   "search": "1Q -9.5",
+   "found": null,
+   "ms": 1140,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4057912",
+   "search": "vs Aurora",
+   "found": null,
+   "ms": 1150,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7987448",
+   "search": "Bills vs Dolphins",
+   "found": null,
+   "ms": 921,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3503858",
+   "search": "Pro Regular Season",
+   "found": null,
+   "ms": 1113,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7660307",
+   "search": "device ranked",
+   "found": null,
+   "ms": 998,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8103164",
+   "search": "O/U 4.5",
+   "found": "at once",
+   "ms": 986,
+   "results": 224,
+   "position": 16
+  },
+  {
+   "id": "8099282",
+   "search": "vs Alabama Tide",
+   "found": null,
+   "ms": 1364,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3502874",
+   "search": "Football Chase Brown Touchdowns",
+   "found": null,
+   "ms": 1291,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8117850",
+   "search": "Titans vs Texans",
+   "found": null,
+   "ms": 1411,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4411466",
+   "search": "FIFA World Cup Winner",
+   "found": null,
+   "ms": 1506,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8006089",
+   "search": "Estoril Alverca",
+   "found": null,
+   "ms": 1733,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8077906",
+   "search": "Auckland More",
+   "found": null,
+   "ms": 1309,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3004691",
+   "search": "EURO Winner",
+   "found": null,
+   "ms": 1619,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8070527",
+   "search": "vs Exeter More Markets",
+   "found": null,
+   "ms": 1191,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8120416",
+   "search": "Seahawks vs Rams",
+   "found": null,
+   "ms": 1144,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8114733",
+   "search": "win Best Supporting 2027",
+   "found": null,
+   "ms": 1074,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8119809",
+   "search": "Dolphins vs Patriots",
+   "found": null,
+   "ms": 1396,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7952725",
+   "search": "Bengal Odisha",
+   "found": null,
+   "ms": 1264,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7589020",
+   "search": "Turkey join Accords",
+   "found": null,
+   "ms": 1357,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8047104",
+   "search": "Louisiana-Lafayette vs",
+   "found": null,
+   "ms": 1252,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7966999",
+   "search": "FC vs Perth",
+   "found": null,
+   "ms": 1322,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5487762",
+   "search": "Score Gateshead 4 Tamworth",
+   "found": null,
+   "ms": 1359,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8086375",
+   "search": "Bitcoin 4",
+   "found": null,
+   "ms": 1698,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8014974",
+   "search": "Tel FC",
+   "found": null,
+   "ms": 1406,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8049862",
+   "search": "vs More Markets",
+   "found": null,
+   "ms": 1082,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5084125",
+   "search": "record 30+ goals 2026-27",
+   "found": null,
+   "ms": 1287,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8037543",
+   "search": "Liverpool vs City Markets",
+   "found": null,
+   "ms": 1394,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3502896",
+   "search": "Pro Football Croskey-Merritt Season",
+   "found": null,
+   "ms": 1333,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7966990",
+   "search": "Victory FC Half 3.5",
+   "found": null,
+   "ms": 1322,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8060570",
+   "search": "City vs FC",
+   "found": null,
+   "ms": 1218,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "2031007",
+   "search": "Map 1",
+   "found": null,
+   "ms": 1366,
+   "results": 2,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3400446",
+   "search": "Jr highest-scoring 2026-27 season",
+   "found": null,
+   "ms": 1790,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6404314",
+   "search": "Russia Decision",
+   "found": null,
+   "ms": 1808,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8080163",
+   "search": "Hapoel More Markets",
+   "found": null,
+   "ms": 2006,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3848561",
+   "search": "Japan 17th Relegation Survivor",
+   "found": null,
+   "ms": 1412,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3960833",
+   "search": "Nigerian House Election Winner",
+   "found": null,
+   "ms": 1395,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8126006",
+   "search": "Lazio 5.5 Corners",
+   "found": null,
+   "ms": 1607,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7952696",
+   "search": "Sydney FC Roar Score",
+   "found": null,
+   "ms": 1125,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8129577",
+   "search": "Exact Lazio 4 Internazionale",
+   "found": null,
+   "ms": 1441,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8060375",
+   "search": "FC Albion 3.5",
+   "found": null,
+   "ms": 1201,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3848187",
+   "search": "Al-Nassr relegated 2026-27 League",
+   "found": null,
+   "ms": 959,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8123448",
+   "search": "Heat vs Mavericks",
+   "found": null,
+   "ms": 1052,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8124642",
+   "search": "Exact Score HSC Avant",
+   "found": null,
+   "ms": 991,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8036171",
+   "search": "Exact Vallecano Atlético",
+   "found": null,
+   "ms": 952,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8113358",
+   "search": "Up 30 ET",
+   "found": null,
+   "ms": 1027,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8053574",
+   "search": "CF Sevilla",
+   "found": null,
+   "ms": 907,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "6530652",
+   "search": "Arena end",
+   "found": null,
+   "ms": 890,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8102684",
+   "search": "Luguentz Dort 4.5",
+   "found": null,
+   "ms": 937,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8034194",
+   "search": "Villa Nova EC",
+   "found": null,
+   "ms": 936,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8019938",
+   "search": "vs Cajuns",
+   "found": null,
+   "ms": 902,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8124631",
+   "search": "vs Exact",
+   "found": null,
+   "ms": 883,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8057885",
+   "search": "Cosenza Calcio 2.5",
+   "found": null,
+   "ms": 1220,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8099693",
+   "search": "Nottingham vs",
+   "found": null,
+   "ms": 1145,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8118314",
+   "search": "Falcons vs Panthers",
+   "found": null,
+   "ms": 1074,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8058936",
+   "search": "CF vs",
+   "found": null,
+   "ms": 1214,
+   "results": 18,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7906422",
+   "search": "Central FC Melbourne",
+   "found": null,
+   "ms": 1299,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7890264",
+   "search": "Score Brisbane 2 Glory",
+   "found": null,
+   "ms": 1435,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8123128",
+   "search": "Saints vs Player Props",
+   "found": null,
+   "ms": 1258,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3400420",
+   "search": "RB Points Leader",
+   "found": null,
+   "ms": 1135,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7358978",
+   "search": "AVGO get downgrade 2027",
+   "found": null,
+   "ms": 1362,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8120751",
+   "search": "Raiders vs Chiefs",
+   "found": null,
+   "ms": 1646,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7835691",
+   "search": "Metacritic Score",
+   "found": null,
+   "ms": 1778,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7930587",
+   "search": "FC 3 Macarthur",
+   "found": null,
+   "ms": 1775,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8069698",
+   "search": "Spread Stockport FC",
+   "found": null,
+   "ms": 1204,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "2977656",
+   "search": "1 Google 2026",
+   "found": null,
+   "ms": 1430,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8130955",
+   "search": "Tennessee Bears",
+   "found": null,
+   "ms": 1248,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3544887",
+   "search": "FPD Rica Runner-Up",
+   "found": null,
+   "ms": 1330,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5635760",
+   "search": "Warren scrimmage yards 2026-27",
+   "found": null,
+   "ms": 1202,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4371459",
+   "search": "League Most Player 2026-27",
+   "found": null,
+   "ms": 1105,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8084453",
+   "search": "de Fès 5",
+   "found": null,
+   "ms": 1080,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8038215",
+   "search": "Reading Milton",
+   "found": null,
+   "ms": 1521,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8060210",
+   "search": "vs Chesterfield",
+   "found": null,
+   "ms": 1322,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5652030",
+   "search": "NBA Three-Pointers Made",
+   "found": null,
+   "ms": 1139,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7987760",
+   "search": "Spread Giants",
+   "found": null,
+   "ms": 1134,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8039913",
+   "search": "AFC Bournemouth Markets",
+   "found": null,
+   "ms": 1116,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8054917",
+   "search": "Calcio 3 US Grosseto",
+   "found": null,
+   "ms": 1504,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4620156",
+   "search": "Lebrijana vs CD Total",
+   "found": null,
+   "ms": 1229,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8110291",
+   "search": "BNB Down 30 ET",
+   "found": null,
+   "ms": 1362,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4841661",
+   "search": "Jumper FDV one after",
+   "found": null,
+   "ms": 1044,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8129825",
+   "search": "vs Bonnies",
+   "found": null,
+   "ms": 1144,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "3768021",
+   "search": "Nigeria Winner",
+   "found": null,
+   "ms": 1123,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7680116",
+   "search": "February 2027",
+   "found": null,
+   "ms": 910,
+   "results": 255,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8094867",
+   "search": "Venezia FC More Markets",
+   "found": null,
+   "ms": 891,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8130679",
+   "search": "vs Pacers",
+   "found": null,
+   "ms": 859,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8001111",
+   "search": "Bears vs Tech Red",
+   "found": null,
+   "ms": 813,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8084388",
+   "search": "Exact Tanger 3",
+   "found": null,
+   "ms": 819,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "1981582",
+   "search": "2028 Vice-Presidential nominee",
+   "found": null,
+   "ms": 1074,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4970867",
+   "search": "FC win",
+   "found": null,
+   "ms": 947,
+   "results": 54,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "4519342",
+   "search": "Notts vs Blackpool 2.5",
+   "found": null,
+   "ms": 1141,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7277888",
+   "search": "B300 average rental December",
+   "found": null,
+   "ms": 875,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "7575424",
+   "search": "Opening 80m 90m",
+   "found": null,
+   "ms": 885,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8108125",
+   "search": "Heat vs Mavericks",
+   "found": null,
+   "ms": 1210,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "5847548",
+   "search": "Érick Gutiérrez 1+",
+   "found": null,
+   "ms": 1080,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8044438",
+   "search": "Week December 28 2026",
+   "found": null,
+   "ms": 1010,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8120130",
+   "search": "Bears vs 1H",
+   "found": null,
+   "ms": 1673,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  },
+  {
+   "id": "8036462",
+   "search": "vs Venezia More Markets",
+   "found": null,
+   "ms": 1990,
+   "results": 0,
+   "position": null,
+   "now": "open"
+  }
+ ]
+}

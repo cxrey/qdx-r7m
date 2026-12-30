@@ -23,15 +23,14 @@ const cents = (price) => Math.round(price * 1e8) / 1e6;
  * so it can be unit-tested without rendering a component.
  *
  * @param {object} opts
- * @param {object[]} opts.markets         — full processed markets array
+ * @param {object[]} opts.markets         — processed markets: all, or those a search found (see marketSearch.js)
  * @param {object}   opts.filters         — current filter/sort state
- * @param {string}   opts.searchLower     — pre-lowercased search text
  * @param {object}   opts.lookupState     — { isLookupActive, fetchedMarkets, foundInLoadedId, foundIds? }:
  *   the loaded market a link opened, and all it named, which come first whatever the filters
  * @param {object}   opts.portfolio       — { hasPortfolio, isMarketHeld }
  * @returns {object[]} filtered and sorted markets
  */
-export function filterAndSort({ markets, filters, searchLower, lookupState, portfolio }) {
+export function filterAndSort({ markets, filters, lookupState, portfolio }) {
   const { isLookupActive, fetchedMarkets, foundInLoadedId, foundIds = [foundInLoadedId] } = lookupState;
 
   // If we have fetched markets from API lookup, show only those
@@ -41,16 +40,6 @@ export function filterAndSort({ markets, filters, searchLower, lookupState, port
 
   const found = isLookupActive && foundInLoadedId != null ? new Set(foundIds) : null;
   const hasCategories = filters.categories.length > 0;
-  const hasSearch = !isLookupActive && searchLower.length > 0;
-  // One case-insensitive regex per run instead of lowercasing every
-  // question/description per market (several MB of garbage per pass).
-  // 'u' gives Unicode case folding; only regex syntax chars are escaped
-  // (escaping anything else is a SyntaxError in 'u' mode).
-  const searchRe = hasSearch
-    ? new RegExp(searchLower.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')
-      // The one letter whose lower case is two characters, which 'i' doesn't undo
-      .replaceAll('i\u0307', '(?:i\u0307|\u0130)'), 'iu')
-    : null;
 
   // Pre-convert filter arrays to Sets for O(1) lookups in the hot loop
   const categorySet = hasCategories ? new Set(filters.categories) : null;
@@ -89,9 +78,6 @@ export function filterAndSort({ markets, filters, searchLower, lookupState, port
 
       // Hide held — O(1) Set lookup
       if (filters.hideHeld && portfolio.hasPortfolio && portfolio.isMarketHeld(m.id)) continue;
-
-      // MOST EXPENSIVE: string matching (last)
-      if (hasSearch && !searchRe.test(m.question) && !searchRe.test(m.description)) continue;
     }
 
     result.push(m);
