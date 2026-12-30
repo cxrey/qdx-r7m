@@ -339,6 +339,19 @@ describe('row 15: your market closes without a result', () => {
     expect(said()).toHaveLength(1);
   });
 
+  it('drops final prices that an earlier version saved although it could not read them', async () => {
+    estimate(1);
+    await check();
+    settle(1, ['0.7', '0.3']);
+    await check();
+    const saved = JSON.parse(localStorage.getItem('pm_market_facts'));
+    saved.markets[1].prices = [];
+    localStorage.setItem('pm_market_facts', JSON.stringify(saved));
+    change(1, { outcomePrices: undefined });
+    await check();
+    expect(JSON.parse(localStorage.getItem('pm_market_facts')).markets[1]).not.toHaveProperty('prices');
+  });
+
   it('names final prices that are not a result', async () => {
     estimate(1);
     await check();

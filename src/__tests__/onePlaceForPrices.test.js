@@ -101,6 +101,15 @@ describe('lint', () => {
     "return raw['bestBid'] + (raw['bestAsk'] - raw['bestBid']) / 2;",
     'return bestAsk - (bestAsk - bestBid) / 2;',
     'const half = spread / 2; return bestBid + half;',
+    'const gap = bestAsk - bestBid; return bestBid + gap / 2;',
+    'const w = (bestAsk - bestBid) * 0.5; return bestAsk - w;',
+    'return (tradedPrice(raw.bestBid) + tradedPrice(raw.bestAsk)) / 2;',
+    'return (Number.parseFloat(raw.bestBid) + parseFloat(raw.bestAsk, 10)) / 2;',
+    'return (getBestBid(book) + getBestAsk(book)) / 2;',
+    'const b0 = parseFloat(book.bids[0].price), a0 = parseFloat(book.asks[0].price); return (a0 + b0) / 2;',
+    'const { bestBid: lo, bestAsk: hi } = m; return (lo + hi) / 2;',
+    'const { bid: lo = 0, ask: hi = 1 } = m; const sum = lo; return (sum + hi) / 2;',
+    'return (raw.bidYes + raw.askYes) / 2;',
     'const halfSpread = (bestAsk - bestBid) / 2; return bestAsk - halfSpread;',
     'return (Math.max(...book.bids.map((x) => x.price)) + Math.min(...book.asks.map((x) => x.price))) / 2;',
     'return (bid + ask) * 0.5;',
@@ -132,6 +141,15 @@ describe('lint', () => {
     'return a + (bid != null && ask != null ? 1 : 0);',
     'return a + f({ bid, ask });',
     'return m.yesPrice + m.noPrice;',
+    'return m.bidTotal + m.askTotal;',
+    'return m.bidSum / (m.bidSum + m.askSum);',
+    'return m.bidSizes + m.askSizes + m.bidQty + m.askQty;',
+    'return book.bids.total + book.asks.total;',
+    "const sep = ' to '; return bid + sep + ask;",
+    'return f(bid) + m.sep + f(ask);',
+    'const x = bid, y = ask - x; return y - 1;',
+    "return (bid ?? '–') + (ask ?? '–');",
+    'const top = middleOf(bid, ask); return 1 - top;',
     'return Math.floor((a + b) / 2);',
     'return raw.outcomes;',
     'return raw.innerHeight / 2;',
@@ -141,6 +159,10 @@ describe('lint', () => {
     "return 'Bid ' + bid + ', offer ' + ask;",
     'return `Bid ${bid}` + `, offer ${ask}`;',
   ])('accepts what is neither: %s', async (code) => expect(await said(code)).toEqual([]));
+
+  it('reports a middle once, where it is calculated', async () => {
+    expect(await said('const mid = (bid + ask) / 2; const no = 1 - mid; return [mid, no, (mid + 1) * 100];')).toHaveLength(1);
+  });
 
   it('holds for every file of the app, apart from each owner for its own task', async () => {
     const files = readdirSync('src', { recursive: true }).map((f) => `src/${f.replaceAll('\\', '/')}`)
