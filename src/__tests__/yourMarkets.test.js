@@ -8,7 +8,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createMessages } from '../messages';
 import { createResultWatch } from '../resultWatch';
 import { saveEstimate, getEstimates } from '../estimates';
-import { saveJournalEntry, resolveJournalEntry, getAllJournalEntries } from '../KellyEngine';
+import { autoResolveJournal, saveJournalEntry, resolveJournalEntry, getAllJournalEntries } from '../KellyEngine';
 
 const market = (id, over = {}) => ({ id, question: `Will ${id} win?`, slug: `event-${id}`, conditionId: `0x${id.padStart(64, '0')}`, outcomes: ['Yes', 'No'], yesPrice: 0.6, noPrice: 0.4, closed: false, ...over });
 const estimate = (id, yes = 0.62) => saveEstimate(market(id), { yes, side: 'YES', at: Date.now() });
@@ -220,10 +220,10 @@ describe('row 1: a market that is not held resolves', () => {
   });
 
   it('an entry that the journal page resolved first is still reported', async () => {
-    const entry = journal('101');
+    journal('101');
     await known();
     site.set('101', settled('101'));
-    resolveJournalEntry(entry.id, 'WIN', { auto: true });
+    expect(await autoResolveJournal(async (id) => site.get(id))).toBe(1);
     await app.check(); await pass();
     expect(app.popups()).toHaveLength(1);
   });

@@ -243,6 +243,16 @@ describe('row 6: the result changes later', () => {
     expect(getAllJournalEntries()[0]).toMatchObject({ id, outcome: 'LOSS', earlier: [{ outcome: 'WIN', resolvedAt: expect.stringMatching(/^2026-12-12/) }] });
   });
 
+  it('does not say that the website changed a result which an earlier version only took from the last price', async () => {
+    journal(1);
+    localStorage.setItem('pm_kelly_journal', JSON.stringify([{ ...getAllJournalEntries()[0], resolved: true, autoResolved: true, outcome: 'WIN', resolvedAt: new Date().toISOString() }]));
+    change(1, { closed: true, umaResolutionStatus: 'disputed', outcomePrices: '["0.995","0.005"]' });
+    await check();
+    settle(1, ['0', '1']);
+    await check();
+    expect(said()).toEqual([]);
+  });
+
   it('asks once a day for 30 days, and never again', async () => {
     estimate(1);
     settle(1, ['1', '0']);

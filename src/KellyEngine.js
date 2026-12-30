@@ -4,8 +4,8 @@ import { KELLY_DEFAULT_BANKROLL, KELLY_DEFAULT_MAX_POSITION_PCT, KELLY_DEFAULT_F
 import { keepSetting, readSetting } from './keptSettings';
 import { plainPrice } from './formatters';
 import { hasStored, whyNotStored } from './storageFailure';
-import { lowestAsk } from './utils/quotePrice';
-import { outcomeNames, yesFirst } from './utils/outcomes';
+import { lowestAsk, tradedPrice } from './utils/quotePrice';
+import { outcomeOf } from './utils/outcomes';
 
 /**
  * KellyEngine.js — the Kelly formula for the user's own estimate, their limits,
@@ -569,13 +569,12 @@ export function addReEvaluation(entryId, reEval, onFailure) {
   }, onFailure);
 }
 
-export function resolveJournalEntry(entryId, outcome, { auto = false, onFailure } = {}) {
+/** The user says how a bet ended. */
+export function resolveJournalEntry(entryId, outcome, { onFailure } = {}) {
   return changeJournal(entryId, (entries, entry) => {
-    if (auto && entry.resolved) return null; // resolved by hand while the lookup ran
     entry.resolved = true;
     entry.outcome = outcome; // 'WIN', 'LOSS', or 'SCRATCH'
     entry.resolvedAt = new Date().toISOString();
-    if (auto) entry.autoResolved = true; // from the market's settlement, not by hand
     return entries;
   }, onFailure);
 }
@@ -737,8 +736,8 @@ export async function updateMarkouts(fetchHistory, { now = Date.now(), delayMs =
       const last = (res?.history ?? []).reduce((a, pt) => (pt.t <= endTs && !(a?.t > pt.t) ? pt : a), null)?.p ?? null;
       let value;
       if (last != null) {
-        // Already settled (0/1) → the move is the resolution, not line movement
-        value = last >= SETTLED_HIGH || last <= SETTLED_LOW ? null : (last - entry.marketPrice) * 100;
+        // The history gives exactly 0 or 1 once the market has settled: that move is the result, not a price
+        value = tradedPrice(last) == null ? null : (last - entry.marketPrice) * 100;
       } else if (now - at > MARKOUT_GIVE_UP_DAYS * MS_PER_DAY) {
         value = null; // history pruned or never recorded
       } else {
@@ -762,38 +761,14 @@ export function summarizeMarkouts(entries = getAllJournalEntries()) {
 
 // ─── Auto-resolution ────────────────────────────────────────────────
 
-const SETTLED_HIGH = 0.99;
-const SETTLED_LOW = 0.01;
 const AUTO_RESOLVE_DELAY_MS = 250;
 const AUTO_RESOLVE_MAX = 20; // lookups per run
 const AUTO_RESOLVE_RECHECK_MS = 60 * 60 * 1000; // an unsettled market is looked up at most hourly
 
-/**
- * The journal outcome a settled market implies for an entry, from a raw
- * Gamma market (as /markets/{id} returns it): 'WIN' / 'LOSS' for the entry's
- * side, 'SCRATCH' for a 50/50 (void) settlement, null while unsettled.
- */
-export function outcomeFromSettledMarket(entry, rawMarket) {
-  if (!rawMarket || rawMarket.closed !== true) return null;
-  let prices = rawMarket.outcomePrices;
-  if (typeof prices === 'string') {
-    try { prices = JSON.parse(prices); } catch { return null; }
-  }
-  if (!Array.isArray(prices)) return null;
-  const [yes, no] = yesFirst(outcomeNames(rawMarket), prices).map(parseFloat);
-  if (!Number.isFinite(yes) || !Number.isFinite(no)) return null;
-  let yesWon;
-  if (yes >= SETTLED_HIGH && no <= SETTLED_LOW) yesWon = true;
-  else if (no >= SETTLED_HIGH && yes <= SETTLED_LOW) yesWon = false;
-  else if (Math.abs(yes - 0.5) < 0.01 && Math.abs(no - 0.5) < 0.01) return 'SCRATCH';
-  else return null; // closed but not settled yet
-  return (entry.side === 'YES') === yesWon ? 'WIN' : 'LOSS';
-}
-
 /** What a result means for a bet on `side`. */
 const betOutcome = (side, result) => (result === 'VOID' ? 'SCRATCH' : result === side ? 'WIN' : 'LOSS');
-/** The result that an entry's outcome stands for: 'YES', 'NO' or 'VOID'. */
-export const resultOfEntry = ({ side, outcome }) => (outcome === 'SCRATCH' ? 'VOID' : (outcome === 'WIN') === (side === 'YES') ? 'YES' : 'NO');
+/** What an entry said before its result changed, for its `earlier`: nothing that was saved is lost. */
+const keepEarlier = (entry) => [...(entry.earlier ?? []), { outcome: entry.outcome, resolvedAt: entry.resolvedAt ?? null }];
 
 /**
  * The website changed a result later: correct the entries that the app resolved
@@ -807,17 +782,22 @@ export function correctJournal(entries, result, now = Date.now()) {
   for (const entry of all) {
     const outcome = betOutcome(entry.side, result);
     if (!ids.has(entry.id) || !entry.autoResolved || entry.outcome === outcome) continue;
-    entry.earlier = [...(entry.earlier ?? []), { outcome: entry.outcome, resolvedAt: entry.resolvedAt ?? null }];
-    Object.assign(entry, { outcome, resolvedAt: new Date(now).toISOString() });
+    Object.assign(entry, { earlier: keepEarlier(entry), outcome, result, resolvedAt: new Date(now).toISOString() });
     changed = true;
   }
   if (!changed) return;
   try { writeJournal(all); } catch (e) { console.warn('[KellyEngine] Could not save the changed result:', e.message); }
 }
 
-/** Unresolved entries that may have settled: past their end date, or with none recorded. */
+/**
+ * Whether an earlier version of the app resolved this entry. It also took the
+ * last prices of a closed market for a result, and did not save the result.
+ */
+const isUnconfirmed = (entry) => Boolean(entry.autoResolved && !entry.result);
+
+/** Entries without a result, or with an unconfirmed one, that may have settled: past their end date, or with none recorded. */
 function dueForResolution(entry, now) {
-  if (entry.resolved || !entry.marketId) return false;
+  if ((entry.resolved && !isUnconfirmed(entry)) || !entry.marketId) return false;
   // (a check stamped in the future comes from a wrong clock and doesn't count)
   const sinceCheck = now - entry.resolutionCheckedAt;
   if (sinceCheck >= 0 && sinceCheck < AUTO_RESOLVE_RECHECK_MS) return false;
@@ -827,7 +807,28 @@ function dueForResolution(entry, now) {
 }
 
 /**
- * Look up due, unresolved entries and resolve those whose market has settled.
+ * Store what the website answered about an entry's market: its result, or null for none.
+ * @returns {boolean} whether the entry has a result that it did not have
+ */
+function takeResult(entryId, result, now) {
+  let isNew = false;
+  const stored = changeJournal(entryId, (entries, entry) => {
+    if (entry.resolved && !isUnconfirmed(entry)) return null; // resolved by hand while the lookup ran
+    const outcome = result ? betOutcome(entry.side, result) : null;
+    entry.resolutionCheckedAt = now;
+    if ((entry.outcome ?? null) !== outcome) {
+      if (entry.resolved) entry.earlier = keepEarlier(entry);
+      isNew = outcome != null;
+      Object.assign(entry, { resolved: isNew, outcome, resolvedAt: isNew ? new Date(now).toISOString() : null, autoResolved: isNew });
+    }
+    if (result) entry.result = result; // 'YES', 'NO' or 'VOID', as the website gave it
+    return entries;
+  });
+  return stored && isNew;
+}
+
+/**
+ * Look up due entries and resolve those whose market has settled.
  * Sequential and throttled (it runs when the journal is opened).
  *
  * @param {function} fetchMarket — async (marketId) => raw Gamma market | null
@@ -843,9 +844,8 @@ export async function autoResolveJournal(fetchMarket, { now = Date.now(), delayM
     if (i > 0 && delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
     let raw = null;
     try { raw = await fetchMarket(due[i].marketId); } catch { raw = null; }
-    const outcome = outcomeFromSettledMarket(due[i], raw);
-    if (outcome && resolveJournalEntry(due[i].id, outcome, { auto: true })) resolved++;
-    else updateJournalEntry(due[i].id, raw ? { resolutionCheckedAt: now } : { lookupFailedAt: now }); // a failed lookup is retried next time
+    if (!raw) updateJournalEntry(due[i].id, { lookupFailedAt: now }); // retried next time
+    else if (takeResult(due[i].id, outcomeOf(raw), now)) resolved++;
   }
   return resolved;
 }

@@ -99,6 +99,18 @@ describe('import', () => {
     expect(read('pm_kelly_journal')).toEqual([byHand, { id: 'old', createdAt: '2026-01-01T00:00:00.000Z', note: 'x' }]);
   });
 
+  it('takes the result of the website along with the entry that the app resolved by it, and only with it', () => {
+    const resolved = bet('a', 3, { resolved: true, outcome: 'WIN', resolvedAt: 'then', autoResolved: true, result: 'YES' });
+    load({ pm_kelly_journal: [resolved] }); const file = exportData();
+    load({ pm_kelly_journal: [bet('a', 3)] });
+    importData(file);
+    expect(read('pm_kelly_journal')).toEqual([resolved]);
+    const byHand = bet('a', 3, { resolved: true, outcome: 'LOSS' });
+    load({ pm_kelly_journal: [byHand] });
+    importData(file);
+    expect(read('pm_kelly_journal')).toEqual([byHand]);
+  });
+
   it('counts results that differ from the file, for bets and for markets', () => {
     load({ 'pm_estimates:1': market('1', [version(5, 0.6)], outcome('NO')), pm_kelly_journal: [bet('a', 1, { resolved: true, outcome: 'LOSS' }), bet('b', 1, { resolved: true, outcome: 'WIN' })] }); const file = exportData();
     load({ 'pm_estimates:1': market('1', [version(5, 0.6)], outcome('YES')), pm_kelly_journal: [bet('a', 1, { resolved: true, outcome: 'WIN' }), bet('b', 1, { resolved: true, outcome: 'WIN' })] }); const before = all();

@@ -15,7 +15,7 @@
  *   result, resultAt: how and when it resolved (ms); askedAt: when that was last checked
  */
 import { correctOutcome } from './estimates';
-import { correctJournal, resultOfEntry } from './KellyEngine';
+import { correctJournal } from './KellyEngine';
 import { newsText } from './messageText';
 import { storedNotes } from './storedNotes';
 import { outcomeNames, outcomeOf, yesFirst } from './utils/outcomes';
@@ -45,8 +45,8 @@ export function factOf(markets, market) {
 /** The result that the app itself saved of a market: { result, at }, or null. */
 function savedResult({ record, bets }) {
   if (record?.outcome) return { result: record.outcome.result, at: Date.parse(record.outcome.closedAt ?? record.outcome.recordedAt) || null };
-  const entry = bets.find((e) => e.autoResolved);
-  return entry ? { result: resultOfEntry(entry), at: Date.parse(entry.resolvedAt) || null } : null;
+  const entry = bets.find((e) => e.autoResolved && e.result); // without one, an earlier version may have guessed it
+  return entry ? { result: entry.result, at: Date.parse(entry.resolvedAt) || null } : null;
 }
 
 /** Whether a saved estimate has another result than the fact: it could not be stored, or came back with an import. */
