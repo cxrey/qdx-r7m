@@ -37,10 +37,16 @@ export function isWideQuote(bestBid, bestAsk) {
   return bestBid > 0 && bestAsk < 1 && Math.abs(bestAsk - bestBid) > MAX_APART + 1e-9;
 }
 
+/** The middle of a best bid and offer, or null when it is no price: one is missing, or they are too far apart. */
+export function middleOf(bestBid, bestAsk) {
+  return bestBid == null || bestAsk == null || isWideQuote(bestBid, bestAsk) ? null : (bestBid + bestAsk) / 2;
+}
+
 /** What a market's best offers for Yes, or null for none, make of its fields. */
 export function quoteFields(bestBid, bestAsk) {
   const both = bestBid != null && bestAsk != null;
-  const yesPrice = both && !isWideQuote(bestBid, bestAsk) ? tidy((bestBid + bestAsk) / 2) : null;
+  const middle = middleOf(bestBid, bestAsk);
+  const yesPrice = middle == null ? null : tidy(middle);
   return { bestBid, bestAsk, spread: both && bestAsk >= bestBid ? tidy(bestAsk - bestBid) : null, yesPrice, noPrice: otherSide(yesPrice) };
 }
 

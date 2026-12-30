@@ -567,7 +567,6 @@ export class RefreshManager {
       const urls = [0, 100, 200].map((offset) => `${GAMMA_API}/markets?limit=100&offset=${offset}&active=true&closed=false&order=volume&ascending=false`);
       const onScreen = this._watchedMarkets.map((m) => m.id).filter((id) => /^\d+$/.test(id)).slice(0, 100);
       if (onScreen.length > 0) urls.unshift(`${GAMMA_API}/markets?limit=100&${onScreen.map((id) => `id=${id}`).join('&')}`);
-      const updates = new Map();
       for (const url of urls) {
         const res = await this._bgFetch(url);
         if (res.status === 429 || res.status === 403) {
@@ -578,15 +577,16 @@ export class RefreshManager {
         const data = await res.json();
         if (!Array.isArray(data)) break;
 
+        const updates = new Map();
         for (const { id, closed, bestBid, bestAsk, lastTradePrice } of processMarkets(data)) {
           if (closed || this._settled.has(id)) continue;
           this._polled.set(id, Date.now());
           this._bookPrices.delete(id);
           updates.set(id, { ...quoteFields(bestBid, bestAsk), ...this._lastTradeFields(id, lastTradePrice) });
         }
+        // Not after the other requests: a trade or an order book that comes in by then is newer
+        if (updates.size > 0) this._opts.onPriceUpdate?.(updates);
       }
-
-      if (updates.size > 0) this._opts.onPriceUpdate?.(updates);
     } catch (err) {
       if (err.name !== 'AbortError') console.warn('[RefreshManager] Polling error:', err.message);
     }

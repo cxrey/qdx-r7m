@@ -3,6 +3,20 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import oneMiddle from './lint/oneMiddle.js'
+
+// What the app is, as opposed to its tests
+const APP = { files: ['src/**/*.{js,jsx,mjs,cjs}'], ignores: ['src/__tests__/**', 'src/__benchmarks__/**'] }
+const except = (owner) => ({ ...APP, ignores: [...APP.ignores, owner] })
+
+const rawPrices = [
+  "Identifier[name='outcomePrices']:not(ObjectExpression > Property > .key)", // naming the field for schemas.js does not read it
+  "Literal[value='outcomePrices']",
+  "TemplateElement[value.raw='outcomePrices']",
+].map((selector) => ({
+  selector,
+  message: 'The website\'s `outcomePrices` are read only by listedPrices in src/utils/outcomes.js, because they are the middle of any two offers, however far apart. For a price use yesPrice and noPrice of a processed market, for a result outcomeOf.',
+}))
 
 export default defineConfig([
   globalIgnores(['dist']),
@@ -38,6 +52,9 @@ export default defineConfig([
       'react-hooks/refs': 'off',
     },
   },
+  // Each is done in one place: see onePlaceForPrices.test.js
+  { ...except('src/utils/outcomes.js'), rules: { 'no-restricted-syntax': ['error', ...rawPrices] } },
+  { ...except('src/utils/quotePrice.js'), plugins: { app: { rules: { 'one-middle': oneMiddle } } }, rules: { 'app/one-middle': 'error' } },
   {
     // Benchmarks run under Node (tsx), not the browser
     files: ['src/__benchmarks__/**/*.js'],

@@ -319,6 +319,39 @@ describe('row 15: your market closes without a result', () => {
     expect(said()).toHaveLength(1); // the result itself is row 12
   });
 
+  it('names no final prices when the website lists none', async () => {
+    estimate(1);
+    await check();
+    change(1, { closed: true, umaResolutionStatus: 'resolved', outcomePrices: undefined });
+    await check();
+    expect(said()).toEqual(['Will 1 win? closed for trading. There is no result yet. You estimated Yes at 62%.']);
+  });
+
+  it('reports final prices once, also when an answer in between does not list them', async () => {
+    estimate(1);
+    await check();
+    settle(1, ['0.7', '0.3']);
+    await check();
+    change(1, { outcomePrices: undefined });
+    await check();
+    change(1, { outcomePrices: '["0.7","0.3"]' });
+    await check();
+    expect(said()).toHaveLength(1);
+  });
+
+  it('drops final prices that an earlier version saved although it could not read them', async () => {
+    estimate(1);
+    await check();
+    settle(1, ['0.7', '0.3']);
+    await check();
+    const saved = JSON.parse(localStorage.getItem('pm_market_facts'));
+    saved.markets[1].prices = [];
+    localStorage.setItem('pm_market_facts', JSON.stringify(saved));
+    change(1, { outcomePrices: undefined });
+    await check();
+    expect(JSON.parse(localStorage.getItem('pm_market_facts')).markets[1]).not.toHaveProperty('prices');
+  });
+
   it('names final prices that are not a result', async () => {
     estimate(1);
     await check();
