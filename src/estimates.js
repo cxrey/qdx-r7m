@@ -7,7 +7,10 @@
  * Nothing here deletes or rewrites a saved version or outcome.
  */
 
-import { outcomeNames, yesFirst } from './utils/outcomes';
+import { whyNotStored } from './storageFailure';
+import { outcomeOf, sideLabel } from './utils/outcomes';
+
+export { outcomeOf, sideLabel };
 
 export const PREFIX = 'pm_estimates:';
 /** Copies of stored text that could not be read, made before saving over it. */
@@ -22,13 +25,6 @@ export function onEstimatesChange(listener) {
   listeners.add(listener);
   window.addEventListener('storage', onStorage);
   return () => { listeners.delete(listener); window.removeEventListener('storage', onStorage); };
-}
-
-/** "Yes", or "Yes (Over)" when the market's first outcome is called something else. */
-export function sideLabel(market, side) {
-  const plain = side === 'YES' ? 'Yes' : 'No';
-  const name = market.outcomes?.[side === 'YES' ? 0 : 1];
-  return !name || name.toLowerCase() === plain.toLowerCase() ? plain : `${plain} (${name})`;
 }
 
 /** A saved market, or null if the text isn't one. */
@@ -80,9 +76,10 @@ export function listEstimates() {
  * @param {object} market — as processed, with the prices on screen when the estimate was entered
  * @param {{ yes: number, side: 'YES'|'NO', at: number }} estimate — `yes`: the probability of
  *   YES (0–1); `side`: which side was selected; `at`: when it was entered (ms)
+ * @param {function} [onFailure] — gets the reason, a sentence for the user, if it could not be saved
  * @returns {object|null} what is now saved for the market, or null if it could not be saved
  */
-export function saveEstimate(market, { yes, side, at }) {
+export function saveEstimate(market, { yes, side, at }, onFailure) {
   try {
     const stored = localStorage.getItem(PREFIX + market.id);
     const before = stored == null ? null : parse(stored);
@@ -111,6 +108,7 @@ export function saveEstimate(market, { yes, side, at }) {
     return record;
   } catch (e) {
     console.warn('[estimates] Could not save the estimate for', market.id, e.message);
+    onFailure?.(whyNotStored(e));
     return null;
   }
 }
@@ -122,25 +120,6 @@ function toIso(text) {
   const m = /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d)(?:\.\d+)?(?:Z|\+00(?::?00)?)$/.exec(text ?? '');
   const date = new Date(m ? `${m[1]}T${m[2]}Z` : text ?? NaN);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
-/**
- * How a raw Gamma market settled: 'YES', 'NO', 'VOID' (50/50), or null while it
- * hasn't. A closed market shows its last prices until it is resolved, so only
- * exact 0/1 prices count without Polymarket saying it is resolved.
- */
-export function outcomeOf(raw) {
-  if (raw?.closed !== true) return null;
-  let prices = raw.outcomePrices;
-  try { if (typeof prices === 'string') prices = JSON.parse(prices); } catch { return null; }
-  if (!Array.isArray(prices)) return null;
-  const [yes, no] = yesFirst(outcomeNames(raw), prices).map(Number);
-  if (yes === 1 && no === 0) return 'YES';
-  if (yes === 0 && no === 1) return 'NO';
-  if (raw.umaResolutionStatus !== 'resolved') return null;
-  if (yes >= 0.99 && no <= 0.01) return 'YES';
-  if (yes <= 0.01 && no >= 0.99) return 'NO';
-  return yes === 0.5 && no === 0.5 ? 'VOID' : null;
 }
 
 /** Store how a market settled, once. Returns whether something was stored. */
@@ -175,24 +154,28 @@ export function recordOutcome(marketId, raw, now = Date.now()) {
  * Look up every saved market that has no outcome yet, and record those that have settled.
  *
  * @param {function} lookup — async (marketIds) => raw closed markets; throws on failure
+ * @param {object} [others] — other markets to look up in the same requests
+ * @param {string[]} [others.ids]
+ * @param {function} [others.onAnswer] — (raw markets that have closed, ids asked for) => void, for each request
  * @returns {Promise<{ recorded: number, waiting: number, failed: boolean }>}
  */
-export async function updateOutcomes(lookup) {
-  const ids = listEstimates().records.filter((r) => !r.outcome).map((r) => String(r.marketId));
+export async function updateOutcomes(lookup, { ids: others = [], onAnswer } = {}) {
+  const waiting = listEstimates().records.filter((r) => !r.outcome).map((r) => String(r.marketId));
+  const ids = [...new Set([...waiting, ...others])];
   let recorded = 0;
   let failed = false;
   for (let i = 0; i < ids.length; i += LOOKUP_SIZE) {
     const batch = new Set(ids.slice(i, i + LOOKUP_SIZE));
     try {
-      for (const raw of await lookup([...batch])) {
-        if (batch.has(String(raw?.id)) && recordOutcome(raw.id, raw)) recorded++;
-      }
+      const closed = (await lookup([...batch])).filter((raw) => batch.has(String(raw?.id)));
+      for (const raw of closed) if (recordOutcome(raw.id, raw)) recorded++;
+      onAnswer?.(closed, [...batch]);
     } catch (e) {
       console.warn('[estimates] Looking up outcomes failed:', e.message);
       failed = true;
     }
   }
-  return { recorded, waiting: ids.length - recorded, failed };
+  return { recorded, waiting: waiting.length - recorded, failed };
 }
 
 // ─── Which version counts ───────────────────────────────────────────

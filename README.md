@@ -16,7 +16,7 @@ The app has three tabs at the top of the window.
 
 A table of the markets on the market website.
 
-- Search for words, or paste a link from the market website to open that event or market. Links to sports and esports games work too.
+- Search for words, or paste a link from the market website to open that event or market. Links to sports and esports games work too. If a link finds nothing because its end was cut off, the app shows the loaded events whose links begin the same way.
 - Filter by volume (how much money has been traded), price, days left, and category.
 - Sort by volume, days left, price, or fee.
 - Click a row to open its panel. It shows the price chart, the order book (the offers to buy and sell right now), recent trades, the trading costs, and the rules that decide the outcome.
@@ -56,9 +56,22 @@ The app has no probability of its own. The bet size is only as good as the numbe
 
 *The My Estimates tab. The estimates are made up.*
 
+### Messages
+
+The app tells you about **your markets**: those that you hold, estimated, or recorded in your journal. It also tells you when something changes in what you are looking at. It says nothing about other markets.
+
+- **A strip at the bottom of the page** appears when a market that you hold or have in your journal is settled. It says who won and what your shares are worth. It makes the table shorter and covers nothing. It closes after 20 seconds in which you could see it. The time stops while the mouse is on it.
+- **History**, at the top right, lists these messages, and also the results of markets that you only estimated. The number on the button is how many you have not read. It keeps the newest 200 messages for up to 90 days. Click a message to open its market.
+- **A line in an open market's panel** says when the market is settled or closed, or when it no longer passes your filters. The panel stays open until you close it.
+- **A line above the table** says when a market leaves a list of 50 or fewer without you changing anything. **Show why** gives the reason for each one, such as "Yes price is 51¢, your limit is 20¢".
+
+If markets were settled while the app was closed, you get one message about all of them when you start it. The app looks for results at the start, every 5 minutes, and when your computer wakes up. The top of the **History** list says when it last did.
+
+A change that is undone within 10 seconds is not reported. If the app does not know why something happened, it says so.
+
 ### Export and import
 
-At the bottom of **My Estimates**, **Export** saves all your data to one file. **Import** reads such a file and adds what is missing. Use them for backups and to move to another computer.
+At the bottom of **My Estimates**, **Export** saves all your data to one file. **Import** reads such a file and adds what is missing. The History list is not part of the file. Use them for backups and to move to another computer.
 
 ## What it does not do
 
@@ -511,7 +524,7 @@ The app shows a yellow reminder when your last export is more than 7 days old, o
 
 ### Where your data is
 
-Your estimates, journal, positions, settings, and wallet address are saved in your browser, on your computer. There is no account and no copy anywhere else.
+Your estimates, journal, positions, settings, wallet address, and the History list are saved in your browser, on your computer. There is no account and no copy anywhere else.
 
 **The data belongs to one browser at one exact address.** Chrome does not see what you saved in Safari. The addresses in this table look alike, but each one has its own separate data:
 
@@ -547,6 +560,7 @@ Import only adds what is missing. It never deletes, replaces, or doubles anythin
 | What | Where it goes |
 |---|---|
 | Requests for markets, prices, order books, price charts, trades, holders, and a public list of top traders. They show which markets you look at. | The market website |
+| The ID of the market that you have open, and of those that left a short list, to learn whether they have closed | The market website |
 | Links, IDs, and single numbers of 4 to 8 digits that you enter in the search field, to look up the market that they name | The market website |
 | With your first search for words: requests for the list of all open markets. **The words that you type are not sent.** The search runs on your computer. The requests are the same for every search, but they show that you are searching. | The market website |
 | The IDs of markets that you hold, estimated, or have in your journal, to get their prices and outcomes | The market website |
@@ -881,7 +895,8 @@ APIs of the market website
 4. **Refresh.** `src/RefreshManager.js` looks for new markets every minute and reads the whole list again every 10 minutes. If the live connection keeps failing, it asks for prices every 30 seconds.
 5. **Market panel.** Order books come from the CLOB API. Price history, trades, holders, and wallet positions come from the Data API (`src/dataApi.js`).
 6. **Bet size.** `src/KellyEngine.js` takes the user's estimate. It gets the cost from the order book plus the fee (`src/executionCost.js`, `src/feeCalculator.js`), and then applies the limits from Settings. It suggests no bet if a price, a fee, or the order book is missing or out of date.
-7. **Saved data.** Everything that the user enters goes to `localStorage`. `src/backup.js` exports and imports it.
+7. **Messages.** `src/resultWatch.js` finds out when one of the user's markets is settled, from the live feed, the wallet's list, or a request every 5 minutes, and reports it once. `src/messages.js` holds a message back for 10 seconds, combines those that come together, and keeps the history. With several tabs open, only one shows a message. `src/ListWatch.js` follows the markets that leave a short list.
+8. **Saved data.** Everything that the user enters goes to `localStorage`. `src/backup.js` exports and imports it.
 
 All requests only read data. No code signs or sends an order.
 
@@ -889,7 +904,8 @@ All requests only read data. No code signs or sends an order.
 
 - [TESTING.md](TESTING.md) explains the tests.
 - [INVARIANTS.md](INVARIANTS.md) lists the conditions that the code relies on, and the features that were removed and why.
-- On each pull request, [`tests.yml`](.github/workflows/tests.yml) runs the tests on Linux. [`install.yml`](.github/workflows/install.yml) runs `npm ci`, `npm run build`, and `npm run dev` on a Mac with Apple Silicon and on Windows in Command Prompt, with Node.js 22 and the current LTS version.
+- On each pull request, [`tests.yml`](.github/workflows/tests.yml) runs the tests on Linux.
+- When a pull request changes `package.json`, `package-lock.json`, `vite.config.js`, `index.html`, this README, or the check itself, and once a week, [`install.yml`](.github/workflows/install.yml) runs `npm ci`, `npm run build`, and `npm run dev` on a Mac with Apple Silicon and on Windows in Command Prompt, with Node.js 22 and the current LTS version.
 
 ### Research
 

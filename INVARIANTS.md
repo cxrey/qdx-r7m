@@ -25,7 +25,7 @@ P&L or cost figure, and loss of the locally stored journal and portfolio.
 | 10 | Analysis engines | none any more: see "What was removed" below | Showed estimates that had never been tested | removed |
 | 11 | Batch fetching and caches | `src/batchFetchUtils.js`, `src/hoverPrefetchUtils.js`, `src/detailPanelData.js`, `src/hooks/useFetchWithCache.js` | Wrong data shown for a market | checked |
 | 12 | Searching, filtering, sorting, formatting | `src/utils/marketSearch.js`, `src/utils/filterAndSort.js`, `src/filterDefaults.js`, `src/formatters.js`, `src/components/FilterPanel.jsx`, `src/components/DualRangeSlider.jsx`, `src/hooks/useDebounce.js` | Markets hidden or misreported | checked |
-| 13 | App shell and market views | `src/App.jsx`, `src/main.jsx`, `src/reactLog.js`, `src/uiConfig.js`, `src/components/ResultsTable.jsx`, `src/components/MarketRow.jsx`, `src/components/MarketDetailPanel.jsx`, `src/components/PriceChart.jsx`, `src/components/DepthChart.jsx`, `src/components/OrderBookTable.jsx`, `src/components/SearchStatus.jsx`, `src/utils/noMatchText.js`, `src/components/ToastContainer.jsx`, `src/components/ErrorBoundary.jsx` | Display | checked |
+| 13 | App shell and market views | `src/App.jsx`, `src/main.jsx`, `src/reactLog.js`, `src/uiConfig.js`, `src/components/ResultsTable.jsx`, `src/components/MarketRow.jsx`, `src/components/MarketDetailPanel.jsx`, `src/components/PriceChart.jsx`, `src/components/DepthChart.jsx`, `src/components/OrderBookTable.jsx`, `src/components/SearchStatus.jsx`, `src/utils/noMatchText.js`, `src/components/ErrorBoundary.jsx` | Display | checked |
 | 14 | Developer tooling | `src/perfMonitor.js`, `src/__benchmarks__/run.js`, `src/__benchmarks__/*.bench.js` (cache, fetch, filtering, memory, memoryCreep, overhead, pipeline, processing, tradeFlow), `src/__benchmarks__/helpers/*.js` (compare, fixtures, harness, prng), `eslint.config.js` | Never shipped to users | checked |
 
 Excluded: `node_modules/`, `dist/`, `package-lock.json`, images and SVGs,
@@ -1257,3 +1257,70 @@ They were seen to fail without the change, except the second, which shows that t
 | `renderLog` | React writes nothing at a refresh, and everything with `?profile` in the address |
 
 These tests cannot measure memory. `research/refresh-memory/measure.mjs` does, in a real browser.
+
+## Tests changed when the messages came to be about the user's own markets
+
+The pop-ups about any market that resolved and any new market are gone. In their place is a strip at the bottom,
+a history, and lines beside what they concern. 1,169 tests before, 1,295 after. No test was deleted.
+
+### Which events are reported, and how
+
+An event is reported if it is about something the user holds, estimated, recorded, has open, or sees in a narrowed
+list, and if it changes what the user does or explains what would look like a fault.
+
+| Event | Form | Until |
+|---|---|---|
+| A market that is held or in the journal resolves | Strip and history | 20 seconds in which it can be seen |
+| The same while nobody could see the app | One strip for all of them, and the history | The same |
+| A market that is only estimated resolves | History | 200 newer entries, or 90 days |
+| An estimate cannot be saved as its panel closes | Strip and history, with the reason | It is closed |
+| The open market resolves or closes | In its panel and the sizer | The panel is closed |
+| The open market stops passing the filters | In its panel, which stays | It is closed, or passes again |
+| A market leaves a list of 50 or fewer by itself | Above the table, with the reason | The user changes the list, or × |
+| The last market leaves the list by itself | In place of the table, with the reason | The same |
+| A pasted link finds nothing | In place of the table, with the events whose links begin that way | The search changes |
+| Any other market resolves; new markets; a refresh of the list; a market joins a list | Nothing | |
+
+### What the new code relies on
+
+These conditions belong to this change, not to the audit above, and are not in its totals.
+
+| Invariant relied on | If it breaks | Test |
+|---|---|---|
+| Every way to learn of a result (live connection, the wallet's list, the request every 5 minutes, another tab) ends in `settled` in `resultWatch.js`, which marks the market as known before it reports | An event is reported twice | `yourMarkets`: "is told once, however the app learns of it and however often" |
+| A market is known by its Gamma ID, its condition ID, or both, and `namesOf` gives every name it has | One market counts as two, and is reported twice | `yourMarkets`: "a market known by its condition ID only is the same market" |
+| Only what the app saw without a result is news. A market that was settled when it became the user's is marked as known | The first start, a new wallet or an import causes a flood | `yourMarkets`: "at the first start after the update, old settled markets are not reported", "the settled markets of a wallet that was just connected are not reported", "nor are those that an import brings" |
+| The browser gives one tab at a time the lock `pm_messages` (`navigator.locks`) | Two tabs show the same pop-up. Without locks each tab writes at once, and this can happen | `messages`: "report an event once: one pop-up in all, one entry in both histories" |
+| A pop-up stays in the stored history as `waiting` until a visible tab shows it | One that came while the app was hidden is never seen | `messages`: "that is closed before it was visible: the message comes at the next start" |
+| `listKey` in `App` changes with everything the user can change in the list, and with nothing else | A change by the user is reported as if it had happened by itself, or an event is lost | `appMessages`: "changing a filter closes it, as before", "says how many since when, and \"Show why\" says why" |
+| `makeFilter` decides both what is in the list and which reason is given | The reason is not the real one | `listWatch`: "why a market is not in the list" |
+| The website lets every answer be kept for 5 minutes (`max-age=300`), so a question that must have a fresh answer needs an address of its own. `fetchClosedMarkets` puts the time in it | A market that closed a moment ago is called open for up to 5 minutes, or is said to have left for an unknown reason. Found in the live check | `appMessages`: "closed without a result, and later with one", "is one pop-up at the start". The made-up website keeps its answers as the real one does |
+| A market that the app knows to be closed is not opened again by an older answer: the look for new markets leaves it out, and a downloaded list has it marked again (`noteClosed`, for an hour) | "This market has resolved" disappears from an open panel, and the sizer suggests a bet again, for up to 10 minutes. Found in the live check, where it happened at 663 s | `appMessages`: "an older answer that still has it open does not open it again" |
+| A market that a link or a message names is the first in the list, and the table scrolls to it once for each lookup | Clicking a message opens its market out of sight, if the list was scrolled. Found in a simulation; links had this fault before | `openMarketStaysOpen`: "a market that a link or a message names is shown at the top, however far you had scrolled" |
+| A market that left a short list keeps getting live prices, from the moment it left | The line goes on giving an old price as the reason, does not see that the market resolved, and reports one that was back within 10 seconds. Only small markets were affected, which the live connection follows while they are on screen. Found in the 30-minute check | `appMessages`: "a small market, which only the search shows, is still followed after it left" |
+| The website answers for a closed market only when it is asked with `closed=true` | A market that closed is called gone, for an unknown reason | `appMessages`: "a link to a market that has closed is not called empty" |
+| `pm_history` and `pm_watched_results` are not data the user entered: they are not exported, and do not count for the backup reminder | An import brings old messages back, or says of a market that its result is known | `backup`: "holds all estimates with their history, the journal, positions and settings, and changes nothing" |
+
+### Changed, with the same title
+
+| Test file | Test | Before | Now | Reason |
+|---|---|---|---|---|
+| `livePriceStream` | settles prices and notifies on resolution | A pop-up about the market | No pop-up. The app gets the result with the market's ID | Any market that resolved made a pop-up |
+| `searchEverything` | the text of a link is not searched for: the market it names comes first, the others stay listed | No request to the Gamma API | One: whether the market that is now open has closed | The panel says when it does |
+| `searchEverything` | is not touched by a search, and a position in a market found this way is saved like any other | Compares all of `localStorage` | All but `pm_watched_results` | What the app knows of the results is not something the user saved |
+| `backup` | holds all estimates with their history, the journal, positions and settings, and changes nothing | Five things are left out of the file | Also the history and what is known of the results | They are new, and not something the user entered |
+| `onlyFacts` | a processed market holds only what Polymarket sent | Without `result` | With it | It follows from the website's `closed` and its final prices alone |
+
+One title changed: in `api`, "returns null when all 5 fallback stages fail" is now "all 6". A link to a market that has
+closed is looked up among the closed ones too.
+
+### New tests
+
+These were written before the code and seen to fail first, except `listWatch`, whose cases `appMessages` had covered in the running app.
+
+| Test file | What it covers |
+|---|---|
+| `messages` | The wait, combining, hidden tabs, two tabs, and the history |
+| `yourMarkets` | Every way a market of the user's can resolve, and what must not be reported |
+| `listWatch` | What left a narrowed list, the words for every reason, and links that were cut off |
+| `appMessages` | Every kind of message in the running app, and that nothing is said about other markets |

@@ -314,13 +314,17 @@ export async function fetchMarketById(id, signal) {
  * Fetch, of up to 100 markets given by Gamma ID, those that have closed, with
  * their tags. Unlike the lookups below it throws on failure, so "none of them
  * has closed" can be told from "could not ask".
+ *
+ * Gamma lets every answer be kept for 5 minutes, by the browser and by servers
+ * on the way. The time in the address makes it a new question, so that a market
+ * that closed a moment ago is not called open.
  */
 export async function fetchClosedMarkets(ids, signal) {
   const valid = ids.filter((id) => /^\d+$/.test(id)); // Gamma refuses the whole request over one bad ID
   if (valid.length === 0) return [];
   const query = valid.map((id) => `id=${id}`).join('&');
   // Without `limit` Gamma returns 20 markets at most
-  const res = await fetch(`${GAMMA_API}/markets?closed=true&include_tag=true&limit=100&${query}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
+  const res = await fetch(`${GAMMA_API}/markets?closed=true&include_tag=true&limit=100&${query}&_=${Date.now()}`, { signal: withTimeout(signal, TIMEOUT_LOOKUP) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const markets = await res.json();
   if (!Array.isArray(markets)) throw new Error('unexpected reply');
@@ -329,7 +333,8 @@ export async function fetchClosedMarkets(ids, signal) {
 
 /**
  * Fetch markets/events by slug. Tries events first, then markets,
- * then truncated slug variants, then text search as last resort.
+ * then truncated slug variants, then text search as last resort. /markets
+ * leaves out closed ones unless they are asked for; /events does not.
  * Only the exact slug counts, except that a link may carry numbers that the
  * slug itself no longer has; `exact` is false for a market found that way.
  */
@@ -342,6 +347,7 @@ export async function fetchMarketBySlug(slug, signal) {
   const stages = [
     [`/events?${named(slug)}`, true],
     [`/markets?${named(slug)}`, false],
+    [`/markets?closed=true&${named(slug)}`, false],
     ...(truncated ? [[`/events?${named(truncated)}`, true, isNotAnother], [`/markets?${named(truncated)}`, false, isNotAnother]] : []),
     [`/markets?_q=${encodeURIComponent((truncated || slug).replace(/-/g, ' '))}&limit=5`, false, isThis],
   ];
@@ -384,12 +390,15 @@ function rawOutcomeIds(m) {
  * (verified 2026-10-26), so results are also checked to actually match.
  */
 export async function fetchMarketByConditionId(conditionId, signal) {
-  const data = await lookUp(`/markets?condition_ids=${encodeURIComponent(conditionId)}`, signal);
   const wanted = String(conditionId).toLowerCase();
-  const matches = Array.isArray(data)
-    ? data.filter((m) => String(m.conditionId || m.condition_id || '').toLowerCase() === wanted)
-    : [];
-  return matches.length > 0 ? { markets: matches, event: null } : null;
+  for (const closed of ['', 'closed=true&']) { // closed markets are left out unless they are asked for
+    const data = await lookUp(`/markets?${closed}condition_ids=${encodeURIComponent(conditionId)}`, signal);
+    const matches = Array.isArray(data)
+      ? data.filter((m) => String(m.conditionId || m.condition_id || '').toLowerCase() === wanted)
+      : [];
+    if (matches.length > 0) return { markets: matches, event: null };
+  }
+  return null;
 }
 
 /**
@@ -403,7 +412,7 @@ export async function fetchMarketByConditionId(conditionId, signal) {
 export async function fetchMarketByTokenId(tokenId, signal) {
   const wanted = String(tokenId);
   let failure = null;
-  for (const param of ['clob_token_ids', 'position_ids']) {
+  for (const param of ['clob_token_ids', 'position_ids', 'closed=true&clob_token_ids', 'closed=true&position_ids']) {
     try {
       const data = await lookUp(`/markets?${param}=${encodeURIComponent(tokenId)}`, signal);
       const matches = Array.isArray(data) ? data.filter((m) => rawOutcomeIds(m).includes(wanted)) : [];

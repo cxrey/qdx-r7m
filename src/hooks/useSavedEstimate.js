@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getEstimates, saveEstimate } from '../estimates';
+import { lostEstimateText } from '../messageText';
+import { messages } from '../messages';
 
 /** How long the slider must rest before its value counts as an estimate. */
 const REST_MS = 1000;
@@ -17,14 +19,18 @@ export function useSavedEstimate(marketId) {
   const entered = useRef(null);
   const timer = useRef(null);
 
-  const flush = useCallback(() => {
+  /** `closing`: nobody will see here that it failed, so a message says it. */
+  const save = useCallback((closing) => {
     clearTimeout(timer.current);
     if (!entered.current) return;
     const { market, ...estimate } = entered.current;
     entered.current = null;
-    const record = saveEstimate(market, estimate);
+    const record = saveEstimate(market, estimate, (reason) => {
+      if (closing) messages.now({ kind: 'estimate-lost', market: market.id, text: lostEstimateText(market, estimate, reason), reason, pop: true, stays: true });
+    });
     setSaved((prev) => ({ record: record ?? prev.record, failed: !record, now: true }));
   }, []);
+  const flush = useCallback(() => save(false), [save]);
 
   const rest = useCallback(() => {
     clearTimeout(timer.current);
@@ -44,9 +50,9 @@ export function useSavedEstimate(marketId) {
     return () => {
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', onHidden);
-      flush();
+      save(true);
     };
-  }, [flush]);
+  }, [flush, save]);
 
   return { ...saved, enter, rest, flush };
 }

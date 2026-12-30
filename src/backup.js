@@ -19,7 +19,8 @@ const SETTINGS_COPY = 'pm_kelly_settings_unreadable:';
 const REMIND_AFTER_MS = 7 * 86_400_000;
 
 const isOurs = (key) => /^(pm_|polymarket[-_])/.test(key) && key !== LAST_EXPORT_KEY;
-const isCache = (key) => /^(pm_leaderboard_cache|pm_wallet_hist_|pm_tradeflow_|polymarket_base_rates|polymarket-portfolio-cache)/.test(key);
+/** What the app downloads again or finds out again. The history of messages is about this browser: see messages.js and resultWatch.js. */
+const isCache = (key) => /^(pm_history|pm_watched_results|pm_leaderboard_cache|pm_wallet_hist_|pm_tradeflow_|polymarket_base_rates|polymarket-portfolio-cache)/.test(key);
 const isMain = (key) => key.startsWith(ESTIMATE_PREFIX) || [SETTINGS_KEY, JOURNAL_KEY, MANUAL_KEY, WALLET_KEY, AUTO_REFRESH_KEY].includes(key);
 const isCopy = (key) => key.includes('unreadable:');
 

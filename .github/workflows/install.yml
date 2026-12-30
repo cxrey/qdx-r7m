@@ -1,9 +1,20 @@
 # The commands the README gives to beginners, run from a clean checkout on the
 # two systems it covers: a Mac with Apple Silicon, and Windows with Command Prompt.
+# For pull requests that change what installing depends on, and once a week, as
+# Node.js, npm and the two systems change too. A weekly run uses the default branch.
 name: Install
 
 on:
   pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - vite.config.js
+      - index.html
+      - README.md
+      - .github/workflows/install.yml
+  schedule:
+    - cron: '17 5 * * 1'
 
 permissions:
   contents: read
@@ -11,7 +22,7 @@ permissions:
 # Mac runners are scarce: a new push stops the checks of the version before it,
 # which would otherwise wait for the same machines.
 concurrency:
-  group: install-${{ github.event.pull_request.number }}
+  group: install-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -8,7 +8,7 @@ vi.mock('../api', async (original) => ({ ...(await original()), fetchClosedMarke
 vi.mock('../dataApi', async (original) => ({ ...(await original()), dataApiGet: vi.fn(async () => ({ ok: true, hasMore: false, rows: [] })) }));
 vi.mock('../TradeFlowEngine', async (original) => ({ ...(await original()), fetchMarketTrades: vi.fn(async () => null), fetchLeaderboard: vi.fn(async () => null) }));
 vi.mock('../hooks/useMarkets', () => ({ useMarkets: () => { const [rawMarkets, setRawMarkets] = useState([]); return { rawMarkets, setRawMarkets, loading: false, error: null, progress: 0, lastFetch: null, refresh: () => {} }; } }));
-vi.mock('../hooks/useAutoRefresh', () => ({ useAutoRefresh: () => ({ autoRefreshEnabled: false, toggleAutoRefresh: () => {}, wsStatus: 'off', toasts: [], removeToast: () => {}, handleManualRefresh: () => {}, pricesDirtyRef: { current: false }, pendingPriceUpdatesRef: { current: new Map() } }) }));
+vi.mock('../hooks/useAutoRefresh', () => ({ useAutoRefresh: () => ({ autoRefreshEnabled: false, toggleAutoRefresh: () => {}, wsStatus: 'off', handleManualRefresh: () => {}, pricesDirtyRef: { current: false }, pendingPriceUpdatesRef: { current: new Map() } }) }));
 vi.mock('recharts', () => Object.fromEntries(['AreaChart', 'Area', 'XAxis', 'YAxis', 'Tooltip', 'ResponsiveContainer', 'ReferenceLine', 'CartesianGrid', 'ScatterChart', 'Scatter'].map((n) => [n, () => null])));
 
 import App from '../App';

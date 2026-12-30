@@ -17,3 +17,29 @@ export function outcomeNames(raw) {
     return [];
   }
 }
+
+/** "Yes", or "Yes (Over)" when the market's first outcome is called something else. */
+export function sideLabel(market, side) {
+  const plain = side === 'YES' ? 'Yes' : 'No';
+  const name = market.outcomes?.[side === 'YES' ? 0 : 1];
+  return !name || name.toLowerCase() === plain.toLowerCase() ? plain : `${plain} (${name})`;
+}
+
+/**
+ * How a raw Gamma market settled: 'YES', 'NO', 'VOID' (50/50), or null while it
+ * hasn't. A closed market shows its last prices until it is resolved, so only
+ * exact 0/1 prices count without Polymarket saying it is resolved.
+ */
+export function outcomeOf(raw) {
+  if (raw?.closed !== true) return null;
+  let prices = raw.outcomePrices;
+  try { if (typeof prices === 'string') prices = JSON.parse(prices); } catch { return null; }
+  if (!Array.isArray(prices)) return null;
+  const [yes, no] = yesFirst(outcomeNames(raw), prices).map(Number);
+  if (yes === 1 && no === 0) return 'YES';
+  if (yes === 0 && no === 1) return 'NO';
+  if (raw.umaResolutionStatus !== 'resolved') return null;
+  if (yes >= 0.99 && no <= 0.01) return 'YES';
+  if (yes <= 0.01 && no >= 0.99) return 'NO';
+  return yes === 0.5 && no === 0.5 ? 'VOID' : null;
+}

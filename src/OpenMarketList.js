@@ -7,7 +7,7 @@
  */
 import { downloadOpenMarkets, newMarketParts, openMarketParts } from './openMarkets';
 import { gammaPauseEnds, pauseGamma } from './gammaPause';
-import { applyPrices, buildIndexMap } from './utils/priceSnapshot';
+import { applyPrices, buildIndexMap, closeMarket } from './utils/priceSnapshot';
 import { notePlainTitle } from './utils/marketSearch';
 
 const MAX_AGE = 30 * 60_000;     // then the next search downloads the list again
@@ -118,11 +118,10 @@ export class OpenMarketList {
   /** marketId → place in current.markets */
   get index() { return this._index; }
 
-  /** A market was resolved: it stays, marked as closed, until the list is downloaded again. */
-  close(marketId) {
-    const at = this._index.get(marketId);
-    if (at == null || this.current.markets[at].closed) return;
-    this._set({ markets: this.current.markets.with(at, { ...this.current.markets[at], closed: true, active: false }) });
+  /** A market closed, with a result ('YES', 'NO', 'VOID') or null: it stays, marked as closed, until the list is downloaded again. */
+  close(marketId, result = null) {
+    const markets = closeMarket(this.current.markets, marketId, result, this._index.get(marketId) ?? -1);
+    if (markets !== this.current.markets) this._set({ markets });
   }
 
   _set(changes) {

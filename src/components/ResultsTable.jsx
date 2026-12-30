@@ -108,7 +108,12 @@ function RateLimitBanner() {
   );
 }
 
-export default function ResultsTable({ markets, lookupState, onClearSearch, filters, showEvents = false, emptyText = 'No markets match your filters.', leaderboardReady, priceFlashes, onLivePriceUpdate, onVisibleMarkets }) {
+/**
+ * `empty`: what to show in place of the rows when there are none;
+ * `openNotice`: what the open market's panel says about its place in the list;
+ * `onOpenChange`: gets the ID of the open market, or null
+ */
+export default function ResultsTable({ markets, lookupState, onClearSearch, filters, showEvents = false, empty = 'No markets match your filters.', openNotice, leaderboardReady, priceFlashes, onLivePriceUpdate, onVisibleMarkets, onOpenChange }) {
   const listRef = useRef(null);
   const containerRef = useRef(null);
   const [scrollWidth, setScrollWidth] = useState(0);
@@ -217,6 +222,9 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
     lastVisibleStartRef.current = 0;
   }, [filterKey]);
 
+  useEffect(() => onOpenChange?.(expandedMarketId), [expandedMarketId, onOpenChange]);
+  useEffect(() => () => onOpenChange?.(null), [onOpenChange]);
+
   // The open market's panel is rendered here, once, and not in its row: rows
   // are keyed by position, so a market that moves gets a new row component.
   const [openPanel] = useState(() => ({ node: document.createElement('div'), focused: null, rowRect: null }));
@@ -228,12 +236,12 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   const openMarketPanel = useMemo(() => openMarket && createPortal(
     <ErrorBoundary name="MarketDetailPanel">
       <Suspense fallback={<div className="h-20 animate-pulse bg-gray-800/50 rounded" />}>
-        <MarketDetailPanel market={openMarket} onBookData={handleBookData} onFlowData={handleFlowData} onLivePriceUpdate={onLivePriceUpdate} />
+        <MarketDetailPanel market={openMarket} notice={openNotice} onBookData={handleBookData} onFlowData={handleFlowData} onLivePriceUpdate={onLivePriceUpdate} />
       </Suspense>
     </ErrorBoundary>,
     openPanel.node,
     openMarket.id,
-  ), [openMarket, openPanel, handleBookData, handleFlowData, onLivePriceUpdate]);
+  ), [openMarket, openNotice, openPanel, handleBookData, handleFlowData, onLivePriceUpdate]);
 
   // When the open market moves to another row, scroll along so that it stays
   // where it was on screen, unless it had been scrolled out of view.
@@ -420,14 +428,15 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
     };
   }, []);
 
-  // Auto-expand and scroll to the found/fetched market
+  // Open the found/fetched market and show it: it is the first in the list. A
+  // lookup makes new lists, so one that finds the same market again opens it again.
   useEffect(() => {
-    if (isApiFetched && lookupState.fetchedMarkets.length > 0) {
-      setExpandedMarketId(lookupState.fetchedMarkets[0].id);
-    } else if (foundInLoadedId) {
-      setExpandedMarketId(foundInLoadedId);
-    }
-  }, [isApiFetched, foundInLoadedId, lookupState?.fetchedMarkets]);
+    const id = isApiFetched ? lookupState.fetchedMarkets[0]?.id : foundInLoadedId;
+    if (!id) return;
+    setExpandedMarketId(id);
+    const list = containerRef.current?.querySelector('[role="list"]');
+    if (list) list.scrollTop = 0;
+  }, [isApiFetched, foundInLoadedId, foundIds, lookupState?.fetchedMarkets]);
 
   // ── Hover-to-prefetch (delegates to hoverPrefetchUtils) ─────
 
@@ -481,12 +490,8 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
 
       {/* Virtualized rows */}
       <div className="flex-1 min-h-0">
-        {markets.length === 0 && !lookupState?.lookupLoading ? (
-          <div className="text-center text-gray-500 py-12">
-            {lookupState?.isLookupActive
-              ? 'Looking up market...'
-              : emptyText}
-          </div>
+        {markets.length === 0 ? (
+          <div data-empty-list role="status" className="h-full overflow-y-auto text-center text-sm text-gray-400 px-6 py-12">{empty}</div>
         ) : (
           <List
             key={listKey}

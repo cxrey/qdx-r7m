@@ -1,6 +1,6 @@
 import { marketFee } from './feeCalculator';
 import { isWideQuote, tradedPrice } from './utils/quotePrice';
-import { yesFirst } from './utils/outcomes';
+import { outcomeOf, yesFirst } from './utils/outcomes';
 
 /**
  * Polymarket's main sections: the slug of the tag it puts on an event → what
@@ -125,5 +125,6 @@ export function processMarket(market) {
     version: market.version ?? 'v1',
     active: market.active,
     closed: market.closed,
+    result: outcomeOf(market), // 'YES', 'NO', 'VOID' (50/50), or null without a result
   };
 }

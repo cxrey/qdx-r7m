@@ -23,7 +23,7 @@ vi.mock('../hooks/useMarkets', () => ({
 vi.mock('../hooks/useAutoRefresh', () => ({
   useAutoRefresh: (options) => {
     ctl.options = options;
-    return { autoRefreshEnabled: false, toggleAutoRefresh: () => {}, wsStatus: 'off', toasts: [], removeToast: () => {}, handleManualRefresh: ctl.refresh, handleHistoryPrice: () => {}, pricesDirtyRef: { current: false }, pendingPriceUpdatesRef: ctl.pending };
+    return { autoRefreshEnabled: false, toggleAutoRefresh: () => {}, wsStatus: 'off', handleManualRefresh: ctl.refresh, handleHistoryPrice: () => {}, pricesDirtyRef: { current: false }, pendingPriceUpdatesRef: ctl.pending };
   },
 }));
 vi.mock('recharts', () => Object.fromEntries(['AreaChart', 'Area', 'XAxis', 'YAxis', 'Tooltip', 'ResponsiveContainer', 'ReferenceLine', 'CartesianGrid'].map((n) => [n, () => null])));
@@ -48,7 +48,7 @@ const wait = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms
 const until = async (check) => { for (let i = 0; i < 80 && !check(); i++) await wait(100); expect(check()).toBeTruthy(); };
 const box = () => screen.getByPlaceholderText(/Search markets/);
 const type = (value) => fireEvent.change(box(), { target: { value } });
-const status = () => screen.queryAllByRole('status').map((s) => s.textContent).join(' ');
+const status = () => screen.queryAllByRole('status').map((s) => s.textContent).filter(Boolean).join(' ');
 const looking = () => document.querySelector('[data-search-looking]');
 const showThem = () => document.querySelector('[data-search-show-hidden]');
 const rows = () => [...document.querySelectorAll('.market-row > :first-child a')].map((a) => a.textContent);
@@ -237,7 +237,8 @@ describe('links and numbers', () => {
     fireEvent.paste(box(), { clipboardData: { getData: () => 'https://polymarket.com/sports/ufc/event-2' } });
     await wait(800);
     expect(rows()).toEqual(['Will it rain?', 'Will Ana win?']);
-    expect(site.requests.filter((u) => u.includes('gamma'))).toEqual([]);
+    // Only whether the market that is now open has closed
+    expect(site.requests.filter((u) => u.includes('gamma'))).toEqual([expect.stringMatching(/^\/gamma-api\/markets\?closed=true&include_tag=true&limit=100&id=2&_=\d+$/)]);
   }, 20_000);
 
   it('a link to a page of many events says that it names none', async () => {
@@ -269,11 +270,13 @@ describe('what you saved', () => {
   it('is not touched by a search, and a position in a market found this way is saved like any other', async () => {
     const saved = JSON.stringify([{ id: 'manual-1', marketId: '1', side: 'YES', size: 100, entryPrice: 0.4, addedAt: 1, source: 'manual' }]);
     localStorage.setItem('polymarket-portfolio-manual', saved);
-    const before = JSON.stringify(localStorage);
+    // What the app knows of the results of your markets is not something you saved
+    const all = () => JSON.stringify({ ...localStorage, pm_watched_results: undefined });
+    const before = all();
     render(h(App));
     await searched('distance');
     fireEvent.click(showThem());
-    expect(JSON.stringify(localStorage)).toBe(before);
+    expect(all()).toBe(before);
     fireEvent.click(row('Fight to go the distance?').querySelector('button[title="Add to portfolio"]'));
     fireEvent.click(screen.getByText('Add', { selector: 'button' }));
     const now = JSON.parse(localStorage.getItem('polymarket-portfolio-manual'));

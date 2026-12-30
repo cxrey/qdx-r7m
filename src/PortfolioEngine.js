@@ -68,6 +68,7 @@ export function normalizePosition(raw) {
     source: 'wallet', // 'wallet' or 'manual'
     // As Polymarket reported them, for a market the catalog doesn't hold
     reportedPrice: reportedPrice(raw),
+    resolved: hasResolved(raw),
     reportedSide: reportedSide(raw),
     title: raw.title || null,
   };
@@ -80,6 +81,9 @@ function reportedSide(raw) {
   return raw.outcomeIndex === 0 ? 'YES' : raw.outcomeIndex === 1 ? 'NO' : null;
 }
 
+/** Whether the market has resolved: its winning shares can be collected. */
+const hasResolved = (raw) => raw.redeemable === true || raw.status === 'REDEEMABLE';
+
 /**
  * The price in a wallet row: the settlement value once the market has
  * resolved (0 and 1 included). An open market can't trade at 0 or 1, so there
@@ -87,8 +91,7 @@ function reportedSide(raw) {
  */
 function reportedPrice(raw) {
   const price = parseFloat(raw.curPrice ?? raw.current_price);
-  const resolved = raw.redeemable === true || raw.status === 'REDEEMABLE';
-  return (resolved ? price >= 0 && price <= 1 : price > 0 && price < 1) ? price : null;
+  return (hasResolved(raw) ? price >= 0 && price <= 1 : price > 0 && price < 1) ? price : null;
 }
 
 /** The price of `side` in a market, or null when the side is not known. */

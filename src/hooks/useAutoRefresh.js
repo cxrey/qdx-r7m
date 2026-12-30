@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { RefreshManager } from '../RefreshManager';
 import { mergePendingPrice } from '../utils/pendingPrices';
+import { closeMarket } from '../utils/priceSnapshot';
 
 const LS_KEY = 'polymarket-scanner-auto-refresh';
 
@@ -12,7 +13,7 @@ const LS_KEY = 'polymarket-scanner-auto-refresh';
  * @param {function} opts.setRawMarkets    — state setter for markets
  * @param {function} opts.refresh          — manual refresh function (for Tier 3 timer reset)
  * @param {function} [opts.onRefreshed]    — () => void, after a background refresh replaced the list
- * @param {function} [opts.onResolved]     — (marketId) => void, also for a market that is not in rawMarkets
+ * @param {function} [opts.onResolved]     — (marketId, result) => void, also for a market that is not in rawMarkets
  */
 export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed, onResolved }) {
   const [enabled, setEnabled] = useState(() => {
@@ -22,12 +23,13 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     } catch { return true; }
   });
   const [wsStatus, setWsStatus] = useState('disconnected'); // 'connecting'|'connected'|'disconnected'|'polling'|'error'
-  const [toasts, setToasts] = useState([]);                  // [{id, type, message, ts}]
   const [statusMessage, setStatusMessage] = useState(null);
 
   const managerRef = useRef(null);
   const marketsRef = useRef(rawMarkets);
   marketsRef.current = rawMarkets;
+  const onResolvedRef = useRef(onResolved);
+  onResolvedRef.current = onResolved;
 
   // Dirty flag: set true when a price update arrives.
   // Read by App.jsx's throttle to skip filterAndSort when idle.
@@ -36,23 +38,6 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
   // Accumulated price updates — written by onPriceUpdate, drained by App.jsx throttle.
   // Avoids Immer produce() on every 150ms batcher flush (was the primary memory leak).
   const pendingPriceUpdatesRef = useRef(new Map());
-
-
-  // Toast management — track timeout IDs for cleanup on unmount
-  const toastTimersRef = useRef(new Set());
-  const addToast = useCallback((toast) => {
-    const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev.slice(-4), { ...toast, id, ts: Date.now() }]);
-    const timer = setTimeout(() => {
-      toastTimersRef.current.delete(timer);
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 5000);
-    toastTimersRef.current.add(timer);
-  }, []);
-
-  const removeToast = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
 
   // Initialize manager
   useEffect(() => {
@@ -94,27 +79,17 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
         onRefreshed?.();
       },
 
-      onResolution: (marketId) => {
+      onResolution: (marketId, result) => {
         // Mark closed so the row stops looking tradeable; settled prices
         // (1/0) arrive via onPriceUpdate. The next Tier-3 crawl removes it.
-        // Patch only the matching row; return prev untouched when the market
-        // isn't loaded so consumers keyed on rawMarkets don't recompute.
-        onResolved?.(marketId);
-        setRawMarkets((prev) => {
-          const idx = prev.findIndex((m) => m.id === marketId);
-          if (idx === -1 || prev[idx].closed) return prev;
-          const next = prev.slice();
-          next[idx] = { ...prev[idx], closed: true, active: false };
-          return next;
-        });
+        onResolvedRef.current?.(marketId, result);
+        setRawMarkets((prev) => closeMarket(prev, marketId, result));
       },
 
       onStatusChange: ({ ws, message }) => {
         setWsStatus(ws);
         setStatusMessage(message);
       },
-
-      onToast: addToast,
 
       getCurrentMarkets: () => marketsRef.current,
     });
@@ -124,9 +99,6 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     return () => {
       manager.destroy();
       managerRef.current = null;
-      // Cancel pending toast auto-remove timers
-      for (const t of toastTimersRef.current) clearTimeout(t);
-      toastTimersRef.current.clear();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -144,15 +116,18 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     }
   }, [enabled]);
 
-  // Rebuild the asset index when other markets are loaded. A price tick makes a
-  // new array of the same markets, so it is the ids that count.
+  // Rebuild the asset index when other markets are loaded, and mark again those
+  // that have closed. A price tick makes a new array of the same markets, so it
+  // is the ids that count.
   const indexedRef = useRef([]);
   useEffect(() => {
     const manager = managerRef.current;
-    if (!manager || !enabled) return;
+    if (!manager) return;
     const indexed = indexedRef.current;
-    if (rawMarkets.length !== indexed.length || rawMarkets.some((m, i) => m.id !== indexed[i].id)) manager.rebuildAssetIndex(rawMarkets);
     indexedRef.current = rawMarkets;
+    if (rawMarkets.length === indexed.length && rawMarkets.every((m, i) => m.id === indexed[i].id)) return;
+    if (enabled) manager.rebuildAssetIndex(rawMarkets);
+    manager.restoreLivePrices();
   }, [rawMarkets, enabled]);
 
   // Toggle auto-refresh
@@ -179,6 +154,9 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
   // Other downloaded copies of the markets on screen came in: their live prices are newer
   const restoreLivePrices = useCallback(() => managerRef.current?.restoreLivePrices(), []);
 
+  // A market was found closed in another way than through the live connection
+  const noteClosed = useCallback((marketId, result) => managerRef.current?.noteClosed(marketId, result), []);
+
   // Newest price of a downloaded chart history. It can be minutes old, so it
   // only counts for a market without a live price.
   const handleHistoryPrice = useCallback((marketId, yesPrice, noPrice) => {
@@ -192,12 +170,11 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     toggleAutoRefresh: toggleEnabled,
     wsStatus,
     statusMessage,
-    toasts,
-    removeToast,
     handleManualRefresh,
     handleHistoryPrice,
     watchMarkets,
     restoreLivePrices,
+    noteClosed,
     pricesDirtyRef,
     pendingPriceUpdatesRef,
   };

@@ -58,6 +58,16 @@ export function applyPrices(markets, snapshot, idxMap = buildIndexMap(markets)) 
   return next;
 }
 
+/**
+ * `markets` with one of them marked as closed; the same array if it is not
+ * among them or nothing changes. A result, once known, stays.
+ */
+export function closeMarket(markets, marketId, result = null, at = markets.findIndex((m) => m.id === marketId)) {
+  const market = markets[at];
+  if (!market || (market.closed && (market.result ?? null) === (result ?? market.result ?? null))) return markets;
+  return markets.with(at, { ...market, closed: true, active: false, result: result ?? market.result ?? null });
+}
+
 /** Whether `update` marks a price as out of date, or clears that mark. */
 export function staleMarkChanged(market, update) {
   return update.priceStale != null && update.priceStale !== Boolean(market.priceStale);

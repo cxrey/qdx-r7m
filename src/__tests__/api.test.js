@@ -676,12 +676,12 @@ describe('fetchMarketBySlug', () => {
     expect(result.markets).toEqual([{ id: 'found' }]);
   });
 
-  it('returns null when all 5 fallback stages fail', async () => {
+  it('returns null when all 6 fallback stages fail', async () => {
     mockFetch.mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
     const result = await fetchMarketBySlug('no-match-slug-123');
     expect(result).toBeNull();
-    // events(full) + markets(full) + events(truncated) + markets(truncated) + text search
-    expect(mockFetch).toHaveBeenCalledTimes(5);
+    // events(full) + markets(full) + closed markets(full) + events(truncated) + markets(truncated) + text search
+    expect(mockFetch).toHaveBeenCalledTimes(6);
   });
 
   it('URL-encodes the slug', async () => {

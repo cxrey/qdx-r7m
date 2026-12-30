@@ -3,6 +3,10 @@ const SITE_URL = /(?:^|[^\w.-])(?:[\w-]+\.)*polymarket\.com(\/[^\s?#"']*)?(?:\?(
 /** Any other link. Words can have a point or a slash too: "O/U 2.5". */
 const ANY_URL = /^(https?:|www\.)\S*$|:\/\/|^[\w-]+(\.[\w-]+)*\.[a-z]{2,}\/\S*$/i;
 const SLUG = /^[a-z0-9][a-z0-9-]*[a-z0-9]$/;
+/** A name in a link. One that was cut off can end in a hyphen; none that is complete does. */
+const NAME = /^[a-z0-9][a-z0-9-]*$/;
+/** The dots that a program puts at the end of a link it shortened. */
+const DOTS = /(?:\.{2,}|\u2026|%e2%80%a6)$/i;
 
 /**
  * What a link to the market website opens: { event, market? }, { market }, or
@@ -14,15 +18,15 @@ const SLUG = /^[a-z0-9][a-z0-9-]*[a-z0-9]$/;
  * ?marketSlug=<market> to name one market of an event.
  */
 function openedBy(path, query) {
-  const parts = path.toLowerCase().split('/').filter(Boolean);
+  const parts = path.replace(DOTS, '').toLowerCase().split('/').filter(Boolean);
   const named = new URLSearchParams(query ?? '').get('marketSlug')?.toLowerCase();
-  const of = (event, market = named) => (SLUG.test(event) ? { event, ...(market && SLUG.test(market) && { market }) } : null);
+  const of = (event, market = named) => (NAME.test(event) ? { event, ...(market && SLUG.test(market) && { market }) } : null);
   const after = (section) => { const at = parts.indexOf(section); return at < 0 ? null : parts.slice(at + 1); };
 
   const event = after('event');
   if (event) return event[0] ? of(event[0], event[1] ?? named) : null;
   const market = after('market');
-  if (market) return SLUG.test(market[0] ?? '') ? { market: market[0] } : null;
+  if (market) return NAME.test(market[0] ?? '') ? { market: market[0] } : null;
 
   const sports = after('sports');
   const names = sports ?? after('esports');

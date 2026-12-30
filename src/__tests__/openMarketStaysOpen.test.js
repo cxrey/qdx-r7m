@@ -131,6 +131,24 @@ describe('the open market stays where it was on screen', () => {
     expect(row('Alice').contains(slider())).toBe(true);
   });
 
+  it('a market that a link or a message names is shown at the top, however far you had scrolled', async () => {
+    const found = (lookup) => h(PortfolioProvider, { value: portfolio, details: null }, h(ResultsTable, { ...fixed, markets: withAliceAt(0), filters: DEFAULT_FILTERS, lookupState: { ...fixed.lookupState, isLookupActive: true, ...lookup } }));
+    for (const lookup of [{ foundInLoadedId: 'Alice', foundIds: ['Alice'] }, { fetchedMarkets: [alice] }]) {
+      const view = render(table(others)); await settle();
+      list().scrollTop = 2_000; fireEvent.scroll(list()); await settle();
+      view.rerender(found(lookup)); await settle();
+      expect(list().scrollTop).toBe(0);
+      // Then you may scroll away, whatever its price does
+      list().scrollTop = 2_000; fireEvent.scroll(list()); await settle();
+      view.rerender(found(lookup)); await settle();
+      expect(list().scrollTop).toBe(2_000);
+      // The same one named again
+      view.rerender(found(lookup.foundIds ? { ...lookup, foundIds: ['Alice'] } : { fetchedMarkets: [alice] })); await settle();
+      expect(list().scrollTop).toBe(0);
+      cleanup();
+    }
+  });
+
   it('but not when you had scrolled away from it', async () => {
     const view = await openAlice(withAliceAt(2));
     rowTop = -3600; // above the visible part

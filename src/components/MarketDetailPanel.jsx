@@ -17,6 +17,7 @@ import { usePortfolioDetails } from '../contexts/PortfolioContext';
 import { STALE_PRICE } from '../utils/quotePrice';
 import { orderBookProblem, BOOK_MAX_AGE } from '../utils/orderBookStatus';
 import { endDateText, timeLeftText } from '../utils/daysLeft';
+import { closedNotice } from '../utils/listReasons';
 
 // Code-split heavy components
 const KellyCalculator = lazy(() => import('./KellyCalculator'));
@@ -42,7 +43,8 @@ function useExpired(fetchedAt, maxAge) {
   return expired;
 }
 
-export default function MarketDetailPanel({ market, onBookData, onFlowData, onLivePriceUpdate }) {
+/** `notice`: what to say about its place in the list, or null */
+export default function MarketDetailPanel({ market, notice = null, onBookData, onFlowData, onLivePriceUpdate }) {
   // Full portfolio (hasPortfolio, summary) for the sizer's limits. Read from its own context: MarketRow used to
   // pass a copy with hasPortfolio stripped out, which silently disabled both.
   const portfolio = usePortfolioDetails();
@@ -135,6 +137,7 @@ export default function MarketDetailPanel({ market, onBookData, onFlowData, onLi
   const otherNames = yesName && noName && !(/^yes$/i.test(yesName) && /^no$/i.test(noName));
 
   const sideColor = side === 'yes' ? CYAN : PINK;
+  const said = closedNotice(market) ?? notice;
 
   return (
     <div className="border-t border-[#1f2937]" style={{ background: '#0a0e17' }}>
@@ -167,6 +170,7 @@ export default function MarketDetailPanel({ market, onBookData, onFlowData, onLi
             View on Polymarket →
           </a>
         </div>
+        {said && <div role="status" data-panel-notice className="mt-3 px-3 py-2 rounded border border-amber-700/50 bg-amber-900/20 text-sm text-amber-200">{said}</div>}
       </div>
 
       {/* Two Column Layout */}
