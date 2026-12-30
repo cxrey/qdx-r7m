@@ -123,6 +123,7 @@ Choose your computer. Each guide is complete by itself. No experience is needed.
 
 - **[Install on a Mac](#install-on-a-mac-with-apple-silicon)**
 - **[Install on a Windows PC](#install-on-a-windows-pc)**
+- **[Install on Linux](#install-on-linux)**
 
 ## Install on a Mac with Apple Silicon
 
@@ -456,6 +457,206 @@ You do not install anything again. After you close Command Prompt or restart you
 
 To stop the app, click the Command Prompt window and press **Ctrl + C**. If it asks `Terminate batch job (Y/N)?`, type `Y` and press **Enter**.
 
+## Install on Linux
+
+You need about 30 minutes, an internet connection, and **Ubuntu 26.04**, the current long-term version of Ubuntu. Only Ubuntu was tested. For others, see [Other versions of Linux](#other-versions-of-linux). You do these steps once.
+
+### Linux step 1: Open the terminal
+
+The **terminal** is an app in which you type commands instead of clicking buttons. It is already on your computer.
+
+1. Press the **Super key**. It is the key with the Windows logo, or **Command (⌘)** on an Apple keyboard. A search field opens.
+2. Type `terminal` and press **Enter**.
+
+A window opens. Its last line looks like `yourname@yourcomputer:~$`. The `$` at the end means that the terminal is ready for a command.
+
+For each command in this guide:
+
+1. Point at the grey box and click the copy button on its right side.
+2. Click the terminal window and press **Ctrl + Shift + V** to paste. **Ctrl + V** alone does not work in the terminal.
+3. Press **Enter**.
+4. Wait until a new line ending with `$` appears before you go on.
+
+### Linux step 2: Check your processor type
+
+```bash
+uname -m
+```
+
+- **`x86_64`** is the usual answer, for Intel and AMD processors.
+- **`aarch64`** means that your computer has an ARM processor. The same steps should work, but they were not tested.
+
+If you see anything else, such as `i686` or `armv7l`, your system is made for 32 bits. The current versions of Node.js, which you need below, do not support it, so the app will not run.
+
+### Linux step 3: Install Git
+
+**Git** is a program that downloads the app and later fetches its updates. Ubuntu can install it. First, let Ubuntu look up which programs it has:
+
+```bash
+sudo apt update
+```
+
+`sudo` means that the command may change your system. It asks for your password: the one with which you log in to your computer. Type it and press **Enter**. **While you type, you see only stars (`*`), or nothing at all.** That is normal.
+
+You should see some lines that start with `Get:` or `Hit:`. If the last line says that packages can be upgraded, you can ignore it.
+
+Now install Git. If it asks for the password again, type it again.
+
+```bash
+sudo apt install -y git
+```
+
+You should see a few lines about unpacking and setting up `git`. If you see `git is already the newest version`, you already had it.
+
+Check it:
+
+```bash
+git --version
+```
+
+You should see a version, such as `git version 2.53.0`.
+
+### Linux step 4: Install Node.js
+
+**Node.js** is the program that runs the app on your computer. It includes **npm**, which downloads the parts that the app is built from.
+
+Do not install Node.js with `apt` or from the App Center. Ubuntu's own version can be too old for the app: in Ubuntu 24.04 it is. This guide uses **nvm**, a small program that installs Node.js in your home folder and can update it later. The [download page of Node.js](https://nodejs.org/en/download) recommends it for Linux too.
+
+1. Install nvm:
+
+   ```bash
+   wget -qO- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
+   ```
+
+   You should see several lines, and near the end `Close and reopen your terminal to start using nvm`.
+
+2. Close the terminal window and open a new one, as in step 1. A window that was already open does not find the new program.
+
+3. Install Node.js. The word LTS means "long-term support": it is the version meant for most people. In December 2026 it is version 26.
+
+   ```bash
+   nvm install --lts
+   ```
+
+   You should see a line like `Now using node v26.15.1`.
+
+Check the version:
+
+```bash
+node -v
+```
+
+You should see `v26` followed by more numbers. A higher number is fine too.
+
+Check npm:
+
+```bash
+npm -v
+```
+
+You should see a number, such as `11.21.3`.
+
+### Linux step 5: Go to the place where the app's folder will be
+
+This guide puts the app in your **home folder**. That is the folder with your user name, which also contains Documents and Downloads.
+
+```bash
+cd ~
+```
+
+`cd` means "change directory", which is another word for folder. The `~` sign stands for your home folder. You see no message. That is normal.
+
+### Linux step 6: Download the app
+
+```bash
+git clone https://github.com/cxrey/qdx-r7m.git
+```
+
+You should see `Cloning into 'qdx-r7m'...`, then some lines that count to 100%. You do not need a GitHub account. The command makes a new folder with the name `qdx-r7m`.
+
+Go into that folder:
+
+```bash
+cd qdx-r7m
+```
+
+The last line in the terminal should now contain `qdx-r7m`.
+
+### Linux step 7: Install the parts that the app needs
+
+```bash
+npm ci
+```
+
+This takes from a few seconds to a few minutes. You should see a line like `added 281 packages`.
+
+You will also see warnings about "deprecated" packages, "vulnerabilities" and "install-scripts". You can go on. Do not run the commands that these warnings suggest, such as `npm audit fix`. They change the app's files, and later updates can fail.
+
+### Linux step 8: Start the app
+
+```bash
+npm run dev
+```
+
+You should see this, with other numbers in the first line:
+
+```text
+  VITE v8.4.6  ready in 260 ms
+
+  ➜  Local:   http://localhost:5173/
+```
+
+There may also be a line with `DeprecationWarning`. You can ignore it.
+
+Another line says `use --host to expose`. Do not do that. With `--host`, other devices on your network can open the app.
+
+Check that the address ends with **5173**. If it ends with 5174, read [Port 5173 is in use](#port-5173-is-in-use) first.
+
+No new line with `$` appears this time. The app runs for as long as this window is open. **Leave the window open.**
+
+Now open your web browser, such as Firefox, and go to this address:
+
+**<http://localhost:5173>**
+
+`localhost` means "this computer". After about 10 seconds you should see a table of markets, and the word **Live** in green at the top. The app is installed.
+
+Next, read [First steps](#first-steps).
+
+### Linux: start the app again tomorrow
+
+You do not install anything again. After you close the terminal or restart your computer, do these four things.
+
+1. Open the terminal: press the **Super key**, type `terminal`, and press **Enter**.
+2. Go to the app's folder. The last line should then contain `qdx-r7m`:
+
+   ```bash
+   cd ~/qdx-r7m
+   ```
+
+3. Start the app. You should see `http://localhost:5173/`:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Open **<http://localhost:5173>** in the **same browser** as before. Your saved data is in that browser.
+
+To stop the app, click the terminal window and press **Ctrl + C**.
+
+### Other versions of Linux
+
+Only Ubuntu was tested: version 26.04 with an Intel or AMD processor. This list follows from what Node.js 26 and the parts of the app say that they support.
+
+| System | Does it work? |
+|---|---|
+| Other Ubuntu versions from 20.04, Debian from 10, Linux Mint from 20 | It should, with the same steps. The terminal can look different. On Debian, `wget` or `sudo` can be missing. |
+| Fedora from 29, Red Hat Enterprise Linux from 8, openSUSE Leap from 15.3, Arch Linux | It should. But `apt` does not exist there: install Git with the system's own command, such as `sudo dnf install git` on Fedora. The other steps are the same. |
+| A computer with a 64-bit ARM processor (`aarch64`), such as a Raspberry Pi 4 or 5 with a 64-bit system | It should. Node.js and all parts of the app exist for it. |
+| Alpine Linux, which uses the C library musl | It may not. Node.js 26 supports it from Alpine 3.22, and is ready to download only for `x86_64`. The parts of the app exist for it. |
+| Linux inside Windows (WSL) | It may not. Node.js does not support it, but says that it should work. Use the [guide for Windows](#install-on-a-windows-pc) instead. |
+| Older systems, with a glibc before 2.28 or a Linux kernel before 4.18 | No. Node.js 26 does not support them. |
+| 32-bit systems | No. Node.js 26 is not available for them, and most parts of the app are not either. |
+
 ## First steps
 
 This walkthrough takes you from the opened app to a bet size. Nothing here places a bet or costs money.
@@ -492,7 +693,13 @@ On Windows, open Command Prompt and go to the app's folder. The last line should
 cd /d "%USERPROFILE%\qdx-r7m"
 ```
 
-Then, on both, start the app. You should see `http://localhost:5173/`.
+On Linux, open the terminal and go to the app's folder. The last line should then contain `qdx-r7m`.
+
+```bash
+cd ~/qdx-r7m
+```
+
+Then, on all three, start the app. You should see `http://localhost:5173/`.
 
 ```bash
 npm run dev
@@ -502,7 +709,7 @@ Open <http://localhost:5173> in the browser that you always use for the app.
 
 ### Stop
 
-Click the Terminal or Command Prompt window and press **Control + C**. On Windows, answer `Y` if it asks `Terminate batch job (Y/N)?`. You can type commands again when a new line ending with `%` (Mac) or `>` (Windows) appears.
+Click the window in which the app runs and press **Control + C**. On Windows, answer `Y` if it asks `Terminate batch job (Y/N)?`. You can type commands again when a new line ending with `%` (Mac), `>` (Windows), or `$` (Linux) appears.
 
 Closing the window also stops the app. Your saved data stays in the browser.
 
@@ -510,14 +717,16 @@ Closing the window also stops the app. Your saved data stays in the browser.
 
 Updates come only when you fetch them.
 
+These steps are the same on a Mac, Windows, and Linux.
+
 1. Stop the app, as described above. You are still in the app's folder. If the app was not running, open a window and go to the folder, as described under [Start](#start).
-2. Fetch the new version. You should see a list of changed files, or `Already up to date.`
+2. Fetch the new version. You should see a list of files that ends with a line like `12 files changed`, or `Already up to date.`
 
    ```bash
    git pull
    ```
 
-3. Install the parts that the new version needs. You should see `added` and a number of packages.
+3. Install the parts that the new version needs. You should see `added` and a number of packages. If you also see `EBADENGINE`, your Node.js has become too old: see [The wrong Node.js version](#the-wrong-nodejs-version).
 
    ```bash
    npm ci
@@ -547,9 +756,17 @@ The app shows a yellow reminder when something that you entered has been in no e
 
 1. If you want to keep your data, export it first.
 2. Stop the app.
-3. Delete the folder `qdx-r7m`. On a Mac, it is in your home folder: in Finder, click **Go** and then **Home**. On Windows, open File Explorer and go to `C:\Users\` and then to the folder with your user name.
+3. Delete the folder `qdx-r7m`. On a Mac, it is in your home folder: in Finder, click **Go** and then **Home**. On Windows, open File Explorer and go to `C:\Users\` and then to the folder with your user name. On Linux, open **Files**. It starts in your home folder.
 4. Delete the saved data. In your browser's settings, search for "site data", find `localhost`, and delete it. **This cannot be undone.** It also deletes the data of any other program that you use at a `localhost` address.
-5. Git and Node.js can stay. They do nothing by themselves. On Windows, you can remove them under **Settings → Apps → Installed apps** if no other program needs them.
+5. Git and Node.js can stay. They do nothing by themselves. On Windows, you can remove them under **Settings → Apps → Installed apps** if no other program needs them. On Linux, these two commands remove them. The first one deletes Node.js and nvm. The second one asks for your password.
+
+   ```bash
+   rm -rf ~/.nvm
+   ```
+
+   ```bash
+   sudo apt remove -y git
+   ```
 
 ## Your data and privacy
 
@@ -617,7 +834,7 @@ The page in your browser does not ask the market website for its data directly. 
 
 ## Troubleshooting
 
-Look for the message or the problem that you see. Commands go into Terminal (Mac) or Command Prompt (Windows).
+Look for the message or the problem that you see. Commands go into Terminal (Mac), Command Prompt (Windows), or the terminal (Linux).
 
 ### "command not found" or "is not recognized"
 
@@ -625,10 +842,17 @@ You see one of these, with `git`, `node`, or `npm`:
 
 - Mac: `zsh: command not found: npm`
 - Windows: `'npm' is not recognized as an internal or external command, operable program or batch file.`
+- Linux: `Command 'npm' not found, but can be installed with:` and a command with `apt`, or `npm: command not found`. The same can happen with `nvm` and `wget`.
 
 **Cause:** The program is not installed, or the window was open before you installed it.
 
-**Fix:** Close the window, open a new one, and try again. If the message stays, install the program again. `git` belongs to Git. `node` and `npm` belong to Node.js. The steps are in the guide for your computer: [Mac](#install-on-a-mac-with-apple-silicon) or [Windows](#install-on-a-windows-pc).
+**Fix:** Close the window, open a new one, and try again. If the message stays, install the program again. `git` belongs to Git. `node` and `npm` belong to Node.js. The steps are in the guide for your computer: [Mac](#install-on-a-mac-with-apple-silicon), [Windows](#install-on-a-windows-pc), or [Linux](#install-on-linux).
+
+On Linux, do not install Node.js with the `apt` command that the message suggests. That version can be too old. Follow [Linux step 4](#linux-step-4-install-nodejs) instead. If `wget` is missing, install it and then repeat that step:
+
+```bash
+sudo apt install -y wget
+```
 
 ### The wrong Node.js version
 
@@ -640,7 +864,21 @@ You see `npm warn EBADENGINE Unsupported engine` during `npm ci`. Then `npm run 
 node -v
 ```
 
-**Fix:** Install the current LTS version from [nodejs.org/en/download](https://nodejs.org/en/download). Open a new window, go to the app's folder, and install the parts again. You should see `added` and a number of packages.
+**Fix on a Mac or Windows:** Install the current LTS version from [nodejs.org/en/download](https://nodejs.org/en/download).
+
+**Fix on Linux:** Install the current LTS version. You should see `Now using node` and a version. If it says that `nvm` was not found, do all of [Linux step 4](#linux-step-4-install-nodejs).
+
+```bash
+nvm install --lts
+```
+
+Make new windows use it too. You should see `default -> lts/*`.
+
+```bash
+nvm alias default 'lts/*'
+```
+
+Then, on all three, open a new window, go to the app's folder, and install the parts again. You should see `added` and a number of packages.
 
 ```bash
 npm ci
@@ -676,6 +914,12 @@ On Windows:
 cd /d "%USERPROFILE%\qdx-r7m"
 ```
 
+On Linux:
+
+```bash
+cd ~/qdx-r7m
+```
+
 The last line should now contain `qdx-r7m`. Then run your command again.
 
 ### "destination path 'qdx-r7m' already exists"
@@ -688,7 +932,7 @@ The last line should now contain `qdx-r7m`. Then run your command again.
 
 You see `Found another Vite dev process for this project at http://localhost:5173/`.
 
-**Cause:** You already started the app, in another Terminal or Command Prompt window.
+**Cause:** You already started the app, in another window.
 
 **Fix:** You do not have to start it again. Open <http://localhost:5173>. If you cannot find the other window and want to stop the app, restart your computer.
 
@@ -827,6 +1071,22 @@ npm ci
 
 If the message comes back, restart your PC and try once more.
 
+### Linux: "Could not get lock"
+
+You see `Could not get lock /var/lib/dpkg/lock-frontend`, or `Waiting for cache lock`, when you use `apt`.
+
+**Cause:** Ubuntu is installing its own updates at this moment. This is common in the first minutes after you turn on the computer.
+
+**Fix:** Wait a few minutes. If you can type again, repeat the command. Do not delete the lock file, as some advice on the internet suggests.
+
+### Linux: "Authentication failed" or "I'm sorry"
+
+You see `Authentication failed, try again`, `I'm sorry`, or `is not in the sudoers file`.
+
+**Cause:** The password was wrong, or your account may not install programs. The password is that of your own account. While you type it, you see only stars, or nothing at all.
+
+**Fix:** Type the password again. If your account may not install programs, ask the person who manages the computer to run the two commands with `sudo apt` in [Linux step 3](#linux-step-3-install-git). Everything else works without that right.
+
 ### Errors about a native binding or the wrong processor type
 
 You see `Cannot find native binding`, `Cannot find module '@rolldown/binding-…'`, or a similar message.
@@ -839,13 +1099,13 @@ You see `Cannot find native binding`, `Cannot find module '@rolldown/binding-…
 node -v
 ```
 
-Check the processor type. A Mac with Apple Silicon must show `arm64`. Most Windows PCs show `x64`.
+Check the processor type. A Mac with Apple Silicon must show `arm64`. Most Windows PCs and most computers with Linux show `x64`.
 
 ```bash
 node -p process.arch
 ```
 
-If one of them is wrong, install the LTS version from [nodejs.org/en/download](https://nodejs.org/en/download) and open a new window. If a Mac with Apple Silicon still shows `x64`, Terminal may be running in Intel mode. Quit Terminal. In Finder, open **Applications → Utilities**, click Terminal once, and choose **File → Get Info**. Turn off **Open using Rosetta** if you see it.
+If one of them is wrong, install the LTS version and open a new window. On a Mac or Windows, get it from [nodejs.org/en/download](https://nodejs.org/en/download). On Linux, run `nvm install --lts`. If a Mac with Apple Silicon still shows `x64`, Terminal may be running in Intel mode. Quit Terminal. In Finder, open **Applications → Utilities**, click Terminal once, and choose **File → Get Info**. Turn off **Open using Rosetta** if you see it.
 
 Then install the parts again, in the app's folder. You should see `added` and a number of packages.
 
@@ -910,7 +1170,7 @@ src/
   *.js             the logic: requests, prices, fees, bet size, backup
   __tests__/       tests
   __benchmarks__/  speed measurements
-research/          four studies with their code and results
+research/          studies and checks with their code and results
 docs/images/       pictures for this README
 public/            icons
 .github/workflows/ automatic checks
@@ -968,7 +1228,8 @@ All requests only read data. No code signs or sends an order.
 - [TESTING.md](TESTING.md) explains the tests.
 - [INVARIANTS.md](INVARIANTS.md) lists the conditions that the code relies on, and the features that were removed and why.
 - On each pull request, [`tests.yml`](.github/workflows/tests.yml) runs the tests on Linux.
-- When a pull request changes `package.json`, `package-lock.json`, `vite.config.js`, `index.html`, this README, or the check itself, and once a week, [`install.yml`](.github/workflows/install.yml) runs `npm ci`, `npm run build`, and `npm run dev` on a Mac with Apple Silicon and on Windows in Command Prompt, with Node.js 22 and the current LTS version.
+- When a pull request changes `package.json`, `package-lock.json`, `vite.config.js`, `index.html`, this README, or the check itself, and once a week, [`install.yml`](.github/workflows/install.yml) runs `npm ci`, `npm run build`, and `npm run dev` on a Mac with Apple Silicon, on Windows in Command Prompt, and on Ubuntu, with Node.js 22 and the current LTS version.
+- [`research/linux-install`](research/linux-install/REPORT.md) takes the commands for Linux out of this README and types them into a terminal of a newly installed Ubuntu, one after the other.
 
 ### Research
 

@@ -1,7 +1,8 @@
 # The commands the README gives to beginners, run from a clean checkout on the
-# two systems it covers: a Mac with Apple Silicon, and Windows with Command Prompt.
+# three systems it covers: a Mac with Apple Silicon, Windows with Command Prompt,
+# and Ubuntu.
 # For pull requests that change what installing depends on, and once a week, as
-# Node.js, npm and the two systems change too. A weekly run uses the default branch.
+# Node.js, npm and the systems change too. A weekly run uses the default branch.
 name: Install
 
 on:
@@ -94,3 +95,36 @@ jobs:
       - name: What npm run dev printed
         if: always()
         run: type dev.log
+
+  ubuntu:
+    name: Ubuntu, Node.js ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 'lts/*']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - name: The versions of Ubuntu and Node.js, and the processor type
+        run: |
+          grep PRETTY_NAME /etc/os-release
+          uname -m
+          node -v
+          node -p process.arch
+      - run: npm ci
+      - name: npm ci changed no file that Git tracks
+        run: git diff --exit-code
+      - run: npm run build
+      - name: npm run dev serves the app on http://localhost:5173
+        run: |
+          npm run dev > dev.log 2>&1 &
+          curl -sS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:5173/ | grep 'Scanner</title>'
+          curl -sS --fail http://localhost:5173/src/main.jsx | grep 'createRoot'
+          curl -sS --fail http://localhost:5173/src/index.css | grep 'tailwindcss'
+      - name: What npm run dev printed
+        if: always()
+        run: cat dev.log
