@@ -10,7 +10,6 @@
  * batch-specific constants (chunk size, delay, filter, fetcher, processor).
  */
 
-import { fetchOrderBook } from './api';
 import { calculateSpread } from './SpreadFrictionEngine';
 import {
   fetchMarketTrades, analyzeTradeFlow, getLeaderboardIndex,
@@ -18,7 +17,8 @@ import {
 } from './TradeFlowEngine';
 import { isClobRateLimited } from './clobRateLimit';
 import { handleClobError } from './clobErrorHandler';
-import { reportBook, reportTrades } from './priceReports';
+import { downloadBook, forgetMissingBooks, hasNoBook } from './orderBooks';
+import { reportTrades } from './priceReports';
 import { isDataApiRateLimited } from './dataApi';
 import { CACHE_TTL_5M } from './engineConfig';
 import { SPREAD_FETCH_DELAY, FLOW_FETCH_DELAY } from './uiConfig';
@@ -29,6 +29,7 @@ import { SPREAD_FETCH_DELAY, FLOW_FETCH_DELAY } from './uiConfig';
 // was refetched on every pass — and, being first in the visible list, it took
 // the gap filler's few slots every 5s, so rows after it were never filled.
 // Such markets are now skipped for a while. Failures are NOT remembered.
+// (An order book that does not exist at all is another matter: orderBooks.js.)
 //   - Books: 60s, the same as a spread that was found.
 //   - Trades: 5 min, the same lifetime as cached flow analyses.
 const EMPTY_BOOK_TTL = 60_000;
@@ -55,7 +56,7 @@ export function noteSpreadFound(marketId) { spreadFoundAt.set(marketId, Date.now
 
 /** Whether a market still needs its order-book spread fetched. */
 export function needsSpread(market, spreadHas) {
-  if (!market.clobTokenIds?.[0] || isRecentlyEmpty(emptyBooks, market.id)) return false;
+  if (!market.clobTokenIds?.[0] || hasNoBook(market) || isRecentlyEmpty(emptyBooks, market.id)) return false;
   return !spreadHas(market.id) || Date.now() - spreadFoundAt.get(market.id) > SPREAD_TTL;
 }
 
@@ -71,6 +72,7 @@ export function needsFlow(market) {
 
 /** Forget remembered empty results (tests). */
 export function resetEmptyResults() {
+  forgetMissingBooks();
   emptyBooks.clear();
   emptyFlows.clear();
   spreadFoundAt.clear();
@@ -93,10 +95,9 @@ async function fetchFlowTrades(market) {
 }
 
 function storeSpread(cache, market, book) {
-  reportBook(market, 'YES', book);
   const spread = calculateSpread(book);
   if (spread) { noteSpreadFound(market.id); cache.set(market.id, spread.absoluteSpread); return true; }
-  markEmpty(emptyBooks, market.id, EMPTY_BOOK_TTL); // one-sided or empty book
+  if (!book.none) markEmpty(emptyBooks, market.id, EMPTY_BOOK_TTL); // one-sided or empty book
   return false;
 }
 
@@ -187,7 +188,7 @@ export async function runSpreadBatch(markets, opts = {}) {
   if (toFetch.length === 0 || isRL()) return { fetched: 0 };
 
   return runBatchSequential(toFetch, {
-    fetchOne: (market) => fetchOrderBook(market.clobTokenIds[0]),
+    fetchOne: (market) => downloadBook(market),
     processOne: (market, data) => storeSpread(cache, market, data),
     signal,
     cancelled,
@@ -288,7 +289,7 @@ export async function runGapFill(markets, opts = {}) {
 
   // Spread gap fill (no delay) — CLOB
   const spreadResult = await runBatchSequential(spreadMissing, {
-    fetchOne: (market) => fetchOrderBook(market.clobTokenIds[0]),
+    fetchOne: (market) => downloadBook(market),
     processOne: (market, data) => storeSpread(spreadCache, market, data),
     cancelled,
     acquireSlot,

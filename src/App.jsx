@@ -29,6 +29,7 @@ import { usePauses } from './hooks/usePauses';
 import { useResultWatch } from './hooks/useResultWatch';
 import { factOf } from './marketFacts';
 import { messages } from './messages';
+import { forgetMissingBooks } from './orderBooks';
 import { whenText } from './formatters';
 import { PortfolioProvider } from './contexts/PortfolioContext';
 import { ALL_CATEGORIES } from './processMarket';
@@ -239,6 +240,7 @@ function App() {
   useEffect(() => {
     if (lastFetch && lastFetch !== prevLastFetchRef.current) {
       prevLastFetchRef.current = lastFetch;
+      forgetMissingBooks();
       bumpVersion();
     }
   }, [lastFetch, bumpVersion]);

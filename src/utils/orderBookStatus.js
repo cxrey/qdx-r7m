@@ -18,10 +18,10 @@ const RELOAD = 'Press ↻ next to Market Depth to reload it.';
  * @param {boolean} expired — it is older than BOOK_MAX_AGE
  */
 export function orderBookProblem({ book, price, loading, error, fetchedAt, expired }) {
+  if (book?.none) return NO_BOOK;
   if (error) return `The order book could not be loaded. ${RELOAD}`;
   if (loading || fetchedAt == null) return 'The order book is loading.';
   if (!book) return `The order book could not be loaded. ${RELOAD}`;
-  if (book.none) return NO_BOOK;
   if (expired) return `The order book is out of date: it is more than 60 seconds old. ${RELOAD}`;
 
   const { bids, asks } = normalizeOrderBook(book);

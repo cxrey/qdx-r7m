@@ -104,10 +104,7 @@ describe('the open market in the App', () => {
     await openApp(make(0.85));
     enterEstimate(90);
     expect(await header()).toContain('no bet: The order book is loading.');
-    await act(async () => { resolve({ bids: [], asks: [], none: true }); });
-    expect(await header()).toContain('no bet: Polymarket has no order book for this market.');
-    ctl.fetchOrderBook.mockResolvedValueOnce(null);
-    await reload();
+    await act(async () => { resolve(null); });
     expect(await header()).toContain('no bet: The order book could not be loaded.');
     ctl.fetchOrderBook.mockRejectedValueOnce(new Error('offline'));
     await reload();
@@ -115,6 +112,10 @@ describe('the open market in the App', () => {
     ctl.fetchOrderBook.mockResolvedValue(around(0.85));
     await reload();
     expect(await header()).toMatch(/\$\d+ suggested/);
+    // Last, because the app does not ask again for a book that does not exist (missingBooks.test.js)
+    ctl.fetchOrderBook.mockResolvedValue({ bids: [], asks: [], none: true });
+    await reload();
+    expect(await header()).toContain('no bet: Polymarket has no order book for this market.');
   }, 15_000);
 
   it('no bet once the book is more than 60 seconds old, until it is reloaded', async () => {

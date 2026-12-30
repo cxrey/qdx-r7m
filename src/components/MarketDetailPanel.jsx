@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
-import { fetchMarketById, fetchOrderBook } from '../api';
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
+import { fetchMarketById } from '../api';
 import {
   TIMEFRAMES, DEFAULT_TIMEFRAME, fetchTimeframeHistory,
   priceCacheKey, bookCacheKey, PRICE_CACHE_TTL, BOOK_CACHE_TTL,
@@ -14,7 +14,7 @@ import TradeFlowPanel from './TradeFlowPanel';
 import { formatVolume, formatPrice, formatCents } from '../formatters';
 import { computeRoundTripCostPP, computeEffectiveFeeRate, feeCents, isFeeFree, isFeeKnown } from '../feeCalculator';
 import { usePortfolioDetails } from '../contexts/PortfolioContext';
-import { reportBook } from '../priceReports';
+import { downloadBook, useNoBook, MISSING_BOOK } from '../orderBooks';
 import Price from './Price';
 import { priceNow } from '../priceMemory';
 import { orderBookProblem, BOOK_MAX_AGE, NO_BOOK } from '../utils/orderBookStatus';
@@ -95,15 +95,12 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
     if (data && onBookData) onBookData(market.id, side === 'yes' ? data : mirrorBook(data));
   }, [market.id, side, onBookData]);
 
-  const bookFetcher = useCallback(async () => {
-    if (!tokenId) return null;
-    const book = await fetchOrderBook(tokenId);
-    reportBook({ id: marketId }, bookSide, book);
-    return book;
-  }, [tokenId, marketId, bookSide]);
+  const bookFetcher = useCallback(async () => (
+    tokenId ? downloadBook({ id: marketId, clobTokenIds: [yesTokenId, noTokenId] }, bookSide) : null
+  ), [tokenId, yesTokenId, noTokenId, marketId, bookSide]);
 
   const {
-    data: bookData, fetchedAt: bookFetchedAt, loading: bookLoading, error: bookError, refetch: loadOrderBook,
+    data: loadedBook, fetchedAt: bookFetchedAt, loading: bookLoading, error: bookError, refetch: loadOrderBook,
   } = useFetchWithCache({
     cacheKey: tokenId ? bookCacheKey(tokenId) : null,
     cacheTtl: BOOK_CACHE_TTL,
@@ -111,10 +108,16 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
     onSuccess: bookOnSuccess,
   });
 
+  useEffect(() => { loadPriceHistory(); }, [loadPriceHistory]);
+
+  // Not asked for while there is none, which ends at the next refresh of the list if the market is still open
+  const noBook = useNoBook(market);
+  const bookData = noBook ? MISSING_BOOK : loadedBook;
+  const hadNoBookRef = useRef(false);
   useEffect(() => {
-    loadPriceHistory();
-    loadOrderBook();
-  }, [loadPriceHistory, loadOrderBook]);
+    if (!noBook) loadOrderBook({ force: hadNoBookRef.current });
+    hadNoBookRef.current = noBook;
+  }, [loadOrderBook, noBook]);
 
   // The costs below are the same whichever side is selected: the No token's
   // book is the Yes token's seen from the other side
@@ -126,7 +129,7 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
   // possibly filled by the hover prefetch)
   const refreshBook = useCallback(() => loadOrderBook({ force: true }), [loadOrderBook]);
 
-  const bookFailed = Boolean(bookError) || (tokenId != null && bookFetchedAt != null && !bookData);
+  const bookFailed = !noBook && (Boolean(bookError) || (tokenId != null && bookFetchedAt != null && !bookData));
   const booksPaused = usePauses().booksUntil > 0;
   const bookExpired = useExpired(bookFetchedAt, BOOK_MAX_AGE);
   const bookProblem = orderBookProblem({
@@ -263,8 +266,8 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
                   <span className="w-2 h-2 rounded-full" style={{ background: PINK }} /> Asks
                 </span>
               </div>
-              <button onClick={refreshBook} title="Refresh"
-                className="text-gray-500 hover:text-gray-300 text-sm transition-colors">↻</button>
+              <button onClick={refreshBook} disabled={noBook} title={noBook ? NO_BOOK : 'Refresh'}
+                className="text-gray-500 hover:text-gray-300 disabled:opacity-40 text-sm transition-colors">↻</button>
             </div>
             <div className="px-2 pb-3" style={{ height: 200 }}>
               {bookLoading ? (

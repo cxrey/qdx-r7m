@@ -41,6 +41,8 @@ export class Website {
     this.told = new Map(); // id → { quotes: [{ bid, ask, at }], trades: when they were sent }
     this.later = new Set(); // the markets that are at their later moment, that of the order book
     this.shift = 0; // how much the app's clock is ahead (ms)
+    this.closed = new Map(); // id → 'Yes' or 'No', who won
+    this.noBook = new Set(); // open markets without an order book
     this.pollFromBooks = false; // lists asked for by ID have the later quote, of the order book
     this.requests = [];
   }
@@ -112,8 +114,8 @@ export class Website {
     }
     const full = ({ market, event }) => ({ ...market, events: [event] });
     if (pathname === '/gamma-api/markets') {
-      if (q.get('closed') === 'true') return [];
       const ids = q.getAll('id');
+      if (q.get('closed') === 'true') return ids.filter((id) => this.closed.has(id)).map((id) => this.asClosed(id));
       let found = [...this.byId.values()];
       if (ids.length) found = ids.map((id) => this.byId.get(id)).filter(Boolean);
       if (q.has('condition_ids')) found = q.getAll('condition_ids').map((id) => this.byCondition.get(id)).filter(Boolean);
@@ -128,7 +130,8 @@ export class Website {
     if (one) return this.byId.has(one[1]) ? this.send(full(this.byId.get(one[1]))) : undefined;
     if (pathname === '/clob-api/book') {
       const s = this.byToken.get(q.get('token_id'));
-      return s && this.bookOf(s);
+      if (!s || this.closed.has(String(s.market.id)) || this.noBook.has(String(s.market.id))) return undefined;
+      return this.bookOf(s);
     }
     if (pathname === '/data-api/v2/trades') {
       const s = this.byCondition.get(q.get('condition'));
@@ -185,6 +188,21 @@ export class Website {
         if (operation === 'subscribe' && this.mode === 'books') for (const t of assets_ids) this.sendBook(t);
       });
     });
+  }
+
+  /** A market that has closed, as the website lists it. */
+  asClosed(id) {
+    const { market, event } = this.byId.get(id);
+    const prices = this.closed.get(id) === 'Yes' ? ['1', '0'] : ['0', '1'];
+    return { ...market, events: [event], closed: true, active: false, umaResolutionStatus: 'resolved', closedTime: new Date(this.now()).toISOString(), outcomePrices: JSON.stringify(prices) };
+  }
+
+  /** The market closes now: its order book is gone, and the live connection says who won. */
+  close(id, won) {
+    this.closed.set(id, won);
+    const { market } = this.byId.get(id);
+    const tokens = tokensOf(market);
+    this.socket?.send(JSON.stringify({ event_type: 'market_resolved', market: market.conditionId, assets_ids: tokens, winning_asset_id: tokens[won === 'Yes' ? 0 : 1], winning_outcome: won, timestamp: String(Date.now()) }));
   }
 
   /** The live connection sends the saved order book of a token. */

@@ -1475,3 +1475,39 @@ Written before the code and seen to fail first.
 |---|---|
 | `pricesOnScreen` | What is shown for each of the six cases, for Yes and No: when loading, live, while polling, in a search, and from a pasted link |
 | `pricesUsed` | Filters, sorting, holdings, the exposure limit, the bet sizer, saved estimates, messages, and the reasons behind "Show why" |
+
+## Tests changed when the app stopped asking for order books that do not exist
+
+A market that has closed has no order book any more, and the website answers every request for it with "not found". The app
+asked again about each one on screen every minute, so with ten of them one request went out about every 6 seconds. Now it
+never asks about a closed market. When the website has none for a market that is still open, the app asks again only after
+the next refresh of the market list. 1,476 tests before, 1,483 after.
+
+In a real browser, ten markets on screen closed and three stayed open without an order book
+(`research/price-check/04-closed.mjs`). Requests for them in the 3 minutes after that:
+
+| | Before | After |
+|---|---|---|
+| Ten closed markets | 20 | 0 |
+| Three open ones without an order book | 6 | 3, one each |
+| Opening a closed one, choosing No, and ↻ | 3 | 0 |
+
+### What the new code relies on
+
+| Invariant relied on | If it breaks | Test |
+|---|---|---|
+| Order books are downloaded only through `downloadBook()` in `src/orderBooks.js` | Something asks for an order book that does not exist | `missingBooks`: all |
+| Only the answer 404 means that there is none. Another failure is tried again | An order book that exists is not shown until the next refresh, or a missing one is asked for again | `missingBooks`: "a download that failed is tried again, as before" |
+| Every refresh of the market list, by itself or with the button, changes `lastFetch` in `App.jsx` | An open market that gets an order book later never shows it | `missingBooks`: "asked again only after the next list refresh" |
+
+### Changed
+
+| Test file | Test | Before | Now |
+|---|---|---|---|
+| `sizerOrderBook` | no bet while the book loads, when it fails, and when there is none | The website has no order book at first, and ↻ then loads one | The case without an order book comes last, because ↻ no longer asks for it. What is checked is the same |
+
+### New tests
+
+| Test file | What it covers |
+|---|---|
+| `missingBooks` | The running app after a market closes, with a winner or without a result, and with an order book missing in an open one: the table, pointing at the row, and the opened market |
