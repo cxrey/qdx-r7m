@@ -1236,7 +1236,7 @@ These conditions belong to this change, not to the audit above, and are not in i
 ## Tests changed when the messages came to be about the user's own markets
 
 The pop-ups about any market that resolved and any new market are gone. In their place is a strip at the bottom,
-a history, and lines beside what they concern. 1,167 tests before, NNNN after. No test was deleted.
+a history, and lines beside what they concern. 1,167 tests before, 1,289 after. No test was deleted.
 
 ### Which events are reported, and how
 
