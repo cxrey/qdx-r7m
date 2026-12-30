@@ -1,7 +1,7 @@
 /** What the top of the app says about its prices. The words are for all three tabs. */
 import { whenText } from './formatters';
 
-const WAIT_MS = 10_000;          // what is over before is not said
+export const WAIT_MS = 10_000;          // what is over before is not said
 const SLEPT_MS = 2 * 60_000;     // hidden tabs look once a minute
 const OFFLINE_SLACK_MS = 5_000;  // what was on its way when the network went
 

@@ -113,6 +113,43 @@ describe('row 8: prices of markets that are not on screen', () => {
     expect(text('[data-old-prices]')).toBeTruthy();
   }, T);
 
+  const many = async () => {
+    site.events = [{ ...events([1])[0], markets: Array.from({ length: 5_001 }, (_, i) => raw(10_001 + i)) }];
+    render(h(App));
+    await until(() => rows().length > 0);
+    await until(() => top() === 'Live');
+    await ctl.setFilters({ yesPriceRange: [0, 60] });
+    expect(text('[data-old-prices]')).toBeTruthy();
+  };
+
+  it('a connection that is back within 10 seconds does not make the line go and come', async () => {
+    await many();
+    await drop();
+    expect(top()).toBe('Connecting…');
+    const seen = [];
+    for (let i = 0; i < 40 && top() !== 'Live'; i++) { seen.push(text('[data-old-prices]')); await wait(200); }
+    expect(top()).toBe('Live');
+    await wait(12_000);
+    seen.push(text('[data-old-prices]'));
+    expect(seen.length).toBeGreaterThan(2);
+    expect(seen.every(Boolean)).toBe(true);
+  }, T);
+
+  it('goes when the top says that there are no live prices, and at once with Auto off', async () => {
+    await many();
+    noSocket();
+    await drop();
+    await wait(12_000);
+    expect(top()).toMatch(/^No live prices/);
+    expect(text('[data-old-prices]')).toBeNull();
+    cleanup();
+    setUp();
+    await many();
+    await click(button('Auto'));
+    expect(top()).toMatch(/^Auto is off\./);
+    expect(text('[data-old-prices]')).toBeNull();
+  }, T);
+
   it('each refresh gets new prices, not an answer that was kept for 5 minutes', async () => {
     await run();
     await until(() => rows().length === 3);

@@ -1,7 +1,7 @@
 /** DataStatus.jsx — how old the prices and the market list are: at the top of the app, and above the table. */
 import { useEffect, useState } from 'react';
 import { useNow } from '../hooks/useNow';
-import { createPriceWatch } from '../priceStatus';
+import { WAIT_MS, createPriceWatch } from '../priceStatus';
 import { listStatusText, oldPricesText } from '../utils/dataStatus';
 
 const LOOKS = {
@@ -51,9 +51,17 @@ export function ListStatus({ listAt, failures = 0, partial = false, enabled, get
   );
 }
 
-/** Row 8, above the table. */
-export function OldPrices({ live, loaded, filters, listAt }) {
+/**
+ * Row 8, above the table. Like the text at the top, it goes only when the live
+ * connection has been away for 10 seconds: the table must not jump at each reconnect.
+ */
+export function OldPrices({ enabled, connected, loaded, filters, listAt }) {
   const now = useNow(60_000);
-  const text = oldPricesText({ live, loaded, filters, listAt, now: Math.max(now, listAt ?? 0) });
+  const [recent, setRecent] = useState(connected);
+  useEffect(() => {
+    const timer = setTimeout(() => setRecent(connected), connected ? 0 : WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [connected]);
+  const text = oldPricesText({ live: enabled && (connected || recent), loaded, filters, listAt, now: Math.max(now, listAt ?? 0) });
   return text && <div role="status" data-old-prices className="shrink-0 px-4 py-1.5 bg-gray-900 border-b border-gray-800 text-xs text-gray-300">{text}</div>;
 }

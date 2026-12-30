@@ -1328,7 +1328,7 @@ These were written before the code and seen to fail first, except `listWatch`, w
 ## Tests changed when the app came to say what it cannot vouch for
 
 Lines beside what they concern now say what the website changed about the user's markets, how old prices and the
-market list are, and what could not be saved, read or loaded. 1,295 tests before, 1,395 after. No test was deleted.
+market list are, and what could not be saved, read or loaded. 1,295 tests before, 1,397 after. No test was deleted.
 
 ### Which events are reported, and how
 
@@ -1362,6 +1362,7 @@ These conditions belong to this change, not to the audit above, and are not in i
 | `pm_market_facts` is not data that the user entered: it is not exported | An import reports old changes again | `backup`: "holds all estimates with their history, the journal, positions and settings, and changes nothing" |
 | A request for the market list has an address of its own each time (`&_=`), as the website lets its answers be kept for 5 minutes | "Last refresh" gives the time of a list that is up to 5 minutes older | `appDataStatus`: "each refresh gets new prices, not an answer that was kept for 5 minutes" |
 | The age of a price is taken from this computer's clock when it arrives. Only after sleep is the website's time of the quote compared, with itself | A clock that is wrong makes prices look old or new | `dataStatus`: "row 21: after the computer slept, until the first new price" |
+| The line about old prices outlasts a connection that is back within 10 seconds (`WAIT_MS`), like the text at the top | The line goes and comes at each reconnect, and the table jumps. Found in the 30-minute check | `appDataStatus`: "a connection that is back within 10 seconds does not make the line go and come" |
 | `keepSetting` keeps in memory what the browser refuses, and every reader goes through `readSetting` | The app says that a change holds until it is closed, and it does not | `appSavedData`: "the settings of the sizer", "Auto", "the wallet" |
 | Text that cannot be read is copied under another key before anything is saved over it | Saved data is lost | `appSavedData`: "the settings: the defaults are used, until some are saved, and the old text is kept", "the journal and the positions, on their page, unchanged and also after something new was saved" |
 | Order book requests answer 404 only when the website has no book for the market | A failure is called "no order book", or the other way round | `appSizerNews`: "row 36: that the website has no order book is not called a failure" |

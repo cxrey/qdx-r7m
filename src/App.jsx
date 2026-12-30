@@ -583,7 +583,7 @@ function App() {
                 {!nothingFound && LOOKUP_NOTES[lookupProblem] && (
                   <div role="status" data-lookup-note className="shrink-0 px-4 py-1.5 bg-gray-900 border-b border-gray-800 text-xs text-amber-200">{LOOKUP_NOTES[lookupProblem]}</div>
                 )}
-                <OldPrices live={wsStatus === 'connected'} loaded={rawMarkets.length} filters={filters} listAt={listAt} />
+                <OldPrices enabled={autoRefreshEnabled} connected={wsStatus === 'connected'} loaded={rawMarkets.length} filters={filters} listAt={listAt} />
                 {gone.narrow && <LeftLine left={left} onOpen={openMarket} onClose={gone.dismiss} />}
                 <ResultsTable
                   markets={filteredMarkets}
