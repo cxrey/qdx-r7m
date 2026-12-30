@@ -18,7 +18,7 @@ vi.mock('../hooks/useMarkets', () => ({
   },
 }));
 vi.mock('../hooks/useAutoRefresh', () => ({
-  useAutoRefresh: () => ({ autoRefreshEnabled: false, toggleAutoRefresh: () => {}, wsStatus: 'off', toasts: [], removeToast: () => {}, handleManualRefresh: () => {}, pricesDirtyRef: { current: false }, pendingPriceUpdatesRef: { current: new Map() } }),
+  useAutoRefresh: () => ({ autoRefreshEnabled: false, toggleAutoRefresh: () => {}, wsStatus: 'off', handleManualRefresh: () => {}, pricesDirtyRef: { current: false }, pendingPriceUpdatesRef: { current: new Map() } }),
 }));
 vi.mock('recharts', () => Object.fromEntries(['AreaChart', 'Area', 'XAxis', 'YAxis', 'Tooltip', 'ResponsiveContainer', 'ReferenceLine', 'CartesianGrid'].map((n) => [n, () => null])));
 

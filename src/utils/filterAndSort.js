@@ -17,7 +17,69 @@ const SORT_VALUES = {
 const cents = (price) => Math.round(price * 1e8) / 1e6;
 
 /**
- * Single-pass filter + sort for the markets table.
+ * What the filters say about a market: the first thing that keeps it out of the
+ * list ('volume', 'yesPrice', 'noPrice', 'daysLeft', 'category' or 'held'), or
+ * null when it passes. listReasons.js has the words for them.
+ *
+ * @param {object} filters
+ * @param {object} portfolio — { hasPortfolio, isMarketHeld }
+ */
+export function makeFilter(filters, portfolio, now = Date.now()) {
+  // Pre-convert to a Set for O(1) lookups in the hot loop
+  const categorySet = filters.categories.length > 0 ? new Set(filters.categories) : null;
+  const hidesHeld = filters.hideHeld && portfolio.hasPortfolio;
+  const [minVolume, maxVolume] = filters.volumeRange;
+  // "N days left" is rounded up, so at least N means more than N − 1. End dates
+  // are ISO text, which sorts by date.
+  const [minDays, maxDays] = filters.daysLeftRange;
+  const endsAfter = minDays > 0 ? new Date(now + (minDays - 1) * MS_PER_DAY).toISOString() : null;
+  const endsBy = maxDays < DAYS_FILTER_MAX ? new Date(now + maxDays * MS_PER_DAY).toISOString() : null;
+
+  // Cheapest checks first
+  return (m) => {
+    if (minVolume > 0 && !(m.volume >= minVolume)) return 'volume';
+    if (maxVolume < VOLUME_FILTER_MAX && !(m.volume <= maxVolume)) return 'volume';
+    if (m.yesPrice != null) {
+      const yc = cents(m.yesPrice);
+      if (yc < filters.yesPriceRange[0] || yc > filters.yesPriceRange[1]) return 'yesPrice';
+    }
+    if (m.noPrice != null) {
+      const nc = cents(m.noPrice);
+      if (nc < filters.noPriceRange[0] || nc > filters.noPriceRange[1]) return 'noPrice';
+    }
+    if (m.endDateIso != null) {
+      if (endsAfter != null && m.endDateIso <= endsAfter) return 'daysLeft';
+      if (endsBy != null && m.endDateIso > endsBy) return 'daysLeft';
+    }
+    // A market can have several categories: any of the chosen ones will do
+    if (categorySet && !m.categories.some((c) => categorySet.has(c))) return 'category';
+    if (hidesHeld && portfolio.isMarketHeld(m.id)) return 'held';
+    return null;
+  };
+}
+
+/** Which markets a link named, among the loaded ones; null without a link. The one to open is `foundInLoadedId`. */
+const foundBy = ({ isLookupActive, foundInLoadedId, foundIds = [foundInLoadedId] }) => (isLookupActive && foundInLoadedId != null ? new Set(foundIds) : null);
+
+/** The markets in the order that was chosen, after those that a link named. */
+export function sortMarkets(markets, filters, lookupState, now = Date.now()) {
+  const found = foundBy(lookupState);
+  const dir = filters.sortAsc ? 1 : -1;
+  const valueOf = SORT_VALUES[filters.sortBy] ?? (() => 0);
+  const sorted = markets.map((m) => ({ m, value: valueOf(m, now) || 0 }));
+  sorted.sort((a, b) => {
+    if (found) {
+      if (a.m.id === lookupState.foundInLoadedId) return -1;
+      if (b.m.id === lookupState.foundInLoadedId) return 1;
+      if (found.has(a.m.id) !== found.has(b.m.id)) return found.has(a.m.id) ? -1 : 1;
+    }
+    return (a.value - b.value) * dir;
+  });
+  return sorted.map(({ m }) => m);
+}
+
+/**
+ * Filter + sort for the markets table.
  *
  * Pure function — no React deps. Accepts all inputs explicitly
  * so it can be unit-tested without rendering a component.
@@ -30,72 +92,16 @@ const cents = (price) => Math.round(price * 1e8) / 1e6;
  * @param {object}   opts.portfolio       — { hasPortfolio, isMarketHeld }
  * @returns {object[]} filtered and sorted markets
  */
-export function filterAndSort({ markets, filters, lookupState, portfolio }) {
-  const { isLookupActive, fetchedMarkets, foundInLoadedId, foundIds = [foundInLoadedId] } = lookupState;
-
+export function filterAndSort({ markets, filters, lookupState, portfolio, now = Date.now() }) {
   // If we have fetched markets from API lookup, show only those
-  if (isLookupActive && fetchedMarkets.length > 0) {
-    return fetchedMarkets;
+  if (lookupState.isLookupActive && lookupState.fetchedMarkets.length > 0) {
+    return lookupState.fetchedMarkets;
   }
-
-  const found = isLookupActive && foundInLoadedId != null ? new Set(foundIds) : null;
-  const hasCategories = filters.categories.length > 0;
-
-  // Pre-convert filter arrays to Sets for O(1) lookups in the hot loop
-  const categorySet = hasCategories ? new Set(filters.categories) : null;
-  const [minVolume, maxVolume] = filters.volumeRange;
-  // "N days left" is rounded up, so at least N means more than N − 1. End dates
-  // are ISO text, which sorts by date.
-  const now = Date.now();
-  const [minDays, maxDays] = filters.daysLeftRange;
-  const endsAfter = minDays > 0 ? new Date(now + (minDays - 1) * MS_PER_DAY).toISOString() : null;
-  const endsBy = maxDays < DAYS_FILTER_MAX ? new Date(now + maxDays * MS_PER_DAY).toISOString() : null;
-
-  // Single-pass filter — cheapest checks first
   perfStart('filter-sort');
-  const result = [];
-  for (let i = 0; i < markets.length; i++) {
-    const m = markets[i];
-    if (!found?.has(m.id)) {
-      // CHEAPEST: numeric comparisons
-      if (minVolume > 0 && !(m.volume >= minVolume)) continue;
-      if (maxVolume < VOLUME_FILTER_MAX && !(m.volume <= maxVolume)) continue;
-      if (m.yesPrice != null) {
-        const yc = cents(m.yesPrice);
-        if (yc < filters.yesPriceRange[0] || yc > filters.yesPriceRange[1]) continue;
-      }
-      if (m.noPrice != null) {
-        const nc = cents(m.noPrice);
-        if (nc < filters.noPriceRange[0] || nc > filters.noPriceRange[1]) continue;
-      }
-      if (m.endDateIso != null) {
-        if (endsAfter != null && m.endDateIso <= endsAfter) continue;
-        if (endsBy != null && m.endDateIso > endsBy) continue;
-      }
-
-      // A market can have several categories: any of the chosen ones will do
-      if (hasCategories && !m.categories.some((c) => categorySet.has(c))) continue;
-
-      // Hide held — O(1) Set lookup
-      if (filters.hideHeld && portfolio.hasPortfolio && portfolio.isMarketHeld(m.id)) continue;
-    }
-
-    result.push(m);
-  }
-
-  // Sort
-  const dir = filters.sortAsc ? 1 : -1;
-  const valueOf = SORT_VALUES[filters.sortBy] ?? (() => 0);
-  const sorted = result.map((m) => ({ m, value: valueOf(m, now) || 0 }));
-  sorted.sort((a, b) => {
-    if (found) {
-      if (a.m.id === foundInLoadedId) return -1;
-      if (b.m.id === foundInLoadedId) return 1;
-      if (found.has(a.m.id) !== found.has(b.m.id)) return found.has(a.m.id) ? -1 : 1;
-    }
-    return (a.value - b.value) * dir;
-  });
-
+  const found = foundBy(lookupState);
+  const keptOutBy = makeFilter(filters, portfolio, now);
+  const passing = markets.filter((m) => found?.has(m.id) || keptOutBy(m) === null);
+  const sorted = sortMarkets(passing, filters, lookupState, now);
   perfEnd('filter-sort', 50);
-  return sorted.map(({ m }) => m);
+  return sorted;
 }

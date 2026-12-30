@@ -20,6 +20,18 @@ export function formatPrice(p, unit = '\u00A2') {
   return text.replace(/(\.\d+?)0+$/, '$1') + unit;
 }
 
+/** The same without ".0", as in a sentence: "51¢", "63.4¢". */
+export const plainPrice = (p, unit) => formatPrice(p, unit).replace(/\.0(?=\D*$)/, '');
+
+/** A time of day as "14:05"; with the date when that was not today. */
+export function whenText(ms, now = Date.now()) {
+  const time = { hour: '2-digit', minute: '2-digit' };
+  const at = new Date(ms);
+  return at.toDateString() === new Date(now).toDateString()
+    ? at.toLocaleTimeString([], time)
+    : at.toLocaleString([], { month: 'short', day: 'numeric', ...time });
+}
+
 export function formatCents(val) {
   if (val == null || isNaN(val)) return '\u2014';
   return `${(val * 100).toFixed(2)}\u00A2`;

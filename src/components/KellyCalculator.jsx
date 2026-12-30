@@ -23,6 +23,7 @@ import {
 import { allInCost } from '../executionCost';
 import { isFeeKnown } from '../feeCalculator';
 import { formatPrice } from '../formatters';
+import { closedNotice } from '../utils/listReasons';
 import { STALE_PRICE, bestOffer } from '../utils/quotePrice';
 import { isLate, marketEstimate, sideLabel } from '../estimates';
 import { useSavedEstimate } from '../hooks/useSavedEstimate';
@@ -444,7 +445,8 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
 
   const noSellers = quote.noSellers ? `Nobody is selling ${side === 'YES' ? 'Yes' : 'No'} shares: the order book has no offers.` : null;
   const noBankroll = settings.bankroll > 0 ? null : 'Your bankroll is $0. Set it under Settings.';
-  const blocked = missingInput ?? noSellers ?? noBankroll;
+  const closed = closedNotice(market); // then nothing else matters
+  const blocked = closed ?? missingInput ?? noSellers ?? noBankroll;
 
   const betDollars = yesPct != null && !blocked && kelly.valid && !kelly.noEdge
     ? kelly.fractionalKelly * settings.bankroll
@@ -454,7 +456,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
     () => applyPortfolioConstraints(betDollars, market, portfolio, settings, side),
     [betDollars, market, portfolio, settings, side]
   );
-  const noBetReasons = [yesPct == null ? ENTER_ESTIMATE : null, blocked ?? constrained.noBetReason].filter(Boolean);
+  const noBetReasons = closed ? [closed] : [yesPct == null ? ENTER_ESTIMATE : null, blocked ?? constrained.noBetReason].filter(Boolean);
   const canBet = noBetReasons.length === 0;
 
   // The cost of the size actually suggested (limits can make it smaller,
@@ -514,7 +516,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
         >
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-gray-400 uppercase">Position Sizer (Kelly)</span>
-            {noBetReasons.map((reason) => <span key={reason} className="text-[10px] text-amber-400">no bet: {reason}</span>)}
+            {noBetReasons.map((reason) => <span key={reason} className="text-[10px] text-amber-400">{closed ? reason : `no bet: ${reason}`}</span>)}
             {canBet && kelly.valid && !kelly.noEdge && (
               // The constrained size — the same number the expanded view
               // recommends (max-position cap and portfolio limits applied)

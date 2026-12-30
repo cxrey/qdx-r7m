@@ -93,7 +93,7 @@ describe('what does not follow the rule is deleted, not hidden', () => {
   it('a processed market holds only what Polymarket sent', () => {
     expect(Object.keys(make('a')).sort()).toEqual([
       'active', 'bestAsk', 'bestBid', 'categories', 'clobTokenIds', 'closed', 'conditionId', 'description', 'endDateIso', 'eventTitle', 'feeParams',
-      'id', 'lastTradePrice', 'marketSlug', 'noPrice', 'outcomes', 'priceStale', 'question', 'slug', 'spread', 'version', 'volume', 'volume24hr', 'yesPrice',
+      'id', 'lastTradePrice', 'marketSlug', 'noPrice', 'outcomes', 'priceStale', 'question', 'result', 'slug', 'spread', 'version', 'volume', 'volume24hr', 'yesPrice',
     ]);
   });
 });

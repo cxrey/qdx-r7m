@@ -35,9 +35,9 @@ export class RefreshManager {
    *   offer are too far apart to give a price and no trade is known, so the last good price is out of date
    * @param {function} opts.onNewMarkets      — (processedMarkets[]) => void
    * @param {function} opts.onFullRefresh     — (processedMarkets[]) => void
-   * @param {function} opts.onResolution      — (marketId) => void
+   * @param {function} opts.onResolution      — (marketId, result) => void: 'YES', 'NO', or 'VOID' without a winner.
+   *   Called again after each downloaded list, which can still have the market as open
    * @param {function} opts.onStatusChange    — ({ws, tier, message}) => void
-   * @param {function} opts.onToast           — ({type, message}) => void
    * @param {function} opts.getAssetIndex     — () => Map<assetId, marketId>  (for mapping WS updates)
    * @param {function} opts.getCurrentMarkets — () => processedMarket[]
    */
@@ -256,7 +256,13 @@ export class RefreshManager {
   restoreLivePrices() {
     const live = new Map([...this._livePrices, ...this._settled]);
     if (live.size > 0) this._opts.onPriceUpdate?.(live);
-    for (const id of this._settled.keys()) this._opts.onResolution?.(id);
+    for (const id of this._settled.keys()) this._opts.onResolution?.(id, this._resultOf(id));
+  }
+
+  /** How a market in `_settled` ended. */
+  _resultOf(marketId) {
+    const { yesPrice } = this._settled.get(marketId);
+    return yesPrice === 1 ? 'YES' : yesPrice === 0 ? 'NO' : 'VOID';
   }
 
   /**
@@ -339,9 +345,7 @@ export class RefreshManager {
         const winner = this._assetToMarket.get(winningAssetId);
         const yesPrice = winner?.side === 'yes' ? 1 : 0;
         this._settled.set(marketId, winner ? { yesPrice, noPrice: 1 - yesPrice, priceStale: false } : {});
-        this._opts.onResolution?.(marketId);
-        const outcome = data.winningOutcome || (winner ? (yesPrice === 1 ? 'Yes' : 'No') : 'no winner');
-        this._opts.onToast?.({ type: 'info', message: `Market resolved: ${outcome}` });
+        this._opts.onResolution?.(marketId, this._resultOf(marketId));
       },
       onNewMarket: () => {
         // WS new_market event — trigger an immediate Tier 2 check
@@ -358,14 +362,12 @@ export class RefreshManager {
           this._usePolling = true;
           this._startPolling();
           this._opts.onStatusChange?.({ ws: 'polling', tier: 1, message: 'Polling fallback active' });
-          this._opts.onToast?.({ type: 'warn', message: 'Live prices unavailable — using polling' });
         }
         if (status === 'connected' && this._usePolling) {
           // WS recovered — stop polling
           this._usePolling = false;
           this._stopPolling();
           this._opts.onStatusChange?.({ ws: 'connected', tier: 1, message: 'WebSocket reconnected' });
-          this._opts.onToast?.({ type: 'success', message: 'Live prices restored' });
         }
       },
     });
@@ -410,7 +412,6 @@ export class RefreshManager {
         const res = await this._bgFetch(url);
         if (res.status === 429 || res.status === 403) {
           this._handleRateLimit(res.status);
-          this._opts.onToast?.({ type: 'warn', message: `Gamma API ${res.status === 403 ? 'forbidden' : 'rate limited'} during polling` });
           break;
         }
         if (!res.ok) break;
@@ -518,7 +519,6 @@ export class RefreshManager {
       if (newMarkets.length > 0) {
         console.log(`[RefreshManager] Tier 2: Found ${newMarkets.length} new markets`);
         this._opts.onNewMarkets?.(newMarkets);
-        this._opts.onToast?.({ type: 'info', message: `${newMarkets.length} new market${newMarkets.length > 1 ? 's' : ''} discovered` });
 
         // Subscribe to new market assets (queued by the stream while polling)
         const newAssets = this._indexMarketAssets(newMarkets);
@@ -600,9 +600,6 @@ export class RefreshManager {
       const added = processed.filter((m) => !before.has(m.id)).length;
       const removed = currentMarkets.filter((m) => !after.has(m.id)).length;
       console.log(`[RefreshManager] Tier 3: ${added} added, ${removed} removed`);
-      if (added > 0 || removed > 0) {
-        this._opts.onToast?.({ type: 'info', message: `Catalog refreshed: +${added} / -${removed} markets` });
-      }
 
       this._opts.onStatusChange?.({ ws: this.wsStatus, tier: null, message: null });
     } catch (err) {

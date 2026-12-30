@@ -129,10 +129,9 @@ describe('RefreshManager — live price mapping', () => {
   function makeManager() {
     const onPriceUpdate = vi.fn();
     const onResolution = vi.fn();
-    const onToast = vi.fn();
-    const mgr = new RefreshManager({ onPriceUpdate, onResolution, onToast });
+    const mgr = new RefreshManager({ onPriceUpdate, onResolution });
     mgr.rebuildAssetIndex([{ id: 'm1', clobTokenIds: [YES, NO] }]);
-    return { mgr, onPriceUpdate, onResolution, onToast };
+    return { mgr, onPriceUpdate, onResolution };
   }
 
   it('derives NO as 1 − YES from a YES-token quote', () => {
@@ -162,14 +161,13 @@ describe('RefreshManager — live price mapping', () => {
   });
 
   it('settles prices and notifies on resolution', () => {
-    const { mgr, onPriceUpdate, onResolution, onToast } = makeManager();
+    const { mgr, onPriceUpdate, onResolution } = makeManager();
     mgr._startWebSocket();
     const stream = wsInstances.at(-1);
     stream.opts.onResolution(NO, { winningOutcome: 'No', assetIds: [YES, NO] });
 
     expect(onPriceUpdate.mock.calls[0][0].get('m1')).toEqual({ yesPrice: 0, noPrice: 1 });
-    expect(onResolution).toHaveBeenCalledWith('m1');
-    expect(onToast).toHaveBeenCalledWith({ type: 'info', message: 'Market resolved: No' });
+    expect(onResolution).toHaveBeenCalledWith('m1', 'NO');
   });
 });
 
@@ -245,7 +243,7 @@ describe('RefreshManager — resolution ordering and background fetches', () => 
   async function managerWithBatcher() {
     const { PriceUpdateBatcher } = await import('../PriceUpdateBatcher');
     const onPriceUpdate = vi.fn();
-    const mgr = new RefreshManager({ onPriceUpdate, onResolution: vi.fn(), onToast: vi.fn() });
+    const mgr = new RefreshManager({ onPriceUpdate, onResolution: vi.fn() });
     mgr.rebuildAssetIndex([{ id: 'm1', clobTokenIds: [YES, NO] }]);
     mgr._batcher = new PriceUpdateBatcher((b) => mgr._flushPriceUpdates(b)); // not started: flush manually
     mgr._startWebSocket();
@@ -354,7 +352,7 @@ describe('RefreshManager — Tier 2 discovery respects the catalog floor', () =>
       return new Response(JSON.stringify(urls.length === 1 ? [event] : []), { status: 200 });
     }));
     const onNewMarkets = vi.fn();
-    const mgr = new RefreshManager({ onNewMarkets, onToast: vi.fn(), getCurrentMarkets: () => [] });
+    const mgr = new RefreshManager({ onNewMarkets, getCurrentMarkets: () => [] });
     mgr._enabled = true;
     await mgr._runTier2();
     expect(urls[0]).toContain(`volume_min=${CATALOG_MIN_VOLUME}`);

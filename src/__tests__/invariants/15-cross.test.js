@@ -22,7 +22,7 @@ vi.mock('../../hooks/useMarkets', () => ({
   },
 }));
 vi.mock('../../hooks/useAutoRefresh', () => ({
-  useAutoRefresh: () => ({ autoRefreshEnabled: false, toggleAutoRefresh: () => {}, wsStatus: 'off', toasts: [], removeToast: () => {}, handleManualRefresh: () => {}, pricesDirtyRef: { current: false }, pendingPriceUpdatesRef: ctl.pending }),
+  useAutoRefresh: () => ({ autoRefreshEnabled: false, toggleAutoRefresh: () => {}, wsStatus: 'off', handleManualRefresh: () => {}, pricesDirtyRef: { current: false }, pendingPriceUpdatesRef: ctl.pending }),
 }));
 vi.mock('../../hooks/useDirectLookup', async (original) => {
   const real = await original();

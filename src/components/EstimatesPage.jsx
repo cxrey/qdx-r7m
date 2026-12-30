@@ -137,7 +137,7 @@ const newestFirst = (rows, time) => [...rows].sort((a, b) => (time(b) > time(a) 
 const lastEntered = ({ record }) => record.versions.at(-1).at;
 const endOf = ({ record }) => record.versions.at(-1).endDate;
 
-/** `outcomes`: from useEstimateOutcomes — { checking, failed, check }; `backup`: from useBackup. */
+/** `outcomes`: from useResultWatch; `backup`: from useBackup. */
 export default function EstimatesPage({ outcomes, backup }) {
   const [saved, setSaved] = useState(listEstimates);
   const [now, setNow] = useState(Date.now); // markets start to count as time passes

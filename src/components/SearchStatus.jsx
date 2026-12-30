@@ -1,11 +1,11 @@
 /** SearchStatus.jsx — above the table during a text search: what was searched, and what the filters hide. */
 import { useEffect, useState } from 'react';
+import { whenText } from '../formatters';
 import { MIN_LETTERS } from '../hooks/useOpenMarkets';
 
 const count = (n) => n.toLocaleString();
-const time = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-function Button({ children, ...props }) {
+export function Button({ children, ...props }) {
   return <button {...props} className="px-2 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-100 font-medium whitespace-nowrap disabled:opacity-50 disabled:hover:bg-gray-700">{children}</button>;
 }
 
@@ -21,6 +21,14 @@ function useSecondsLeft(until) {
   return left;
 }
 
+/** The button that goes on with the download of all open markets after it stopped. */
+export function DownloadAgain({ open: { state, until }, onRetry }) {
+  const wait = useSecondsLeft(state === 'limited' ? until : null);
+  if (state === 'failed') return <Button onClick={onRetry}>Try again</Button>;
+  if (state === 'limited') return <Button onClick={onRetry} disabled={wait > 0}>{wait > 0 ? `Continue in ${wait} s` : 'Continue'}</Button>;
+  return null;
+}
+
 /**
  * @param {string} words — what is searched for
  * @param {object} open — OpenMarketList's `current`
@@ -30,15 +38,14 @@ function useSecondsLeft(until) {
  */
 export default function SearchStatus({ words, open, searched, hidden, showHidden, onShowHidden, onRetry }) {
   const { state, listedAt } = open;
-  const wait = useSecondsLeft(state === 'limited' ? open.until : null);
   const tooShort = words.length < MIN_LETTERS;
   const looking = !tooShort && (state === 'none' || state === 'paused' || state === 'downloading');
 
   let text = `Searched ${count(searched)} markets.`;
   if (tooShort) text = `Searched ${count(searched)} markets. Type ${MIN_LETTERS} or more characters to search all open markets.`;
   else if (looking) text = listedAt == null ? `Searched ${count(searched)} markets so far. Downloading the list of all other open markets…` : `Searched ${count(searched)} markets. Looking for new ones…`;
-  else if (state === 'complete') text = `Searched ${count(searched)} markets. That includes all that were open at ${time(listedAt)}.`;
-  else if (listedAt != null) text = `Searched ${count(searched)} markets. The list is from ${time(listedAt)} and could not be renewed.`;
+  else if (state === 'complete') text = `Searched ${count(searched)} markets. That includes all that were open at ${whenText(listedAt)}.`;
+  else if (listedAt != null) text = `Searched ${count(searched)} markets. The list is from ${whenText(listedAt)} and could not be renewed.`;
   else text = `Searched only ${count(searched)} markets. The list of all other open markets could not be downloaded.`;
   if (state === 'limited' && !tooShort) text += ' Polymarket asked for fewer requests, so the download has stopped.';
 
@@ -47,8 +54,7 @@ export default function SearchStatus({ words, open, searched, hidden, showHidden
       <span className="flex items-center gap-2" {...(looking && { 'data-search-looking': '' })}>
         {looking && <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />}
         {text}
-        {!tooShort && state === 'failed' && <Button onClick={onRetry}>Try again</Button>}
-        {!tooShort && state === 'limited' && <Button onClick={onRetry} disabled={wait > 0}>{wait > 0 ? `Continue in ${wait} s` : 'Continue'}</Button>}
+        {!tooShort && <DownloadAgain open={open} onRetry={onRetry} />}
       </span>
       {hidden > 0 && (
         <span className="flex items-center gap-2 text-amber-200">

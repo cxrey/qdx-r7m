@@ -4,7 +4,10 @@ import ExportReminder from './components/ExportReminder';
 import FilterPanel from './components/FilterPanel';
 import ResultsTable from './components/ResultsTable';
 import SearchStatus from './components/SearchStatus';
-import ToastContainer from './components/ToastContainer';
+import History from './components/History';
+import LeftLine, { LeftMarket } from './components/LeftLine';
+import LookupMessage from './components/LookupMessage';
+import PopUps from './components/PopUps';
 
 // Code-split heavy tab components
 const PortfolioDashboard = lazy(() => import('./components/PortfolioDashboard'));
@@ -16,12 +19,16 @@ import { useDirectLookup } from './hooks/useDirectLookup';
 import { useOpenMarkets } from './hooks/useOpenMarkets';
 import { usePortfolio } from './hooks/usePortfolio';
 import { useBackup } from './hooks/useBackup';
-import { useEstimateOutcomes } from './hooks/useEstimateOutcomes';
+import { useListWatch } from './hooks/useListWatch';
+import { useMessages } from './hooks/useMessages';
+import { useResultWatch } from './hooks/useResultWatch';
+import { messages } from './messages';
+import { whenText } from './formatters';
 import { PortfolioProvider } from './contexts/PortfolioContext';
 import { ALL_CATEGORIES } from './processMarket';
-import { applyPrices, buildIndexMap, diffPriceSnapshot, shouldRefilter } from './utils/priceSnapshot';
+import { applyPrices, buildIndexMap, closeMarket, diffPriceSnapshot, shouldRefilter } from './utils/priceSnapshot';
 import { fetchLeaderboard, buildLeaderboardIndex, pruneWalletHistories } from './TradeFlowEngine';
-import { filterAndSort } from './utils/filterAndSort';
+import { filterAndSort, makeFilter, sortMarkets } from './utils/filterAndSort';
 import { searchMarkets } from './utils/marketSearch';
 import { noMatchText } from './utils/noMatchText';
 import { detectMarketLink } from './utils/detectMarketLink';
@@ -38,6 +45,14 @@ const PRICE_STATUS = {
 const NO_FLASHES = {};
 const isEmpty = (obj) => Object.keys(obj).length === 0;
 const NO_MARKETS = [];
+
+/** What to say above the table when the search found something else than was asked for. */
+const LOOKUP_NOTES = {
+  closest: 'No market has exactly this link. This is the one with the closest link.',
+  nothing: 'No market has this number as its ID. It is searched for as a word.',
+  limited: 'This number could not be looked up as an ID: Polymarket asked for fewer requests. It is searched for as a word.',
+  failed: 'This number could not be looked up as an ID. It is searched for as a word.',
+};
 
 function App() {
   const { rawMarkets, setRawMarkets, loading, error, progress, lastFetch, refresh, noteRefreshed } = useMarkets();
@@ -84,7 +99,7 @@ function App() {
   // Direct lookup
   const lookup = useDirectLookup(rawMarkets);
   const {
-    detection, fetchedMarkets, foundInLoadedId, foundIds, lookupError,
+    detection, fetchedMarkets, foundInLoadedId, foundIds, lookupProblem,
     isLookupActive, runLookup, clearLookup,
   } = lookup;
   if (linked.from !== fetchedMarkets) setLinked({ from: fetchedMarkets, markets: fetchedMarkets });
@@ -94,19 +109,25 @@ function App() {
   const words = useMemo(() => {
     const text = debouncedSearch.trim();
     const { type } = detectMarketLink(text);
-    const notAnId = type === 'MARKET_ID' && detection?.extracted === text && lookupError != null;
+    const notAnId = type === 'MARKET_ID' && detection?.extracted === text && lookupProblem != null;
     return (type === 'TEXT' && !isLookupActive) || notAnId ? text : '';
-  }, [debouncedSearch, detection, lookupError, isLookupActive]);
+  }, [debouncedSearch, detection, lookupProblem, isLookupActive]);
+
+  // A link or an ID without a market to show: the table's place says so, as the
+  // normal list would look like its result
+  const nothingFound = isLookupActive && !words && fetchedMarkets.length === 0 && foundInLoadedId == null;
+  const [checkAllFor, setCheckAllFor] = useState(null); // the link for which all open markets were asked for
+  const checkAll = nothingFound && checkAllFor != null && checkAllFor === detection.extracted;
 
   // The open markets that are not in rawMarkets, for a search for words
-  const { list: openList, open } = useOpenMarkets({ loaded: rawMarkets, refreshedAt: lastFetch, words });
+  const { list: openList, open } = useOpenMarkets({ loaded: rawMarkets, refreshedAt: lastFetch, words, all: checkAll });
 
   // Auto-refresh system
   const {
     autoRefreshEnabled, toggleAutoRefresh, wsStatus,
-    toasts, removeToast, handleManualRefresh, handleHistoryPrice, watchMarkets, restoreLivePrices,
+    handleManualRefresh, handleHistoryPrice, watchMarkets, restoreLivePrices,
     pricesDirtyRef, pendingPriceUpdatesRef,
-  } = useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed: noteRefreshed, onResolved: (id) => openList.close(id) });
+  } = useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed: noteRefreshed, onResolved: (id, result) => { closeEverywhere(id, result); results.resolvedLive(id, result); } });
   useEffect(() => openList.whenReplaced(restoreLivePrices), [openList, restoreLivePrices]);
 
   // Refresh renews the other markets too, if somebody is searching them
@@ -132,8 +153,28 @@ function App() {
   }, [heldMarketIds, watchMarkets]);
   useEffect(() => keepLive(onScreenRef.current), [keepLive, rawMarkets.length]);
 
-  // Records how the markets you estimated turned out, whichever tab is open
-  const outcomes = useEstimateOutcomes();
+  // Tells you how your markets turned out, and records it for the estimates,
+  // whichever tab is open
+  const results = useResultWatch(portfolio);
+  const { popups, list: history, unread } = useMessages();
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  // The market whose panel is open: { id, listKey, market }. While the user
+  // changes nothing it stays in the list, also when it does not pass any more
+  // or the app does not have it any more. Then this copy gets its live prices.
+  const [openId, setOpenId] = useState(null);
+  const openRef = useRef(null);
+
+  /** A market closed, with a result or null. Every copy of it is marked. */
+  const closeEverywhere = useCallback((id, result) => {
+    setRawMarkets((prev) => closeMarket(prev, id, result));
+    setLinked((prev) => { const next = closeMarket(prev.markets, id, result); return next === prev.markets ? prev : { ...prev, markets: next }; });
+    openList.close(id, result);
+    if (openRef.current?.id === id) {
+      openRef.current = { ...openRef.current, market: closeMarket([openRef.current.market], id, result)[0] };
+      setMarketsVersion((v) => v + 1);
+    }
+  }, [openList, setRawMarkets]);
 
   // Free the storage taken by old trader histories, and fetch the leaderboard,
   // on app load (once)
@@ -228,6 +269,13 @@ function App() {
           openList.applyPrices(snapshot);
           Object.assign(flashes, openDiff.flashes);
         }
+        const kept = openRef.current && !baseIdx.has(openRef.current.id) ? [openRef.current.market] : NO_MARKETS;
+        const keptDiff = diffPriceSnapshot(kept, snapshot, flashSeqRef.current);
+        if (keptDiff.priceChanged) {
+          openRef.current = { ...openRef.current, market: applyPrices(kept, snapshot)[0] };
+          priceChanged = true;
+          Object.assign(flashes, keptDiff.flashes);
+        }
         setPriceFlashes(prev => (isEmpty(flashes) && isEmpty(prev) ? prev : flashes));
       }
 
@@ -289,6 +337,15 @@ function App() {
     setSearchInput('');
   }, [clearLookup]);
 
+  /** As if the user had pasted `text`, a link or an ID. */
+  const search = useCallback((text) => {
+    setActiveTab('scanner');
+    setSearchInput(text);
+    runLookup(text, true);
+  }, [runLookup]);
+  /** Open a market that a message names. */
+  const openMarket = useCallback((id) => search(String(id)), [search]);
+
   // "Show them" for the matches that the filters hide holds until the search is
   // cleared or the filters change
   const limits = limitsKey(filters);
@@ -298,21 +355,68 @@ function App() {
 
   // First the search, then the filters: what they hide is counted
   const unloaded = words ? open.markets : NO_MARKETS;
-  const { filteredMarkets, hidden } = useMemo(() => {
+  // The same as long as the user changes nothing
+  const listKey = JSON.stringify([limits, words, showHidden, detection?.extracted, detection?.marketSlug]);
+  const { filteredMarkets, passing, kept, hidden, filteredAt, madeOf } = useMemo(() => {
     const loaded = rawMarketsRef.current;
+    const now = Date.now();
     lastFilteredSourceRef.current = loaded;
+    if (nothingFound) return { filteredMarkets: NO_MARKETS, passing: NO_MARKETS, kept: null, hidden: 0, filteredAt: now, madeOf: loaded.length };
     const matching = words ? [...searchMarkets(loaded, words), ...searchMarkets(unloaded, words)] : loaded;
     const pass = (by) => filterAndSort({
       markets: matching,
       filters: by,
       lookupState: { isLookupActive, fetchedMarkets: linked.markets, foundInLoadedId, foundIds },
       portfolio,
+      now,
     });
-    const passing = pass(filters);
-    const count = words ? matching.length - passing.length : 0;
-    return { filteredMarkets: showHidden && count > 0 ? pass(withoutLimits(filters)) : passing, hidden: count };
+    let passing = pass(filters);
+    let count = words ? matching.length - passing.length : 0;
+    if (showHidden && count > 0) passing = pass(withoutLimits(filters));
+
+    // The open market stays, wherever the order puts it
+    let kept = null;
+    const isOpen = (m) => m.id === openId;
+    const listed = openId == null ? undefined : passing.find(isOpen);
+    if (listed) openRef.current = { id: openId, listKey, market: listed };
+    else if (openId == null || openRef.current?.id !== openId || openRef.current.listKey !== listKey) openRef.current = null;
+    else {
+      kept = loaded.find(isOpen) ?? unloaded.find(isOpen) ?? openRef.current.market;
+      openRef.current = { ...openRef.current, market: kept };
+      if (matching.some(isOpen) && !showHidden) count--;
+    }
+    return { filteredMarkets: kept ? sortMarkets([...passing, kept], filters, { isLookupActive, foundInLoadedId, foundIds }, now) : passing, passing, kept, hidden: Math.max(0, count), filteredAt: now, madeOf: loaded.length };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [marketsVersion, words, unloaded, showHidden, filters, isLookupActive, linked.markets, foundInLoadedId, foundIds, portfolio.hasPortfolio, portfolio.isMarketHeld]);
+  }, [marketsVersion, words, unloaded, showHidden, filters, nothingFound, isLookupActive, linked.markets, foundInLoadedId, foundIds, openId, listKey, portfolio.hasPortfolio, portfolio.isMarketHeld]);
+
+  // What left the list by itself, and why
+  const watched = madeOf > 0 && !nothingFound && fetchedMarkets.length === 0;
+  const limitsNow = showHidden ? withoutLimits(filters) : filters;
+  const gone = useListWatch({ key: watched ? listKey : null, markets: passing, open: kept }, {
+    openId,
+    find: (id) => lastFilteredSourceRef.current.find((m) => m.id === id) ?? unloaded.find((m) => m.id === id),
+    keptOutBy: (m) => makeFilter(limitsNow, portfolio, filteredAt)(m) ?? (words && searchMarkets([m], words).length === 0 ? 'words' : null),
+    filters: limitsNow,
+  });
+  const openAnswer = gone.answers.get(openId);
+  useEffect(() => { if (openAnswer?.closed) closeEverywhere(openId, openAnswer.result); }, [openAnswer, openId, closeEverywhere]);
+
+  let empty;
+  if (nothingFound) {
+    empty = (
+      <LookupMessage
+        lookup={lookup} loaded={rawMarkets} open={open} all={checkAll}
+        onOpenEvent={(slug) => search(`https://polymarket.com/event/${slug}`)}
+        onCheckAll={() => setCheckAllFor(detection.extracted)}
+        onDownloadAgain={() => openList.retry()}
+        onRetry={() => runLookup(searchInput, true)}
+      />
+    );
+  } else if (gone.last) {
+    empty = <>No markets match your filters any more. The last one left at {whenText(gone.last.at)}: <LeftMarket market={gone.last} onOpen={openMarket} /></>;
+  } else if (words) empty = noMatchText({ open, hidden });
+  // With only one gone, the empty table says all there is to say
+  const left = gone.last && gone.left.length === 1 ? NO_MARKETS : gone.left;
 
   const handleFiltersChange = useCallback((updater) => {
     setFilters(updater);
@@ -371,16 +475,6 @@ function App() {
             >
               ✕
             </button>
-          )}
-          {lookup.isLookupActive && !lookup.lookupError && (
-            <div className="absolute left-0 top-full mt-1">
-              <span className="text-xs" style={{ color: '#00d4aa' }}>{lookup.lookupLoading ? 'Searching Polymarket...' : 'Market link detected'}</span>
-            </div>
-          )}
-          {lookup.lookupError && (
-            <div className="absolute left-0 top-full mt-1">
-              <span className="text-xs" style={{ color: '#f59e0b' }}>{lookup.lookupError}</span>
-            </div>
           )}
         </div>
 
@@ -450,11 +544,9 @@ function App() {
           >
             {loading ? `Loading... (${progress.toLocaleString()})` : 'Refresh'}
           </button>
+          <History list={history} unread={unread} open={historyOpen} onToggle={setHistoryOpen} onRead={messages.readAll} onOpen={openMarket} results={results} />
         </div>
       </header>
-
-      {/* Toast notifications */}
-      <ToastContainer toasts={toasts} onRemove={removeToast} />
 
       {error && (
         <div className="px-4 py-2 bg-red-900/50 text-red-300 text-sm border-b border-red-800">
@@ -487,13 +579,19 @@ function App() {
                     onRetry={() => openList.retry()}
                   />
                 )}
+                {!nothingFound && LOOKUP_NOTES[lookupProblem] && (
+                  <div role="status" data-lookup-note className="shrink-0 px-4 py-1.5 bg-gray-900 border-b border-gray-800 text-xs text-amber-200">{LOOKUP_NOTES[lookupProblem]}</div>
+                )}
+                {gone.narrow && <LeftLine left={left} onOpen={openMarket} onClose={gone.dismiss} />}
                 <ResultsTable
                   markets={filteredMarkets}
                   lookupState={lookup}
                   onClearSearch={handleClearSearch}
                   filters={filters}
                   showEvents={Boolean(words)}
-                  emptyText={words ? noMatchText({ open, hidden }) : undefined}
+                  empty={empty}
+                  openNotice={gone.open}
+                  onOpenChange={setOpenId}
                   leaderboardReady={leaderboardReady}
                   priceFlashes={priceFlashes}
                   onLivePriceUpdate={handleHistoryPrice}
@@ -506,7 +604,7 @@ function App() {
       ) : activeTab === 'estimates' ? (
         <ErrorBoundary name="EstimatesPage">
           <Suspense fallback={<div className="flex-1 flex items-center justify-center text-gray-500">Loading your estimates...</div>}>
-            <EstimatesPage outcomes={outcomes} backup={backup} />
+            <EstimatesPage outcomes={results} backup={backup} />
           </Suspense>
         </ErrorBoundary>
       ) : (
@@ -516,6 +614,8 @@ function App() {
           </Suspense>
         </ErrorBoundary>
       )}
+
+      <PopUps popups={popups} onOpen={openMarket} onShowHistory={() => setHistoryOpen(true)} onClose={messages.close} />
     </div>
   );
 }
