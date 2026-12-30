@@ -59,11 +59,17 @@ describe('updateMarkouts', () => {
 
   it('a horizon at or after the market end, or a settled price, is not applicable', async () => {
     record({ endDate: new Date(CREATED + 3 * DAY).toISOString() });
-    const fetchHistory = historyAt(0.995);
+    const fetchHistory = historyAt(1);
     await updateMarkouts(fetchHistory, { now: CREATED + 8 * DAY, delayMs: 0 });
     expect(byKey().markout1d).toBeNull(); // settled price
     expect(byKey().markout7d).toBeNull(); // after the end date — not even fetched
     expect(fetchHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([[0.995, 59.5], [0.005, -39.5]])('a price of %s is one that people trade at, not a result', async (price, cents) => {
+    record();
+    await updateMarkouts(historyAt(price), { now: CREATED + 2 * DAY, delayMs: 0 });
+    expect(byKey().markout1d).toBeCloseTo(cents, 10);
   });
 
   it('no history yet is retried; long-missing history is given up on', async () => {

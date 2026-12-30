@@ -15,7 +15,7 @@
  *   result, resultAt: how and when it resolved (ms); askedAt: when that was last checked
  */
 import { correctOutcome } from './estimates';
-import { correctJournal, resultOfEntry } from './KellyEngine';
+import { correctJournal } from './KellyEngine';
 import { newsText } from './messageText';
 import { storedNotes } from './storedNotes';
 import { outcomeNames, outcomeOf, yesFirst } from './utils/outcomes';
@@ -42,11 +42,11 @@ export function factOf(markets, market) {
   return market ? markets[keyOf(markets, namesOf(market))] : undefined;
 }
 
-/** The result that the app itself saved of a market: { result, at }, or null. */
+/** The result that the app itself saved of a market: { result, at }, or null. `result` is null where an earlier version only took it from the last prices. */
 function savedResult({ record, bets }) {
   if (record?.outcome) return { result: record.outcome.result, at: Date.parse(record.outcome.closedAt ?? record.outcome.recordedAt) || null };
-  const entry = bets.find((e) => e.autoResolved);
-  return entry ? { result: resultOfEntry(entry), at: Date.parse(entry.resolvedAt) || null } : null;
+  const entry = bets.find((e) => e.autoResolved && e.result) ?? bets.find((e) => e.autoResolved);
+  return entry ? { result: entry.result ?? null, at: Date.parse(entry.resolvedAt) || null } : null;
 }
 
 /** Whether a saved estimate has another result than the fact: it could not be stored, or came back with an import. */
@@ -65,7 +65,7 @@ function compare(fact, mine, raw, now) {
   const result = outcomeOf(raw);
   if (result) {
     const known = fact?.result ? { result: fact.result, at: fact.resultAt } : savedResult(mine);
-    const changed = known && known.result !== result;
+    const changed = known?.result != null && known.result !== result;
     if (changed) news.push({ kind: 'changed', before: known.result, at: known.at ?? now, result });
     return { news, next: { question: raw.question, conditionId, status: 'resolved', result, resultAt: changed ? now : known?.at ?? (Date.parse(raw.closedTime?.replace(' ', 'T').replace(/\+00$/, 'Z')) || now), askedAt: now } };
   }
