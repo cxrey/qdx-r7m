@@ -104,19 +104,17 @@ describe('My Estimates', () => {
     expect(document.body.textContent).not.toMatch(/Your estimates were more accurate|The market was more accurate/);
   });
 
-  it('says who was more accurate once the interval leaves out zero', async () => {
-    const run = async (yes, wins) => {
-      localStorage.clear();
-      const ids = Array.from({ length: 300 }, (_, i) => String(i + 1));
-      for (const id of ids) save(id, yes, 0.5);
-      ctl.fetchClosedMarkets.mockImplementation(async (asked) => asked.map((id) => settled(id, Number(id) <= wins)));
-      await openPage(); await settle(100);
-      const text = document.body.textContent; cleanup(); return text;
-    };
-    const better = await run(0.7, 210);
-    expect(better).toContain('Your estimates were more accurate than the market');
-    expect(better).not.toContain('Not enough data');
-    expect(await run(0.3, 150)).toContain('The market was more accurate than your estimates');
+  // Two tests, as each opens the page with 300 saved markets, which takes seconds on a slow computer
+  it.each([
+    ['you were', 0.7, 210, 'Your estimates were more accurate than the market'],
+    ['the market was', 0.3, 150, 'The market was more accurate than your estimates'],
+  ])('says that %s more accurate once the interval leaves out zero', async (_, yes, wins, verdict) => {
+    const ids = Array.from({ length: 300 }, (_, i) => String(i + 1));
+    for (const id of ids) save(id, yes, 0.5);
+    ctl.fetchClosedMarkets.mockImplementation(async (asked) => asked.map((id) => settled(id, Number(id) <= wins)));
+    await openPage(); await settle(100);
+    expect(document.body.textContent).toContain(verdict);
+    expect(document.body.textContent).not.toContain('Not enough data');
   });
 
   it('may be looked at as often as you like, and says how long a verdict takes', async () => {
