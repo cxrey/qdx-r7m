@@ -26,12 +26,18 @@ function kindOf(name) {
 
 const isText = (node) => node.type === 'TemplateLiteral' || (node.type === 'Literal' && typeof node.value === 'string');
 const isNumber = (node) => node.type === 'Literal' && typeof node.value === 'number';
-const TO_NUMBER = /^(Number|(Number\.)?parseFloat)$/;
+/** What `Number(price ?? '0')` turns into a number, or null when the call does something else. */
+function turnedIntoNumber({ type, callee, arguments: given }) {
+  if (type !== 'CallExpression' || given.length === 0 || !/^(Number|(Number )?parseFloat)$/.test(nameOf(callee))) return null;
+  return given[0].type === 'LogicalExpression' ? given[0].left : given[0];
+}
 
 /** `bids[0].price` → "bids price": what a value is called. */
 function nameOf(node) {
   if (node.type === 'Identifier') return node.name;
   if (node.type === 'ChainExpression') return nameOf(node.expression);
+  const text = turnedIntoNumber(node);
+  if (text) return nameOf(text);
   if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression') return nameOf(node.callee.object);
   if (node.type !== 'MemberExpression') return '';
   const { property, computed } = node;
@@ -99,8 +105,8 @@ export default {
       if (node.type === 'LogicalExpression') return isText(node.right) ? null : partsOf(node.left); // bid ?? 0
       if (node.type === 'UnaryExpression' && '+-'.includes(node.operator)) return scaled(partsOf(node.argument), node.operator === '-' ? -1 : 1);
       if (node.type === 'CallExpression') {
-        if (TO_NUMBER.test(text(node.callee)) && node.arguments.length > 0) return partsOf(node.arguments[0]);
-        return one(text(node), givesPrice(node) ? 'price' : null);
+        const number = turnedIntoNumber(node);
+        return number ? partsOf(number) : one(text(node), givesPrice(node) ? 'price' : null);
       }
       if (node.type === 'BinaryExpression' && '+-'.includes(node.operator)) {
         const [left, right] = [partsOf(node.left), scaled(partsOf(node.right), node.operator === '-' ? -1 : 1)];
