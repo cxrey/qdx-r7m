@@ -269,6 +269,30 @@ describe('row 18: the open market resolves or closes', () => {
     expect(notice()).toBe('This market has resolved: Yes won. No bet can be placed.');
   }, T);
 
+  it.each([
+    ['the live connection', () => resolveLive(1001, 'NO')],
+    ['the look at the open market', async () => { closeOnSite(1001, '["0","1"]'); await wait(65_000); }],
+  ])('an older answer that still has it open does not open it again (known from %s)', async (_, resolve) => {
+    await run(many(5));
+    await openMarket(1001);
+    await until(() => sizer());
+    await resolve();
+    await wait(1_200);
+    const said = 'This market has resolved: No won. No bet can be placed.';
+    expect(notice()).toBe(said);
+    // The next look for new markets, and a refresh, get an answer that was kept on the way
+    await ctl.setMarkets(many(5).slice(1));
+    site.events = [{ id: 'e1001', slug: 'event-1001', title: 'Event 1001', volume: 50_000, active: true, tags: [], markets: [raw(1001), raw(1099)] }];
+    site.kept.clear();
+    await wait(130_000);
+    expect(rows()).toContain('Will 1099 win?'); // a new one is added
+    expect(notice()).toBe(said);
+    expect(sizer()).toContain(said);
+    await ctl.setMarkets(many(5));
+    await wait(1_500);
+    expect(notice()).toBe(said);
+  }, T);
+
   it('the panel stays when a refresh takes the closed market out of the list', async () => {
     await run(many(5));
     await openMarket(1001);

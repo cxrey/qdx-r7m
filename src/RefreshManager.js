@@ -26,6 +26,7 @@ const TIER3_INTERVAL = 10 * 60 * 1000;      // 10 min (parallel fetch burst)
 const POLLING_FALLBACK_INTERVAL = 30_000;    // 30s polling if WS fails
 const NEW_MARKET_PAGES = 3;                  // check first 3 pages for new markets
 const PAGE_SIZE = 100;
+const CLOSED_KEPT_MS = 60 * 60 * 1000;       // answers are kept on the way for 5 min
 
 export class RefreshManager {
   /**
@@ -55,6 +56,7 @@ export class RefreshManager {
     // For markets whose quote is too wide to give a price (see quotePrice.js)
     this._lastTrades = new Map(); // marketId → { yesPrice, at }
     this._wideMarkets = new Set(); // marketIds whose latest quote is wide
+    this._closed = new Map(); // marketId → { result, at }: an older answer may still have it as open
     // marketId → its latest price from the stream. Newer than any downloaded
     // price while the stream is connected and the tab visible; empty otherwise.
     this._livePrices = new Map(); // { yesPrice?, noPrice?, priceStale }
@@ -215,6 +217,7 @@ export class RefreshManager {
     const ids = new Set([...markets, ...this._watchedMarkets].map((m) => m.id));
     for (const id of this._livePrices.keys()) if (!ids.has(id)) this._livePrices.delete(id);
     for (const id of this._settled.keys()) if (!ids.has(id)) this._settled.delete(id);
+    for (const [id, { at }] of this._closed) if (!this._settled.has(id) && Date.now() - at > CLOSED_KEPT_MS) this._closed.delete(id);
 
     // Forget resolved-asset markers for assets no longer in the catalog
     for (const id of this._resolvedAssets) {
@@ -256,7 +259,14 @@ export class RefreshManager {
   restoreLivePrices() {
     const live = new Map([...this._livePrices, ...this._settled]);
     if (live.size > 0) this._opts.onPriceUpdate?.(live);
-    for (const id of this._settled.keys()) this._opts.onResolution?.(id, this._resultOf(id));
+    const listed = new Set((this._opts.getCurrentMarkets?.() ?? []).map((m) => m.id));
+    for (const [id, { result }] of [...this._closed]) if (this._settled.has(id) || listed.has(id)) this._opts.onResolution?.(id, result);
+  }
+
+  /** A market has closed, with a result or null: it is not added again as a new one. */
+  noteClosed(marketId, result = null) {
+    const known = this._closed.get(marketId);
+    this._closed.set(marketId, { result: result ?? known?.result ?? null, at: known?.at ?? Date.now() });
   }
 
   /** How a market in `_settled` ended. */
@@ -345,6 +355,7 @@ export class RefreshManager {
         const winner = this._assetToMarket.get(winningAssetId);
         const yesPrice = winner?.side === 'yes' ? 1 : 0;
         this._settled.set(marketId, winner ? { yesPrice, noPrice: 1 - yesPrice, priceStale: false } : {});
+        this.noteClosed(marketId, this._resultOf(marketId));
         this._opts.onResolution?.(marketId, this._resultOf(marketId));
       },
       onNewMarket: () => {
@@ -511,7 +522,7 @@ export class RefreshManager {
         const events = await res.json();
         if (!Array.isArray(events) || events.length === 0) break;
 
-        const added = flattenEventsToMarkets(events).filter((m) => !existingIds.has(m.id) && !seenThisRun.has(m.id));
+        const added = flattenEventsToMarkets(events).filter((m) => !existingIds.has(m.id) && !seenThisRun.has(m.id) && !this._closed.has(m.id));
         for (const m of added) seenThisRun.add(m.id);
         newMarkets.push(...processMarkets(added));
       }

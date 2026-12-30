@@ -125,7 +125,7 @@ function App() {
   // Auto-refresh system
   const {
     autoRefreshEnabled, toggleAutoRefresh, wsStatus,
-    handleManualRefresh, handleHistoryPrice, watchMarkets, restoreLivePrices,
+    handleManualRefresh, handleHistoryPrice, watchMarkets, restoreLivePrices, noteClosed,
     pricesDirtyRef, pendingPriceUpdatesRef,
   } = useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed: noteRefreshed, onResolved: (id, result) => { closeEverywhere(id, result); results.resolvedLive(id, result); } });
   useEffect(() => openList.whenReplaced(restoreLivePrices), [openList, restoreLivePrices]);
@@ -167,6 +167,7 @@ function App() {
 
   /** A market closed, with a result or null. Every copy of it is marked. */
   const closeEverywhere = useCallback((id, result) => {
+    noteClosed?.(id, result);
     setRawMarkets((prev) => closeMarket(prev, id, result));
     setLinked((prev) => { const next = closeMarket(prev.markets, id, result); return next === prev.markets ? prev : { ...prev, markets: next }; });
     openList.close(id, result);
@@ -174,7 +175,7 @@ function App() {
       openRef.current = { ...openRef.current, market: closeMarket([openRef.current.market], id, result)[0] };
       setMarketsVersion((v) => v + 1);
     }
-  }, [openList, setRawMarkets]);
+  }, [openList, setRawMarkets, noteClosed]);
 
   // Free the storage taken by old trader histories, and fetch the leaderboard,
   // on app load (once)

@@ -116,15 +116,18 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     }
   }, [enabled]);
 
-  // Rebuild the asset index when other markets are loaded. A price tick makes a
-  // new array of the same markets, so it is the ids that count.
+  // Rebuild the asset index when other markets are loaded, and mark again those
+  // that have closed. A price tick makes a new array of the same markets, so it
+  // is the ids that count.
   const indexedRef = useRef([]);
   useEffect(() => {
     const manager = managerRef.current;
-    if (!manager || !enabled) return;
+    if (!manager) return;
     const indexed = indexedRef.current;
-    if (rawMarkets.length !== indexed.length || rawMarkets.some((m, i) => m.id !== indexed[i].id)) manager.rebuildAssetIndex(rawMarkets);
     indexedRef.current = rawMarkets;
+    if (rawMarkets.length === indexed.length && rawMarkets.every((m, i) => m.id === indexed[i].id)) return;
+    if (enabled) manager.rebuildAssetIndex(rawMarkets);
+    manager.restoreLivePrices();
   }, [rawMarkets, enabled]);
 
   // Toggle auto-refresh
@@ -151,6 +154,9 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
   // Other downloaded copies of the markets on screen came in: their live prices are newer
   const restoreLivePrices = useCallback(() => managerRef.current?.restoreLivePrices(), []);
 
+  // A market was found closed in another way than through the live connection
+  const noteClosed = useCallback((marketId, result) => managerRef.current?.noteClosed(marketId, result), []);
+
   // Newest price of a downloaded chart history. It can be minutes old, so it
   // only counts for a market without a live price.
   const handleHistoryPrice = useCallback((marketId, yesPrice, noPrice) => {
@@ -168,6 +174,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     handleHistoryPrice,
     watchMarkets,
     restoreLivePrices,
+    noteClosed,
     pricesDirtyRef,
     pendingPriceUpdatesRef,
   };
