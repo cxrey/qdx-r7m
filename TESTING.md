@@ -125,6 +125,14 @@ These tests cannot say how many of the real open markets are found. [`research/s
 
 **What's covered:** every form of link to an event or a market, sports and esports pages among them, and pages that name no market
 
+### React's Log in Development (`renderLog.test.js`)
+
+**What's covered:** React's development build writes nothing to the browser's Performance panel at a refresh, unless `?profile` is in the address
+
+**Mock pattern:** the real `main.jsx` with a made-up `App.jsx`. `react-dom` is loaded anew for each test, because it decides once, when it loads, whether to write.
+
+These tests cannot measure memory. [`research/refresh-memory`](research/refresh-memory/REPORT.md) does, in a real browser.
+
 ### UI Logic (`filterAndSort.test.js`, `dualRangeSlider.test.js`, `filterPanel.test.js`)
 
 Tests filtering, sorting, and UI utility functions.
