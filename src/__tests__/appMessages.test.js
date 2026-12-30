@@ -448,6 +448,30 @@ describe('row 11: a market leaves a list of 50 or fewer', () => {
     await until(() => openTitle() === 'Will 1001 win?');
   }, T);
 
+  it('a small market, which only the search shows, is still followed after it left', async () => {
+    // The live connection sends only what was asked for
+    const sent = (id, yes) => (site.followed.has(`${id}1`) ? price(id, yes) : wait(1500));
+    site.events = [{ id: 'e9001', slug: 'event-9001', title: 'Event 9001', markets: [raw(9001, { volume: 100, volume24hr: 1 })] }];
+    await run(many(3));
+    await ctl.setFilters({ yesPriceRange: [0, 45], volumeRange: [0, 50_000_000] });
+    await act(async () => { fireEvent.change(box(), { target: { value: 'will win' } }); });
+    await until(() => rows().includes('Will 9001 win?'));
+    await wait(11_000);
+    await sent(9001, 0.51); await wait(4_000);
+    expect(rows()).not.toContain('Will 9001 win?');
+    await sent(9001, 0.41); await wait(12_000); // back within 10 seconds
+    expect(rows()).toContain('Will 9001 win?');
+    expect(line()).toBe('');
+    await sent(9001, 0.51); await wait(12_000);
+    await click(button('Show why'));
+    expect(why()).toEqual(['Will 9001 win?: Yes price is 51¢, your limit is 45¢']);
+    await sent(9001, 0.63);
+    expect(why()).toEqual(['Will 9001 win?: Yes price is 63¢, your limit is 45¢']);
+    if (site.followed.has('90011')) await resolveLive(9001, 'YES');
+    await wait(2_000);
+    expect(why()).toEqual(['Will 9001 win?: resolved, Yes won']);
+  }, T);
+
   it('a list of more than 50 says nothing, and has no place for it', async () => {
     await run(many(60));
     await ctl.setFilters({ yesPriceRange: [0, 45] });

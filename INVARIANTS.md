@@ -1236,7 +1236,7 @@ These conditions belong to this change, not to the audit above, and are not in i
 ## Tests changed when the messages came to be about the user's own markets
 
 The pop-ups about any market that resolved and any new market are gone. In their place is a strip at the bottom,
-a history, and lines beside what they concern. 1,167 tests before, 1,292 after. No test was deleted.
+a history, and lines beside what they concern. 1,167 tests before, 1,293 after. No test was deleted.
 
 ### Which events are reported, and how
 
@@ -1272,6 +1272,7 @@ These conditions belong to this change, not to the audit above, and are not in i
 | The website lets every answer be kept for 5 minutes (`max-age=300`), so a question that must have a fresh answer needs an address of its own. `fetchClosedMarkets` puts the time in it | A market that closed a moment ago is called open for up to 5 minutes, or is said to have left for an unknown reason. Found in the live check | `appMessages`: "closed without a result, and later with one", "is one pop-up at the start". The made-up website keeps its answers as the real one does |
 | A market that the app knows to be closed is not opened again by an older answer: the look for new markets leaves it out, and a downloaded list has it marked again (`noteClosed`, for an hour) | "This market has resolved" disappears from an open panel, and the sizer suggests a bet again, for up to 10 minutes. Found in the live check, where it happened at 663 s | `appMessages`: "an older answer that still has it open does not open it again" |
 | A market that a link or a message names is the first in the list, and the table scrolls to it once for each lookup | Clicking a message opens its market out of sight, if the list was scrolled. Found in a simulation; links had this fault before | `openMarketStaysOpen`: "a market that a link or a message names is shown at the top, however far you had scrolled" |
+| A market that left a short list keeps getting live prices, from the moment it left | The line goes on giving an old price as the reason, does not see that the market resolved, and reports one that was back within 10 seconds. Only small markets were affected, which the live connection follows while they are on screen. Found in the 30-minute check | `appMessages`: "a small market, which only the search shows, is still followed after it left" |
 | The website answers for a closed market only when it is asked with `closed=true` | A market that closed is called gone, for an unknown reason | `appMessages`: "a link to a market that has closed is not called empty" |
 | `pm_history` and `pm_watched_results` are not data the user entered: they are not exported, and do not count for the backup reminder | An import brings old messages back, or says of a market that its result is known | `backup`: "holds all estimates with their history, the journal, positions and settings, and changes nothing" |
 

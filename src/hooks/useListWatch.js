@@ -4,7 +4,7 @@ import { UNKNOWN_REASON } from '../storageFailure';
 import { closedReason, filterReason } from '../utils/listReasons';
 import { useClosedMarkets } from './useClosedMarkets';
 
-const NOTHING = { narrow: false, left: [], last: null, open: null, unlisted: '' };
+const NOTHING = { narrow: false, left: [], last: null, open: null, away: '', unlisted: '' };
 
 /**
  * What to say about the markets that left the list, and about the open one that
@@ -15,8 +15,9 @@ const NOTHING = { narrow: false, left: [], last: null, open: null, unlisted: '' 
  * @param {function} find — (marketId) => the market as it was when the list was made, or undefined when the app does not have it any more
  * @param {function} keptOutBy — (market) => what keeps it out of the list: a code of makeFilter, 'words', or null
  * @param {object} filters
- * @returns {{ narrow, left, last, open, answers, dismiss }}
+ * @returns {{ narrow, left, last, open, away, answers, dismiss }}
  *   left, last: { id, question, at, reason }; open: a sentence for its panel, or null;
+ *   away: the IDs of all that are not in the list, from the moment they left, as one text;
  *   answers: what the website says of the open market and of those the app does not have any more
  */
 export function useListWatch({ key, markets, open }, { openId, find, keptOutBy, filters }) {
@@ -61,6 +62,7 @@ export function useListWatch({ key, markets, open }, { openId, find, keptOutBy, 
         left: state.left.map(item),
         last: markets.length === 0 && !open && state.last ? item(state.last) : null,
         open: openReason && !openReason.closed ? `${openReason.full} It stays here until you close it.` : null,
+        away: watch.ids().join(),
         unlisted: watch.ids().filter((id) => !find(id)).join(),
       };
       setSaid((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));

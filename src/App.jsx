@@ -143,14 +143,18 @@ function App() {
   const portfolio = usePortfolio(rawMarkets);
   const backup = useBackup(portfolio.connectWallet);
 
-  // Live prices for the markets on screen and for those you hold
+  // Live prices for the markets on screen, for those you hold, and for those that
+  // left a short list: whether they are back, and why not, depends on the price
   const { heldMarketIds } = portfolio;
   const onScreenRef = useRef([]);
+  const awayRef = useRef(''); // IDs, from useListWatch
   const keepLive = useCallback((onScreen) => {
     onScreenRef.current = onScreen;
     const held = heldMarketIds.size > 0 ? rawMarketsRef.current.filter((m) => heldMarketIds.has(m.id)) : [];
-    watchMarkets?.([...onScreen, ...held]);
-  }, [heldMarketIds, watchMarkets]);
+    const awayIds = new Set(awayRef.current.split(',').filter(Boolean));
+    const away = awayIds.size > 0 ? [...rawMarketsRef.current, ...openList.current.markets].filter((m) => awayIds.has(m.id)) : [];
+    watchMarkets?.([...onScreen, ...held, ...away]);
+  }, [heldMarketIds, watchMarkets, openList]);
   useEffect(() => keepLive(onScreenRef.current), [keepLive, rawMarkets.length]);
 
   // Tells you how your markets turned out, and records it for the estimates,
@@ -399,6 +403,7 @@ function App() {
     keptOutBy: (m) => makeFilter(limitsNow, portfolio, filteredAt)(m) ?? (words && searchMarkets([m], words).length === 0 ? 'words' : null),
     filters: limitsNow,
   });
+  useEffect(() => { awayRef.current = gone.away; keepLive(onScreenRef.current); }, [gone.away, keepLive]);
   const openAnswer = gone.answers.get(openId);
   useEffect(() => { if (openAnswer?.closed) closeEverywhere(openId, openAnswer.result); }, [openAnswer, openId, closeEverywhere]);
 

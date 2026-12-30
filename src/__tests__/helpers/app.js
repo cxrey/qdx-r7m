@@ -46,7 +46,11 @@ export let site;
 class FakeSocket {
   static OPEN = 1;
   constructor() { this.readyState = 0; site.socket = this; setTimeout(() => { this.readyState = 1; this.onopen?.(); }, 0); }
-  send(text) { if (text === 'PING') setTimeout(() => this.onmessage?.({ data: 'PONG' }), 0); }
+  send(text) {
+    if (text === 'PING') { setTimeout(() => this.onmessage?.({ data: 'PONG' }), 0); return; }
+    const { operation, assets_ids } = JSON.parse(text);
+    for (const asset of assets_ids) if (operation === 'unsubscribe') site.followed.delete(asset); else site.followed.add(asset);
+  }
   close() { this.readyState = 3; }
 }
 
@@ -57,7 +61,7 @@ const KEPT_MS = 300_000;
 export function setUp() {
   localStorage.clear();
   Object.assign(ctl, { markets: [], loading: false, refresh: vi.fn(async () => {}) });
-  site = { events: [], closed: new Map(), answer: null, requests: [], kept: new Map(), socket: null, hidden: false };
+  site = { events: [], closed: new Map(), answer: null, requests: [], kept: new Map(), followed: new Set(), socket: null, hidden: false };
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.stubGlobal('WebSocket', FakeSocket);
   vi.stubGlobal('fetch', vi.fn(async (input) => {
