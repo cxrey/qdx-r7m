@@ -98,8 +98,10 @@ function mergeBet(here, from) {
   const known = new Set((here.reEvaluations ?? []).map(content));
   const more = (Array.isArray(from.reEvaluations) ? from.reEvaluations : []).filter((r) => !known.has(content(r)));
   const { resolved, outcome, resolvedAt, autoResolved, result, earlier, resolutionCheckedAt: _, ...rest } = from;
-  const out = fill(here, here.resolved ? rest : { ...rest, earlier });
-  const isTakenBack = here.earlier?.some((e) => e.outcome === outcome && e.resolvedAt === resolvedAt);
+  // What came before a result goes along only where it is the same result
+  const out = fill(here, here.resolved && here.outcome !== outcome ? rest : { ...rest, earlier });
+  // An old file has a result that the app only guessed, and has taken back here since
+  const isTakenBack = !result && here.earlier?.some((e) => e.outcome === outcome && e.resolvedAt === resolvedAt);
   if (!here.resolved && resolved && !isTakenBack) Object.assign(out, fill({ resolved, outcome }, { resolvedAt, autoResolved, result })); // the whole result, or nothing of it
   if (more.length) out.reEvaluations = [...(here.reEvaluations ?? []), ...more];
   return out;

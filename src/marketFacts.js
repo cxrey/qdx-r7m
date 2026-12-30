@@ -45,7 +45,7 @@ export function factOf(markets, market) {
 /** The result that the app itself saved of a market: { result, at }, or null. `result` is null where an earlier version only took it from the last prices. */
 function savedResult({ record, bets }) {
   if (record?.outcome) return { result: record.outcome.result, at: Date.parse(record.outcome.closedAt ?? record.outcome.recordedAt) || null };
-  const entry = bets.find((e) => e.autoResolved);
+  const entry = bets.find((e) => e.autoResolved && e.result) ?? bets.find((e) => e.autoResolved);
   return entry ? { result: entry.result ?? null, at: Date.parse(entry.resolvedAt) || null } : null;
 }
 

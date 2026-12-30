@@ -253,6 +253,18 @@ describe('row 6: the result changes later', () => {
     expect(said()).toEqual([]);
   });
 
+  it.each([['first', false], ['last', true]])('says so and corrects every bet, when the bet that an earlier version guessed comes %s', async (_, reverse) => {
+    journal(1); journal(1);
+    const at = new Date().toISOString();
+    const [one, other] = getAllJournalEntries().map((e) => ({ ...e, resolved: true, autoResolved: true, outcome: 'WIN', resolvedAt: at }));
+    const bets = [one, { ...other, result: 'YES' }];
+    localStorage.setItem('pm_kelly_journal', JSON.stringify(reverse ? bets.reverse() : bets));
+    settle(1, ['0', '1']);
+    await check();
+    expect(said()).toHaveLength(1);
+    expect(getAllJournalEntries().map((e) => e.outcome)).toEqual(['LOSS', 'LOSS']);
+  });
+
   it('does not ask or say anything about a bet that an earlier version resolved more than 30 days ago', async () => {
     journal(7); // not on the website any more
     localStorage.setItem('pm_kelly_journal', JSON.stringify([{ ...getAllJournalEntries()[0], resolved: true, autoResolved: true, outcome: 'WIN', resolvedAt: '2026-06-01T00:00:00.000Z' }]));

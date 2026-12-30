@@ -217,6 +217,16 @@ describe('the journal takes a result only where the website gives one', () => {
     expect(getJournalEntries().filter((e) => e.resolved)).toEqual([]);
   });
 
+  it('a bet last tried in the future, by a clock that was wrong, does not wait behind all others', async () => {
+    for (let i = 0; i < 25; i++) bet({ marketId: `m${i}` });
+    const wrong = NOW + 365 * 86_400_000;
+    store.pm_kelly_journal = JSON.stringify(getJournalEntries().map((e) => (e.marketId === 'm7'
+      ? { ...e, lookupFailedAt: wrong } : { ...e, lookupFailedAt: NOW - 2 * 86_400_000 })));
+    const asked = [];
+    await autoResolveJournal(async (id) => { asked.push(id); return null; }, { now: NOW, delayMs: 0 });
+    expect(asked[0]).toBe('m7');
+  });
+
   it('an entry that cannot be told apart, or that does not say which side was bet, gets no result', async () => {
     store.pm_kelly_journal = JSON.stringify([{ marketId: 'a', side: 'YES' }, { marketId: 'b', side: 'NO' }, { id: 'x', marketId: 'c' }]);
     const before = store.pm_kelly_journal;
