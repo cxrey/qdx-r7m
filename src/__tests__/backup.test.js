@@ -25,7 +25,7 @@ const FULL = {
   pm_kelly_settings: { bankroll: 2500, defaultFraction: 0.25, maxPositionPct: 10, correlationPenalty: true }, 'polymarket-portfolio-wallet': `0x${'a'.repeat(40)}`, 'polymarket-scanner-auto-refresh': 'false',
   pm_kelly_calibration: { skill: 1 }, pm_execution_style: 'maker', 'polymarket-portfolio-dismissed-alerts': ['x'],
 };
-const CACHES = { pm_leaderboard_cache: '{"data":[]}', 'pm_wallet_hist_0x1': '{}', pm_tradeflow_1: '{}', polymarket_base_rates_v2: '{}', 'polymarket-portfolio-cache': '{}' };
+const CACHES = { pm_history: '[]', pm_watched_results: '{}', pm_leaderboard_cache: '{"data":[]}', 'pm_wallet_hist_0x1': '{}', pm_tradeflow_1: '{}', polymarket_base_rates_v2: '{}', 'polymarket-portfolio-cache': '{}' };
 
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ now: NOW, toFake: ['Date'] }); vi.spyOn(console, 'warn').mockImplementation(() => {}); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -40,7 +40,7 @@ describe('export', () => {
     expect(file.journal).toEqual(FULL.pm_kelly_journal); expect(file.positions).toEqual(FULL['polymarket-portfolio-manual']);
     expect(file.settings).toEqual({ sizer: FULL.pm_kelly_settings, wallet: FULL['polymarket-portfolio-wallet'], autoRefresh: 'false' });
     expect(JSON.stringify(file)).toContain('broken text'); expect(JSON.stringify(file)).toContain('older broken text');
-    expect(JSON.stringify(file)).not.toMatch(/somebody_else|leaderboard_cache|wallet_hist|base_rates/);
+    expect(JSON.stringify(file)).not.toMatch(/somebody_else|pm_history|watched_results|leaderboard_cache|wallet_hist|base_rates/);
   });
   it('is named after the day', () => expect(exportFileName(NOW)).toMatch(/^polymarket-scanner-2026-12-\d\d\.json$/));
 });

@@ -121,6 +121,18 @@ The goal: words from the question or the event's title of any open market find i
 
 These tests cannot say how many of the real open markets are found. [`research/search-coverage`](research/search-coverage/REPORT.md) measures that with 500 random markets in a real browser.
 
+### Messages (`messages.test.js`, `yourMarkets.test.js`, `listWatch.test.js`, `appMessages.test.js`)
+
+The goal: every event of the user's own markets is reported once, and nothing else is.
+
+**What's covered:**
+- `messages`: the wait of 10 seconds, what reverses in it, events that come together, hidden tabs, two tabs, the history and its limits, a browser that stores nothing
+- `yourMarkets`: a held, journaled or estimated market resolves, by every way the app can learn of it; what had resolved before it was the user's; wallets and imports
+- `listWatch`: what left a list of 50 or fewer, the words for every reason, and the events whose links begin like one that was cut off
+- `appMessages`: the real App, with one part for each kind of message. Also that other markets, new markets and refreshes say nothing
+
+**Mock pattern:** `helpers/app.js` runs the real App against a made-up website: `fetch` and `WebSocket` answer from `site`. Time is fake, and `wait(ms)` lets it pass in steps of half a second, because React shows a change at the end of each `act()`. Components that load lazily are imported by the test file, as fake time gives them no real time to load.
+
 ### Links (`detectMarketLink.test.js`, `sportsLinks.test.js`, `useDirectLookup.test.js`)
 
 **What's covered:** every form of link to an event or a market, sports and esports pages among them, and pages that name no market
