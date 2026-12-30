@@ -15,7 +15,7 @@ import { RefreshManager } from '../RefreshManager';
 import { mergePendingPrice } from '../utils/pendingPrices';
 import { applyPrices } from '../utils/priceSnapshot';
 import { describePrice, isWideQuote, tradedPrice } from '../utils/quotePrice';
-import { keepPrices, reportTrades } from '../priceReports';
+import { keepPrices, reportBook, reportTrades } from '../priceReports';
 import { processMarket } from '../processMarket';
 import KellyCalculator from '../components/KellyCalculator';
 
@@ -179,6 +179,23 @@ describe('prices from the server', () => {
     reply(raw({ bestBid: 0.05, bestAsk: 0.07, outcomePrices: '["0.06","0.94"]' }));
     await mgr._pollPrices();
     expect(settle()).toMatchObject({ yesPrice: 0.06, noPrice: 0.94 });
+  });
+
+  it('polling asks in several requests, and what comes in between them is newer than the earlier answers', async () => {
+    const m = market({ lastTradePrice: 0.3 });
+    const app = live(m);
+    const stop = keepPrices(app.mgr);
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url.includes('offset=0')) return new Response(JSON.stringify([raw({ bestBid: 0.05, bestAsk: 0.07, lastTradePrice: 0.3 })]));
+      if (url.includes('offset=100')) {
+        reportTrades(m, [{ token_id: 'n', outcome: 'No', price: 0.9, timestamp: 20 }]);
+        reportBook(m, 'YES', { bids: [{ price: '0.08', size: '1' }], asks: [{ price: '0.1', size: '1' }] });
+      }
+      return new Response('[]');
+    }));
+    await app.mgr._pollPrices();
+    stop();
+    expect(app.settle()).toMatchObject({ bestBid: 0.08, bestAsk: 0.1, yesPrice: 0.09, lastTradePrice: expect.closeTo(0.1), lastTradeAt: 20_000 });
   });
 });
 
