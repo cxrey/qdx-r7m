@@ -18,7 +18,7 @@ import { correctOutcome } from './estimates';
 import { correctJournal } from './KellyEngine';
 import { newsText } from './messageText';
 import { storedNotes } from './storedNotes';
-import { outcomeNames, outcomeOf, yesFirst } from './utils/outcomes';
+import { listedPrices, outcomeOf } from './utils/outcomes';
 import { namesOf, yourMarkets } from './yourMarkets';
 
 export const FACTS_KEY = 'pm_market_facts';
@@ -75,7 +75,8 @@ function compare(fact, mine, raw, now) {
     question: raw.question, conditionId, end: raw.endDate ?? null, rules: raw.description ?? '',
     status: raw.closed ? 'closed' : uma === 'proposed' || uma === 'disputed' ? uma : 'open',
   };
-  if (raw.closed && uma === 'resolved') next.prices = yesFirst(outcomeNames(raw), list(raw.outcomePrices)).map(Number);
+  const prices = raw.closed && uma === 'resolved' ? listedPrices(raw) : null;
+  if (prices) next.prices = prices;
   if (fact?.disputed || uma === 'disputed' || list(raw.umaResolutionStatuses).includes('disputed')) next.disputed = true;
   // Without its rules it was only missing so far; one that had a result is open again
   if (fact?.rules === undefined) return { next, news };

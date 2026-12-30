@@ -319,6 +319,14 @@ describe('row 15: your market closes without a result', () => {
     expect(said()).toHaveLength(1); // the result itself is row 12
   });
 
+  it('names no final prices when the website lists none', async () => {
+    estimate(1);
+    await check();
+    change(1, { closed: true, umaResolutionStatus: 'resolved', outcomePrices: undefined });
+    await check();
+    expect(said()).toEqual(['Will 1 win? closed for trading. There is no result yet. You estimated Yes at 62%.']);
+  });
+
   it('names final prices that are not a result', async () => {
     estimate(1);
     await check();
