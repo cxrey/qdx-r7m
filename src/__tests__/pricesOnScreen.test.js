@@ -18,7 +18,7 @@ import '../components/KellyCalculator';
 import { resetGammaPause } from '../gammaPause';
 import { clearClobRateLimit, resetBackoff } from '../ApiHealthManager';
 import { resetEmptyResults } from '../batchFetchUtils';
-import { whenText } from '../formatters';
+import { whenText, dayTimeText } from '../formatters';
 import { ctl, site, setUp, raw, loaded, wait, until, rows, price, quote, sayLive, rowPrices, panelPrices, openMarket, openTitle, changeOnSite, paste, box, rowOf, startAtNoon } from './helpers/app';
 import { PRICE_CASES, listedAs, bookAs } from './helpers/priceCases';
 import { v2Trade, envelope } from './helpers/dataApiV2Fixtures';
@@ -131,6 +131,8 @@ describe('the last trade', () => {
   const c = { ...PRICE_CASES[2], id: 1203 }; // not opened in another test: its trades would be known already
   beforeEach(() => { bookOf.set('1203', c); bookOf.set('1210', PRICE_CASES[9]); });
   const at = () => Math.floor(Date.now() / 1000);
+  /** Only the time for a trade of today. An hour ago can be yesterday, and last year. */
+  const timeOf = (seconds) => (new Date(seconds * 1000).toDateString() === new Date().toDateString() ? whenText : dayTimeText)(seconds * 1000);
 
   it('has its time once the website said it, whichever side was traded', async () => {
     ctl.markets = [loaded(c.id, listedAs(c)), loaded(1210, listedAs(PRICE_CASES[9]))];
@@ -141,11 +143,11 @@ describe('the last trade', () => {
     render(h(App));
     await ready(c.id);
     await until(() => /last trade .+/.test(rowPrices(c.id).yes.text));
-    expect(rowPrices(c.id).yes.text).toBe(`2¢ last trade ${whenText(trade1 * 1000)}`);
-    expect(rowPrices(c.id).no.text).toBe(`98¢ last trade ${whenText(trade1 * 1000)}`);
+    expect(rowPrices(c.id).yes.text).toBe(`2¢ last trade ${timeOf(trade1)}`);
+    expect(rowPrices(c.id).no.text).toBe(`98¢ last trade ${timeOf(trade1)}`);
     await until(() => /last trade .+/.test(rowPrices(1210).yes.text));
-    expect(rowPrices(1210).yes.text).toBe(`10¢ last trade ${whenText(trade2 * 1000)}`);
-    expect(rowPrices(1210).no.text).toBe(`90¢ last trade ${whenText(trade2 * 1000)}`);
+    expect(rowPrices(1210).yes.text).toBe(`10¢ last trade ${timeOf(trade2)}`);
+    expect(rowPrices(1210).no.text).toBe(`90¢ last trade ${timeOf(trade2)}`);
   }, T);
 
   // The website's list has only the last trade of Yes: until the trades are downloaded, an older one is on screen
