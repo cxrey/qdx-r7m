@@ -53,8 +53,14 @@ other 764 have these reasons, and none is a wrong price that stayed:
 | 8 | One order in market 8109682. The website's list of trades has its average price, 87.4¢, and its live connection the price of its last part, 87¢. The app showed the second |
 | 4 | A reliable price came right after the screen was read |
 
-20 markets closed while they were on screen. 1 of the 790 requests for order books was for a closed market. It is still
-being looked into.
+20 markets closed while they were on screen. 1 of the 790 requests for order books was for a closed market.
+The website answered that there is none, and the app did not ask again. Which market it was had not been recorded, so the
+cause is not proven. The likely one: the app does not take note when a market closes that only the search has found and
+that is not on screen. When it comes on screen later, the app asks once.
+
+A second run of 16 minutes recorded such requests, and there were none: 16 markets closed on screen, and 264 order books
+were requested. All 370 of its 3,174 prices that did not match had one of the reasons above. Links to 8 markets that had
+really closed caused no request either.
 
 ## What counts as wrong
 
