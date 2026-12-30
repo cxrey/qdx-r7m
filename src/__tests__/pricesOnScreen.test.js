@@ -147,6 +147,21 @@ describe('the last trade', () => {
     expect(rowPrices(1210).no.text).toBe(`90¢ last trade ${whenText(trade2 * 1000)}`);
   }, T);
 
+  // The website's list has only the last trade of Yes: until the trades are downloaded, an older one is on screen
+  it('is looked up for the rows that show one before all other rows, however far down they are', async () => {
+    const wide = Array.from({ length: 4 }, (_, i) => loaded(1240 + i, { ...listedAs(c), volume24hr: 1 }));
+    for (const { id } of wide) bookOf.set(id, c);
+    ctl.markets = [...Array.from({ length: 12 }, (_, i) => loaded(1250 + i, listedAs(PRICE_CASES[0]))), ...wide];
+    for (const m of ctl.markets) tradesOf.set(m.conditionId, [v2Trade({ token_id: `${m.id}2`, condition_id: m.conditionId, outcome: 'No', outcome_index: 1, price: 0.7, timestamp: at() - 3600 })]);
+    render(h(App));
+    await ready(1243);
+    const asked = () => site.requests.filter((url) => url.includes('/v2/trades')).map((url) => new URL(url, 'http://x').searchParams.get('condition'));
+    await until(() => asked().length >= 4);
+    expect(new Set(asked().slice(0, 4))).toEqual(new Set(wide.map((m) => m.conditionId)));
+    await wait(1500);
+    for (const { id } of wide) expect(rowPrices(id).yes.text).toMatch(/^30¢ last trade ./);
+  }, T);
+
   it('comes live too, of Yes or of No, and does not move a reliable price', async () => {
     ctl.markets = [loaded(c.id, listedAs(c)), loaded(1101, listedAs(PRICE_CASES[0]))];
     render(h(App));

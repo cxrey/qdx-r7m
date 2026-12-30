@@ -70,6 +70,16 @@ export function needsFlow(market) {
   return Boolean(market.conditionId) && !peekCachedTradeFlow(market.id) && !isRecentlyEmpty(emptyFlows, market.id);
 }
 
+/** Whether the last trade stands in for a price, or is shown beside its limits, and may be an older one: the list has only that of Yes. */
+const showsOlderTrade = (m) => !m.closed && m.yesPrice == null && m.lastTradePrice != null && m.lastTradeAt == null;
+
+/** The markets whose trades to download now: all those that show a trade as their price, and these first, then others until there are `max`. */
+export function nextFlows(markets, max) {
+  const [first, others] = [[], []];
+  for (const m of markets) if (needsFlow(m)) (showsOlderTrade(m) ? first : others).push(m);
+  return [...first, ...others.slice(0, Math.max(0, max - first.length))];
+}
+
 /** Forget remembered empty results (tests). */
 export function resetEmptyResults() {
   forgetMissingBooks();
@@ -223,9 +233,7 @@ export async function runFlowBatch(markets, opts = {}) {
   } = opts;
   // (opts.acquireSlot is ignored: CLOB slots aren't for Data API requests)
 
-  const toFetch = markets
-    .filter((m) => needsFlow(m) && !cache.has(m.id))
-    .slice(0, maxItems);
+  const toFetch = nextFlows(markets.filter((m) => !cache.has(m.id)), maxItems);
 
   if (toFetch.length === 0 || isRL()) return { fetched: 0 };
 
@@ -250,7 +258,7 @@ export async function runFlowBatch(markets, opts = {}) {
 
 /**
  * Fill gaps for visible markets missing spread or flow data.
- * No inter-request delay. No abort signal. Max 3 spread + 2 flow.
+ * No inter-request delay. No abort signal. Max 3 spread + 2 flow, or all whose price is a trade.
  *
  * @param {object[]} markets — visible markets
  * @param {object} opts
@@ -279,9 +287,7 @@ export async function runGapFill(markets, opts = {}) {
     .sort(leastRecentlyTried)
     .slice(0, 3);
   spreadMissing.forEach((m) => triedAt.set(m.id, Date.now()));
-  const flowMissing = isFlowRateLimited() ? [] : markets
-    .filter((m) => needsFlow(m) && !flowCache.has(m.id))
-    .slice(0, 2);
+  const flowMissing = isFlowRateLimited() ? [] : nextFlows(markets.filter((m) => !flowCache.has(m.id)), 2);
 
   if (spreadMissing.length === 0 && flowMissing.length === 0) {
     return { spreadFetched: 0, flowFetched: 0 };

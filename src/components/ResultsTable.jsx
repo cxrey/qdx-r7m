@@ -7,7 +7,7 @@ const MarketDetailPanel = lazy(() => import('./MarketDetailPanel'));
 import { calculateSpread } from '../SpreadFrictionEngine';
 import { createHoverPrefetcher } from '../hoverPrefetchUtils';
 import { peekCachedTradeFlow } from '../TradeFlowEngine';
-import { runSpreadBatch, runFlowBatch, runGapFill, needsSpread, needsFlow, noteSpreadFound } from '../batchFetchUtils';
+import { runSpreadBatch, runFlowBatch, runGapFill, needsSpread, needsFlow, nextFlows, noteSpreadFound } from '../batchFetchUtils';
 import { daysLeftText } from '../utils/daysLeft';
 import { isDataApiRateLimited } from '../dataApi';
 import {
@@ -270,9 +270,9 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   }, [onScreenIds, onVisibleMarkets]);
 
   // Shared batch effect setup — spread and flow effects differ only in
-  // filter predicate, batch function, cache adapter, max items, and start delay.
+  // which rows they pick, batch function, cache adapter, and start delay.
   // Returns a cleanup function for the useEffect return.
-  function setupBatchEffect({ abortRef, queueRef, filterFn, batchFn, cacheAdapter, maxDefault, startDelay, isRateLimited }) {
+  function setupBatchEffect({ abortRef, queueRef, pick, batchFn, cacheAdapter, startDelay, isRateLimited }) {
     if (abortRef.current) abortRef.current.abort();
     if (queueRef.current) clearTimeout(queueRef.current);
 
@@ -281,8 +281,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
 
     const { start, stop } = visibleRange;
     const visibleMarkets = marketsRef.current.slice(start, Math.min(stop + 1, marketsRef.current.length));
-    const visibleCount = Math.max(1, stop - start + 1);
-    const toFetch = visibleMarkets.filter(filterFn).slice(0, Math.min(visibleCount, maxDefault));
+    const toFetch = pick(visibleMarkets);
 
     if (toFetch.length === 0 || isRateLimited()) return () => {};
 
@@ -313,10 +312,9 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   useEffect(() => setupBatchEffect({
     abortRef: batchAbortRef,
     queueRef: batchQueueRef,
-    filterFn: (m) => needsSpread(m, (id) => spreadCacheRef.current.has(id)),
+    pick: (rows) => rows.filter((m) => needsSpread(m, (id) => spreadCacheRef.current.has(id))).slice(0, 25),
     batchFn: runSpreadBatch,
     cacheAdapter: { has: (id) => spreadCacheRef.current.has(id), set: (id, v) => updateSpreadCache(spreadCacheRef, id, v) },
-    maxDefault: 25,
     startDelay: SPREAD_BATCH_START,
     isRateLimited: isClobRateLimited,
   }), [visibleRange.start, visibleRange.stop, listKey]);
@@ -325,10 +323,9 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   useEffect(() => setupBatchEffect({
     abortRef: flowBatchAbortRef,
     queueRef: flowBatchQueueRef,
-    filterFn: (m) => needsFlow(m),
+    pick: (rows) => nextFlows(rows, 10),
     batchFn: runFlowBatch,
     cacheAdapter: { has: (id) => !!peekCachedTradeFlow(id), set: () => {} }, // setCachedTradeFlow called inside wrapper
-    maxDefault: 10,
     startDelay: FLOW_BATCH_START,
     isRateLimited: isDataApiRateLimited, // trade flow is a Data API request
   }), [visibleRange.start, visibleRange.stop, listKey, leaderboardReady]);

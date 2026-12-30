@@ -1397,7 +1397,8 @@ Written before the code and seen to fail first.
 The app showed the middle of the best offers to buy and to sell even when nobody could trade near it. Now it is a price
 only when both offers exist and are no more than 10¢ apart. Everything else is shown as what it is: the last trade, or
 where the offers say the price can be. On 1,000 open markets picked at random, the version before showed a wrong price
-for more than 600 (`research/price-check/REPORT.md`). 1,397 tests before, 1,476 after.
+for more than 600 (`research/price-check/REPORT.md`). 1,397 tests before, 1,476 after, and 2 more for a mistake that was
+found on the real website later: 1,485 with those of the next section.
 
 ### What the new code relies on
 
@@ -1409,6 +1410,7 @@ These conditions belong to this change, not to the audit above, and are not in i
 | Every price of a market on screen comes from `describePrice()` | Two places say different things about one market | `pricesOnScreen`: "an open market shows the same as its row" |
 | In an update, null means that there is none, and undefined that nothing is said | An offer that is gone stays on screen, or one that is there disappears | `pricesOnScreen`: "after a live update", "while polling" |
 | The website's list has the last trade of Yes only, without a time. The newest trade of either side has its time | "Last trade" is not the last one | `pricesOnScreen`: "has its time once the website said it, whichever side was traded" |
+| The trades of rows that show one instead of a price are downloaded before those of all others, and for all such rows on screen. Before, only ten rows got theirs at once, and then two every 5 seconds | A row shows an older last trade for up to half a minute | `pricesOnScreen`: "is looked up for the rows that show one before all other rows, however far down they are"; `backgroundFetch`: "markets whose price is their last trade come first, and all of them at once" |
 | A newer order book also gives the price, unless the live connection said something later | The Spread column and the price beside it do not agree | `pricesOnScreen`: "an order book that came for the Spread column gives the price too, so the two agree" |
 | `reliablePrice` is saved with each estimate and bet. One without it is from before, and is not changed | An estimate is scored against a price nobody could trade near, without saying so | `pricesUsed`: "those saved before stay exactly as they are, are scored as before, and are marked and counted" |
 | A holding without a reliable price counts at the lowest offer to sell, or $1, toward the exposure limit only | The limit allows more than it should | `pricesUsed`: "a holding without a reliable price counts at the lowest offer to sell, or $1 without sellers" |

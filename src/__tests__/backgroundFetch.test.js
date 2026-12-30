@@ -127,6 +127,22 @@ describe('flow batch', () => {
     expect(fetchMarketTrades).toHaveBeenCalledTimes(10);
   });
 
+  it('markets whose price is their last trade come first, and all of them at once', async () => {
+    const markets = makeMarketList(30);
+    const traded = markets.slice(15, 27).map((m) => Object.assign(m, { yesPrice: null, noPrice: null, lastTradePrice: 0.3, lastTradeAt: null }));
+    Object.assign(markets[28], { yesPrice: null, noPrice: null, lastTradePrice: null, lastTradeAt: null }); // never traded
+    Object.assign(markets[29], { yesPrice: null, noPrice: null, lastTradePrice: 0.3, lastTradeAt: Date.now() }); // the newest is known
+    const wanted = traded.map((m) => m.conditionId);
+    const asked = () => fetchMarketTrades.mock.calls.map(([id]) => id);
+    const promise = runFlowBatch(markets, { cache: makePlainObjectCache({}) });
+    await vi.runAllTimersAsync();
+    await promise;
+    expect(asked()).toEqual(wanted);
+    fetchMarketTrades.mockClear();
+    await runGapFill(markets, { spreadCache: makePlainObjectCache({}), flowCache: makePlainObjectCache({}) });
+    expect(asked()).toEqual(wanted);
+  });
+
   it('respects 300ms inter-request delay', async () => {
     const markets = makeMarketList(3);
     const timestamps = [];
