@@ -12,8 +12,9 @@ const LS_KEY = 'polymarket-scanner-auto-refresh';
  * @param {function} opts.setRawMarkets    — state setter for markets
  * @param {function} opts.refresh          — manual refresh function (for Tier 3 timer reset)
  * @param {function} [opts.onRefreshed]    — () => void, after a background refresh replaced the list
+ * @param {function} [opts.onResolved]     — (marketId) => void, also for a market that is not in rawMarkets
  */
-export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed }) {
+export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed, onResolved }) {
   const [enabled, setEnabled] = useState(() => {
     try {
       const saved = localStorage.getItem(LS_KEY);
@@ -98,6 +99,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
         // (1/0) arrive via onPriceUpdate. The next Tier-3 crawl removes it.
         // Patch only the matching row; return prev untouched when the market
         // isn't loaded so consumers keyed on rawMarkets don't recompute.
+        onResolved?.(marketId);
         setRawMarkets((prev) => {
           const idx = prev.findIndex((m) => m.id === marketId);
           if (idx === -1 || prev[idx].closed) return prev;
@@ -174,6 +176,9 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
   // The markets on screen, for live prices (see RefreshManager.watchMarkets)
   const watchMarkets = useCallback((markets) => managerRef.current?.watchMarkets(markets), []);
 
+  // Other downloaded copies of the markets on screen came in: their live prices are newer
+  const restoreLivePrices = useCallback(() => managerRef.current?.restoreLivePrices(), []);
+
   // Newest price of a downloaded chart history. It can be minutes old, so it
   // only counts for a market without a live price.
   const handleHistoryPrice = useCallback((marketId, yesPrice, noPrice) => {
@@ -192,6 +197,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     handleManualRefresh,
     handleHistoryPrice,
     watchMarkets,
+    restoreLivePrices,
     pricesDirtyRef,
     pendingPriceUpdatesRef,
   };

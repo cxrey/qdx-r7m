@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
-import { fetchOrderBook } from '../api';
+import { fetchMarketById, fetchOrderBook } from '../api';
 import {
   TIMEFRAMES, DEFAULT_TIMEFRAME, fetchTimeframeHistory,
   priceCacheKey, bookCacheKey, PRICE_CACHE_TTL, BOOK_CACHE_TTL,
@@ -340,7 +340,7 @@ export default function MarketDetailPanel({ market, onBookData, onFlowData, onLi
           <div className="rounded-lg border border-[#1f2937] p-4" style={{ background: '#111827' }}>
             <div className="text-xs font-semibold text-gray-400 uppercase mb-2">Description & Resolution</div>
             <div className="text-sm text-gray-300 max-h-52 overflow-y-auto whitespace-pre-wrap leading-relaxed">
-              {market.description || 'No description available.'}
+              <Description market={market} />
             </div>
           </div>
 
@@ -356,6 +356,25 @@ export default function MarketDetailPanel({ market, onBookData, onFlowData, onLi
       </div>
     </div>
   );
+}
+
+const RULES_TTL = 10 * 60_000;
+
+/** The market's rules. A market from the list of all open markets came without them (null). */
+function Description({ market: { id, description } }) {
+  const missing = description == null;
+  const fetcher = useCallback(async () => {
+    const found = await fetchMarketById(id);
+    if (!found) throw new Error('Polymarket has no market with this ID');
+    return { text: found.markets[0].description };
+  }, [id]);
+  const { data, error, refetch } = useFetchWithCache({ cacheKey: missing ? `rules:${id}` : null, cacheTtl: RULES_TTL, fetcher, clobProtected: false });
+  useEffect(() => { if (missing) refetch(); }, [missing, refetch]);
+  if (missing && error) {
+    return <>The rules could not be loaded: {error}. <button onClick={refetch} className="underline text-gray-200 hover:text-white">Try again</button></>;
+  }
+  if (missing && !data) return 'Loading...';
+  return (missing ? data.text : description) || 'No description available.';
 }
 
 const FEE_PRICES = [0.05, 0.20, 0.35, 0.50, 0.65, 0.80, 0.95];

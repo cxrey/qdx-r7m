@@ -19,3 +19,9 @@ export const DEFAULT_FILTERS = {
   highlightHeld: true,
   hideHeld: false,
 };
+
+/** The filters with nothing hidden: only the order and the highlighting are left. */
+export const withoutLimits = ({ sortBy, sortAsc, highlightHeld }) => ({ ...DEFAULT_FILTERS, volumeRange: [0, VOLUME_FILTER_MAX], sortBy, sortAsc, highlightHeld });
+
+/** The same text for filters that hide the same markets. */
+export const limitsKey = (filters) => JSON.stringify({ ...filters, sortBy: null, sortAsc: null, highlightHeld: null });

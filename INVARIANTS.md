@@ -17,15 +17,15 @@ P&L or cost figure, and loss of the locally stored journal and portfolio.
 | 2 | Fees, execution cost | `src/feeCalculator.js`, `src/executionCost.js`, `src/SpreadFrictionEngine.js`, `src/utils/quotePrice.js`, `src/utils/daysLeft.js`, `src/components/SpreadFrictionCard.jsx` | Money (cost of a trade) | checked |
 | 3 | Portfolio | `src/PortfolioEngine.js`, `src/hooks/usePortfolio.js`, `src/contexts/PortfolioContext.jsx`, `src/components/PortfolioDashboard.jsx` | Money (P&L, exposure), stored wallet data | checked |
 | 4 | Market processing | `src/processMarket.js`, `src/processMarkets.js`, `src/utils/outcomes.js`, `src/engineConfig.js`, `src/FLBEngine.js` (research only) | Every price and fee passes through it | checked |
-| 5 | HTTP and input parsing | `src/api.js`, `src/apiConfig.js`, `src/dataApi.js`, `src/fetchUtils.js`, `src/schemas.js`, `src/utils/detectMarketLink.js`, `vite.config.js`, `index.html` | Untrusted input, proxy boundary | checked |
+| 5 | HTTP and input parsing | `src/api.js`, `src/gammaPause.js`, `src/apiConfig.js`, `src/dataApi.js`, `src/fetchUtils.js`, `src/schemas.js`, `src/utils/detectMarketLink.js`, `vite.config.js`, `index.html` | Untrusted input, proxy boundary | checked |
 | 6 | Live prices and refresh | `src/RefreshManager.js`, `src/WebSocketPriceStream.js`, `src/PriceUpdateBatcher.js`, `src/refreshWorker.js`, `src/hooks/useAutoRefresh.js`, `src/hooks/usePriceFlash.js`, `src/utils/pendingPrices.js`, `src/utils/priceSnapshot.js` | Stale or wrong prices feed sizing | checked |
 | 7 | Rate limiting | `src/ApiHealthManager.js`, `src/clobRateLimit.js`, `src/clobConcurrency.js`, `src/clobErrorHandler.js` | Failure here gets the user's IP blocked | checked |
-| 8 | Catalog state and workers | `src/workerManager.js`, `src/analysisWorker.js`, `src/hooks/useMarkets.js`, `src/hooks/useDirectLookup.js` | Lost or duplicated markets | checked |
+| 8 | Catalog state and workers | `src/workerManager.js`, `src/analysisWorker.js`, `src/hooks/useMarkets.js`, `src/hooks/useDirectLookup.js`, `src/OpenMarketList.js`, `src/openMarkets.js`, `src/openMarketsWorker.js`, `src/hooks/useOpenMarkets.js` | Lost or duplicated markets | checked |
 | 9 | Trades | `src/TradeFlowEngine.js`, `src/components/TradeFlowPanel.jsx` | Counts and amounts shown for a market | checked |
 | 10 | Analysis engines | none any more: see "What was removed" below | Showed estimates that had never been tested | removed |
 | 11 | Batch fetching and caches | `src/batchFetchUtils.js`, `src/hoverPrefetchUtils.js`, `src/detailPanelData.js`, `src/hooks/useFetchWithCache.js` | Wrong data shown for a market | checked |
-| 12 | Filtering, sorting, formatting | `src/utils/filterAndSort.js`, `src/filterDefaults.js`, `src/formatters.js`, `src/components/FilterPanel.jsx`, `src/components/DualRangeSlider.jsx`, `src/hooks/useDebounce.js` | Markets hidden or misreported | checked |
-| 13 | App shell and market views | `src/App.jsx`, `src/main.jsx`, `src/uiConfig.js`, `src/components/ResultsTable.jsx`, `src/components/MarketRow.jsx`, `src/components/MarketDetailPanel.jsx`, `src/components/PriceChart.jsx`, `src/components/DepthChart.jsx`, `src/components/OrderBookTable.jsx`, `src/components/ToastContainer.jsx`, `src/components/ErrorBoundary.jsx` | Display | checked |
+| 12 | Searching, filtering, sorting, formatting | `src/utils/marketSearch.js`, `src/utils/filterAndSort.js`, `src/filterDefaults.js`, `src/formatters.js`, `src/components/FilterPanel.jsx`, `src/components/DualRangeSlider.jsx`, `src/hooks/useDebounce.js` | Markets hidden or misreported | checked |
+| 13 | App shell and market views | `src/App.jsx`, `src/main.jsx`, `src/uiConfig.js`, `src/components/ResultsTable.jsx`, `src/components/MarketRow.jsx`, `src/components/MarketDetailPanel.jsx`, `src/components/PriceChart.jsx`, `src/components/DepthChart.jsx`, `src/components/OrderBookTable.jsx`, `src/components/SearchStatus.jsx`, `src/utils/noMatchText.js`, `src/components/ToastContainer.jsx`, `src/components/ErrorBoundary.jsx` | Display | checked |
 | 14 | Developer tooling | `src/perfMonitor.js`, `src/__benchmarks__/run.js`, `src/__benchmarks__/*.bench.js` (cache, fetch, filtering, memory, memoryCreep, overhead, pipeline, processing, tradeFlow), `src/__benchmarks__/helpers/*.js` (compare, fixtures, harness, prng), `eslint.config.js` | Never shipped to users | checked |
 
 Excluded: `node_modules/`, `dist/`, `package-lock.json`, images and SVGs,
@@ -1186,3 +1186,49 @@ These were written before the code and seen to fail first.
 | `estimatesPage` | Three new tests: what the page says about looking often, when a market starts to count, and that it does so while the page is open |
 | `backup` | Export holds everything and changes nothing. Import adds what is missing, never replaces, removes or doubles anything (300 random pairs of browsers), refuses other files, skips damaged items, and is all or nothing when space runs out. The reminder after 7 days |
 | `backupScreens` | The buttons, messages, reminder and the request for permanent storage in the running app |
+
+## Tests changed when the search came to cover every open market
+
+Three additions: a text search over all open markets, "+" at the top of a slider, and sports links.
+1,063 tests before. No test was deleted.
+
+The text search left `filterAndSort`. `App` searches first (`src/utils/marketSearch.js`) and filters what was
+found, so that it can say how many matches the filters hide.
+
+### What the new code relies on
+
+These conditions belong to this change, not to the audit above, and are not in its totals.
+
+| Invariant relied on | If it breaks | Test |
+|---|---|---|
+| Every open event has a start date. The list is downloaded in ten parts by start date | An event without one is never found. All 13,776 open events had one on December 29, 2026 | `openMarkets`: "has every open market once, however old, and whatever its volume" |
+| An event that was never traded has no volume at all, so no request may filter or sort by volume | More than half of the open events go missing without a word | The same. The made-up website drops them as the real one does |
+| The words typed reach no request | The market website learns what is searched for | `searchEverything`: "nothing that was typed is sent" |
+| After "too many requests", nothing asks the Gamma API for lists until the time is over. The Refresh button is the exception: it is a request by the user | The address of the user is blocked | `openMarketList`, `searchEverything`, `slowDown` |
+| `description` is `null` when it was not downloaded, and `''` when the market has none | The panel says that a market has no rules when it has | `searchEverything`: "shows its rules when it is opened, and says so if they cannot be loaded" |
+
+### Moved
+
+| Test file | Test | Reason |
+|---|---|---|
+| `filterAndSort` | search is ignored when lookup is active | `App` decides this now. It is "the text of a link is not searched for: the market it names comes first, the others stay listed" in `searchEverything`, in the running app |
+
+### Changed, with the same title
+
+| Test file | Test | Before | Now | Reason |
+|---|---|---|---|---|
+| `filterAndSort`, `invariants/12-filters` | Those that search | `filterAndSort` gets the text | `searchMarkets`, then `filterAndSort`, as in `App`. What is found is the same | The search is a step of its own |
+| `correctionTable`, `feePipeline.integration`, `invariants/14-tooling`, `onlyFacts` | Those that filter | Pass an empty search text | Do not | Same |
+| `onlyFacts` | a processed market holds only what Polymarket sent | Without `eventTitle` | With it | The website sends it. The search and the row need it |
+
+### New tests
+
+| Test file | What it covers |
+|---|---|
+| `marketSearch` | Which markets some words find |
+| `openMarkets` | The download of all open events, page by page, against a made-up website |
+| `openMarketList` | When it is downloaded, renewed, continued and stopped |
+| `searchEverything` | All of it in the running app, and that saved data is not touched |
+| `slowDown` | The background refreshes wait too when the website says to slow down |
+| `sportsLinks` | Every form of sports and esports address, and pages that name no event |
+| `filterPanel` | Three new tests: the top of the volume and days-left sliders says "+" and hides nothing |

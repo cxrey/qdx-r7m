@@ -188,10 +188,10 @@ function OpenPanelSlot({ openPanel }) {
 }
 
 // ── MarketRow with React.memo ──
-const SHOWN = ['id', 'question', 'slug', 'yesPrice', 'noPrice', 'priceStale', 'volume', 'volume24hr', 'endDateIso', 'spread', 'bestBid', 'bestAsk', 'conditionId'];
+const SHOWN = ['id', 'question', 'eventTitle', 'slug', 'yesPrice', 'noPrice', 'priceStale', 'volume', 'volume24hr', 'endDateIso', 'spread', 'bestBid', 'bestAsk', 'conditionId'];
 const SHOWN_OBJECTS = ['categories', 'feeParams', 'outcomes', 'clobTokenIds'];
 
-const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWidth, highlighted, cachedSpread, openPanel, cachedFlow, filters, gridColumns, priceFlash, days = daysLeftText(market) }) {
+const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWidth, highlighted, cachedSpread, openPanel, cachedFlow, filters, showEvent, gridColumns, priceFlash, days = daysLeftText(market) }) {
   const { hasPortfolio, isMarketHeld, heldShares, addManualPosition } = usePortfolioContext();
   // The market the add form was opened for. Rows are keyed by position, so a
   // re-sort can put another market in this row while the form is open.
@@ -231,15 +231,20 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
       >
         <div className="truncate pr-2 flex items-center gap-1.5 whitespace-nowrap overflow-hidden">
           {isHeld && <PortfolioDot market={market} heldShares={heldShares} />}
-          <a
-            href={polymarketUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-gray-100 hover:text-[#00d4aa] transition-colors truncate"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {market.question}
-          </a>
+          <div className="min-w-0">
+            <a
+              href={polymarketUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-gray-100 hover:text-[#00d4aa] transition-colors truncate"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {market.question}
+            </a>
+            {showEvent && market.eventTitle && market.eventTitle !== market.question && (
+              <div className="text-[11px] leading-tight text-gray-500 truncate" title={market.eventTitle}>{market.eventTitle}</div>
+            )}
+          </div>
           <div className="shrink-0">
             <button
               ref={addBtnRef}
@@ -305,6 +310,7 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
   // Portfolio comes from context now — useContext bypasses memo when context changes.
   if (prevProps.filters?.highlightHeld !== nextProps.filters?.highlightHeld) return false;
   if (prevProps.days !== nextProps.days) return false;
+  if (prevProps.showEvent !== nextProps.showEvent) return false;
   const prev = prevProps.market;
   const next = nextProps.market;
   // Everything the row shows, links to or saves. Lists and fees are new objects after a refresh.

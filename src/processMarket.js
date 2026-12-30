@@ -98,6 +98,7 @@ export function processMarket(market) {
   return {
     id: market.id,
     question: market.question || market.title || 'Untitled',
+    eventTitle: market.events?.[0]?.title || null,
     slug: market.events?.[0]?.slug || market.slug || '', // the event's, shared by its markets
     marketSlug: market.slug || '',
     description: market.description || '',

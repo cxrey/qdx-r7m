@@ -48,7 +48,7 @@ function VirtualRow({
   markets, expandedMarketId, scrollWidth,
   spreadCacheRef, priceFlashesRef,
   foundIds, isApiFetched, handleToggleExpand, openPanel,
-  filters, handleRowHover, handleRowHoverEnd,
+  filters, showEvents, handleRowHover, handleRowHoverEnd,
 }) {
 
   const m = markets[index];
@@ -81,6 +81,7 @@ function VirtualRow({
         openPanel={openPanel}
         cachedFlow={peekCachedTradeFlow(m.id)}
         filters={filters}
+        showEvent={showEvents}
         gridColumns={GRID_COLS}
         priceFlash={priceFlashes?.[m.id] || null}
       />
@@ -107,7 +108,7 @@ function RateLimitBanner() {
   );
 }
 
-export default function ResultsTable({ markets, lookupState, onClearSearch, filters, leaderboardReady, priceFlashes, onLivePriceUpdate, onVisibleMarkets }) {
+export default function ResultsTable({ markets, lookupState, onClearSearch, filters, showEvents = false, emptyText = 'No markets match your filters.', leaderboardReady, priceFlashes, onLivePriceUpdate, onVisibleMarkets }) {
   const listRef = useRef(null);
   const containerRef = useRef(null);
   const [scrollWidth, setScrollWidth] = useState(0);
@@ -449,15 +450,15 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
     markets, expandedMarketId, scrollWidth,
     spreadCacheRef, priceFlashesRef,
     foundIds, isApiFetched, handleToggleExpand, openPanel,
-    filters, handleRowHover, handleRowHoverEnd, cacheUpdateTick,
+    filters, showEvents, handleRowHover, handleRowHoverEnd, cacheUpdateTick,
   }), [markets, expandedMarketId, scrollWidth,
        foundIds, isApiFetched, handleToggleExpand, openPanel,
-       filters, handleRowHover, handleRowHoverEnd, cacheUpdateTick]);
+       filters, showEvents, handleRowHover, handleRowHoverEnd, cacheUpdateTick]);
 
   // ── Render ───────────────────────────────────────────────────
 
   return (
-    <div ref={containerRef} className="flex-1 flex flex-col min-w-0">
+    <div ref={containerRef} className="flex-1 flex flex-col min-w-0 min-h-0">
       {/* Sticky header — padded right to compensate for body scrollbar */}
       <div
         className="grid gap-2 px-3 py-2 bg-gray-900 border-b border-gray-700 text-xs font-semibold text-gray-400 uppercase tracking-wider z-10 shrink-0"
@@ -484,7 +485,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
           <div className="text-center text-gray-500 py-12">
             {lookupState?.isLookupActive
               ? 'Looking up market...'
-              : 'No markets match your filters.'}
+              : emptyText}
           </div>
         ) : (
           <List

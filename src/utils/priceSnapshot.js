@@ -41,6 +41,23 @@ export function diffPriceSnapshot(base, snapshot, seq, baseIdx = buildIndexMap(b
   return { priceChanged, flashes };
 }
 
+/** `markets` with the pending prices applied; the same array if none changed, and the same object for a market that did not. */
+export function applyPrices(markets, snapshot, idxMap = buildIndexMap(markets)) {
+  let next = markets;
+  for (const [marketId, update] of snapshot) {
+    const idx = idxMap.get(marketId);
+    if (idx == null) continue;
+    const m = next[idx];
+    const yesPrice = update.yesPrice ?? m.yesPrice;
+    const noPrice = update.noPrice ?? m.noPrice;
+    const staleChanged = staleMarkChanged(m, update);
+    if (yesPrice === m.yesPrice && noPrice === m.noPrice && !staleChanged) continue;
+    if (next === markets) next = markets.slice();
+    next[idx] = { ...m, yesPrice, noPrice, ...(staleChanged && { priceStale: update.priceStale }) };
+  }
+  return next;
+}
+
 /** Whether `update` marks a price as out of date, or clears that mark. */
 export function staleMarkChanged(market, update) {
   return update.priceStale != null && update.priceStale !== Boolean(market.priceStale);

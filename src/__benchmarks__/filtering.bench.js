@@ -20,6 +20,7 @@ const results = [];
 const { processMarket } = await import('../processMarket.js');
 // FIX: Correct import path — filterAndSort is in utils/, not top-level
 const { filterAndSort } = await import('../utils/filterAndSort.js');
+const { searchMarkets } = await import('../utils/marketSearch.js');
 
 // ── B3: Filter and Sort at 2k ──────────────────────────────────
 const raw2k = generateMarkets(2_000);
@@ -27,13 +28,13 @@ const processed2k = raw2k.map(m => processMarket(m));
 
 // No filters, default sort
 results.push(benchSync('filterSort-noFilters-volume-2k', () => {
-  filterAndSort({ markets: processed2k, filters: defaultFilterConfig('volume'), searchLower: '', lookupState: defaultLookupState, portfolio: defaultPortfolio });
+  filterAndSort({ markets: processed2k, filters: defaultFilterConfig('volume'), lookupState: defaultLookupState, portfolio: defaultPortfolio });
 }));
 
 // Single filter: category
 const catFilter = { ...defaultFilterConfig('volume'), categories: ['Sports'] };
 results.push(benchSync('filterSort-category-volume-2k', () => {
-  filterAndSort({ markets: processed2k, filters: catFilter, searchLower: '', lookupState: defaultLookupState, portfolio: defaultPortfolio });
+  filterAndSort({ markets: processed2k, filters: catFilter, lookupState: defaultLookupState, portfolio: defaultPortfolio });
 }));
 
 // Combined filters + sort for each major sort key
@@ -47,13 +48,13 @@ const combinedBase = {
 for (const key of sortKeys) {
   const filters = { ...combinedBase, sortBy: key };
   results.push(benchSync(`filterSort-combined-${key}-2k`, () => {
-    filterAndSort({ markets: processed2k, filters, searchLower: '', lookupState: defaultLookupState, portfolio: defaultPortfolio });
+    filterAndSort({ markets: processed2k, filters, lookupState: defaultLookupState, portfolio: defaultPortfolio });
   }));
 }
 
 // Search filter (string matching — expensive)
 results.push(benchSync('filterSort-search-2k', () => {
-  filterAndSort({ markets: processed2k, filters: defaultFilterConfig('volume'), searchLower: 'bitcoin', lookupState: defaultLookupState, portfolio: defaultPortfolio });
+  filterAndSort({ markets: searchMarkets(processed2k, 'bitcoin'), filters: defaultFilterConfig('volume'), lookupState: defaultLookupState, portfolio: defaultPortfolio });
 }));
 
 // ── B17: Sort comparator scaling at realistic dataset sizes ─────
@@ -71,7 +72,7 @@ for (const key of scalingSortKeys) {
   const filters = defaultFilterConfig(key);
   for (const n of tiers) {
     results.push(benchSync(`sort-${key}-${n}`, () => {
-      filterAndSort({ markets: tierData[n], filters, searchLower: '', lookupState: defaultLookupState, portfolio: defaultPortfolio });
+      filterAndSort({ markets: tierData[n], filters, lookupState: defaultLookupState, portfolio: defaultPortfolio });
     }, { iterations: 30 }));
   }
 }

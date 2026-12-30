@@ -4,7 +4,8 @@
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // ─── Catalog scope ─────────────────────────────────────────────────
-// Only EVENTS with at least this total lifetime volume ($) are loaded; every
+// Only EVENTS with at least this total lifetime volume ($) are loaded at the
+// start (the text search downloads the rest, see openMarkets.js); every
 // listed market inside a qualifying event is loaded, whatever its own volume
 // (most sub-markets trade far less than their event; resolved and placeholder
 // markets are skipped — see isListedMarket in api.js). The same value is the

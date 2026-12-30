@@ -106,12 +106,32 @@ Tests that everything you saved can be taken out of one browser and added to ano
 
 **Mock pattern:** Real `localStorage` (jsdom); `navigator.storage` and the download link are replaced.
 
-### UI Logic (`filterAndSort.test.js`, `dualRangeSlider.test.js`)
+### Text Search (`marketSearch.test.js`, `openMarkets.test.js`, `openMarketList.test.js`, `searchEverything.test.js`)
+
+The goal: words from the question or the event's title of any open market find it, whatever its volume.
+
+**What's covered:**
+- Matching: every typed word, any order, no difference for capitals, accents and kinds of punctuation; a title is found however far it has been typed
+- The download of all open events: complete also for events that were never traded (they have no volume, so no request may filter or sort by it), each page asked for once, at most 5 requests at a time
+- HTTP 429 or 403: no request follows until the waiting time is over, and the download then goes on where it stopped
+- When the list is downloaded: not before the first search, not for a link, one request for what is new after 2 minutes, again after 30
+- In the real App: loaded matches at once, matches that the filters hide are counted and shown with one button, a failure is said, nothing that was typed is in any request, saved data is not touched
+
+**Mock pattern:** `fetch` is replaced by a small website that answers by start date, 100 events a page. jsdom has no `Worker`, so the download runs in the page.
+
+These tests cannot say how many of the real open markets are found. [`research/search-coverage`](research/search-coverage/REPORT.md) measures that with 500 random markets in a real browser.
+
+### Links (`detectMarketLink.test.js`, `sportsLinks.test.js`, `useDirectLookup.test.js`)
+
+**What's covered:** every form of link to an event or a market, sports and esports pages among them, and pages that name no market
+
+### UI Logic (`filterAndSort.test.js`, `dualRangeSlider.test.js`, `filterPanel.test.js`)
 
 Tests filtering, sorting, and UI utility functions.
 
 **What's covered:**
-- Multi-criteria filtering: category, price range, volume range, days-left range, held markets, text search
+- Multi-criteria filtering: category, price range, volume range, days-left range, held markets, and after a text search
+- At its top a slider shows "+" and sets no upper limit
 - Sorting: 24-hour and total volume, days left, prices, fee
 - `createScaleMapper`: linear and cubic (log) scale mapping with round-trip fidelity
 - `smartRound`: adaptive rounding based on value magnitude (integers for small ranges, $100K increments for large)

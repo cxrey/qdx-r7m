@@ -116,6 +116,11 @@ export function useDirectLookup(rawMarkets) {
         return;
       }
 
+      if (det.type === 'OTHER_URL') {
+        show(det, { error: 'This link is not to an event or a market. Open the one you want on Polymarket and copy its link.' });
+        return;
+      }
+
       // Step 1: search loaded data
       const found = findLoaded(marketsRef.current, det);
       if (found.length > 0) {
@@ -131,7 +136,10 @@ export function useDirectLookup(rawMarkets) {
         setLookupLoading(true);
         const answer = await askPolymarket(det, controller.signal).then((result) => {
           const markets = processMarkets(result?.markets ?? []).map((m) => ({ ...m, _fromLookup: true }));
-          if (markets.length === 0) return { error: 'No market found for this link. It may have been removed or the URL may be incorrect.' };
+          if (markets.length === 0) {
+            return { error: det.type === 'MARKET_ID' ? 'No market has this number as its ID. It is searched for as a word.'
+              : 'No market found for this link. It may have been removed or the URL may be incorrect.' };
+          }
           return { fetched: markets, error: result.exact === false ? 'No market has exactly this link. This is the one with the closest link.' : null };
         }, (err) => ({
           error: err?.status ? 'Gamma API rate limited — try again later' : 'Failed to look up market. Please try again.',

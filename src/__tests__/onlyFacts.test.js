@@ -41,7 +41,7 @@ const make = (id, yes = 0.4, over = {}) => processMarket(makeMarket({
   bestBid: yes - 0.01, bestAsk: yes + 0.01, spread: 0.02, events: tags('politics'), ...FEE, ...over,
 }));
 const run = (markets, filters = {}) => filterAndSort({
-  markets, filters: { ...DEFAULT_FILTERS, ...filters }, searchLower: '',
+  markets, filters: { ...DEFAULT_FILTERS, ...filters },
   lookupState: { isLookupActive: false, fetchedMarkets: [], foundInLoadedId: null }, portfolio: { hasPortfolio: false },
 }).map((m) => m.id);
 const text = () => document.body.textContent;
@@ -92,7 +92,7 @@ describe('what does not follow the rule is deleted, not hidden', () => {
 
   it('a processed market holds only what Polymarket sent', () => {
     expect(Object.keys(make('a')).sort()).toEqual([
-      'active', 'bestAsk', 'bestBid', 'categories', 'clobTokenIds', 'closed', 'conditionId', 'description', 'endDateIso', 'feeParams',
+      'active', 'bestAsk', 'bestBid', 'categories', 'clobTokenIds', 'closed', 'conditionId', 'description', 'endDateIso', 'eventTitle', 'feeParams',
       'id', 'lastTradePrice', 'marketSlug', 'noPrice', 'outcomes', 'priceStale', 'question', 'slug', 'spread', 'version', 'volume', 'volume24hr', 'yesPrice',
     ]);
   });
