@@ -7,12 +7,11 @@
 // and right after it reads the screen. What the app can know about trades and
 // earlier prices comes from listening to all that the website tells it. A price
 // that does not fit is read again until it does, for 20 seconds. Every one is
-// listed with the reason, if there is one, in data/live.<label>.json.
+// listed with the reason, if there is one, in data/live.<label>.json.gz.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { CLOB, DATA, DATA_API, GAMMA, chunks, getJson, loadGz, random, sleep } from './lib.mjs';
+import { CLOB, DATA_API, GAMMA, chunks, getJson, loadGz, random, saveGz, sleep } from './lib.mjs';
 import { openBrowser, readScreen } from './reader.mjs';
 import { expected, judge } from './rules.mjs';
 import { quoteOf, tokensOf } from './website.mjs';
@@ -55,7 +54,7 @@ function noteMarket(m, slug) {
   const k = known.get(id);
   k.end = Date.parse(m.endDate);
   byKey.set(`${slug || m.slug}|${m.question}`, id);
-  if (m.closed) { k.closedAt ??= Date.now(); return; }
+  if (m.closed) { if (!k.closedAt) Object.assign(k, { closedAt: Date.now(), closedBy: 'list' }); return; }
   // The website's list can be minutes behind its live connection: it is no news for a market that is followed there
   if (!(k.quotes.at(-1)?.by === 'live' && k.tokens.some((t) => followed.has(t)))) tell(id, m.bestBid ?? 0, m.bestAsk ?? 1, 'list');
   k.listLast = Number(m.lastTradePrice ?? 0);
@@ -87,7 +86,7 @@ function noteFrame(payload) {
     if (e.event_type === 'price_change') for (const c of e.price_changes ?? []) if (c.best_bid != null && c.best_ask != null) noteQuote(c.asset_id, c.best_bid, c.best_ask, 'live');
     if (e.event_type === 'book') { const { bid, ask } = quoteOf(e); noteQuote(e.asset_id, bid ?? 0, ask ?? 1, 'live'); }
     if (e.event_type === 'last_trade_price') noteTrade(e.asset_id, e.price, Number(e.timestamp));
-    if (e.event_type === 'market_resolved') for (const t of e.assets_ids ?? []) { const k = known.get(byToken.get(String(t))?.id); if (k) k.closedAt ??= Date.now(); }
+    if (e.event_type === 'market_resolved') for (const t of e.assets_ids ?? []) { const k = known.get(byToken.get(String(t))?.id); if (k && !k.closedAt) Object.assign(k, { closedAt: Date.now(), closedBy: 'live' }); }
   }
 }
 
@@ -154,6 +153,7 @@ function verdict(p, quote, now, lenient = false) {
     const periods = k.reliable.map((x) => ({ ...x, to: x.to ?? now })).reverse(); // the newest first
     for (const [i, period] of periods.entries()) {
       const skipped = periods.slice(0, i); // they were too short, or they are over only since a moment ago
+      if (skipped.some((x) => x.to < x.from)) { earlier.push({ seen: [period], why: 'a reliable price came right after it was read' }); continue; }
       const short = skipped.filter((x) => x.to - x.from < SHOWN).map((x) => x.to - x.from);
       earlier.push({ seen: [period], ...(i > 0 && { why: short.length ? `the reliable price after it was there for only ${Math.max(...short)} ms` : 'there was a reliable price until a moment ago' }) });
       if (!lenient || (period.to - period.from >= SHOWN && period.to < now - MOVED)) break;
@@ -331,11 +331,13 @@ for (const part of [0, 0.5]) {
 const asked = Map.groupBy(bookRequests, (r) => r.token);
 const useless = { 'requests for order books': bookRequests.length, 'answered that there is none': bookRequests.filter((r) => r.status === 404).length,
   'for a closed market': bookRequests.filter((r) => r.closed).length,
+  // Which ones, and how the website had said that the market was closed
+  which: bookRequests.filter((r) => r.closed || r.status === 404).map((r) => { const k = known.get(byToken.get(r.token)?.id); return { id: k?.id, question: k?.question, status: r.status, at: new Date(r.at).toISOString(), 'closed before (ms)': k?.closedAt && r.at - k.closedAt, by: k?.closedBy, 'got live prices': k?.quotes.some((q) => q.by === 'live') }; }),
   'again after that answer': [...asked.values()].reduce((n, list) => { const i = list.findIndex((r) => r.status === 404); return n + (i < 0 ? 0 : list.length - i - 1); }, 0) };
 for (const d of differences) d.reason = d.reason.replace(/\d+ ms$/, 'a moment');
 const reasons = Object.fromEntries(Object.entries(Object.groupBy(differences, (d) => d.reason)).map(([r, list]) => [r, list.length]));
 const summary = { from: new Date(from).toISOString(), minutes: Number(((Date.now() - from) / 60_000).toFixed(1)), ...stats, 'markets known': known.size, reasons, 'latest to be right (ms)': Math.max(0, ...differences.map((d) => d.rightAfter ?? 0)), useless, answers, pageErrors };
-writeFileSync(path.join(DATA, `live.${label}.json`), `${JSON.stringify({ ...summary, differences }, null, 1)}\n`);
+saveGz(`live.${label}.json.gz`, { ...summary, differences });
 console.log(JSON.stringify(summary, null, 1));
 await browser.close();
 server.closeAllConnections();

@@ -29,19 +29,32 @@ newer order book, and whether that was there in time depends on the moment.
 **The second 1,000 markets**, which nobody had looked at before the change was finished and committed. The changed app was
 tested on them once:
 
-| Shown | Changed app: wrong |
-|---|---|
-| **In any way** | **0 of 1,000** |
-| From a pasted link, before and after a live update | 0 of 1,000 |
-| In the table, from the list alone and after a live update | 0 of 266 |
-| In a search, from the list alone and after a live update | 0 of 1,000 |
-| While polling | 0 of 1,000 |
-
-Master has not been run on them yet.
+| Shown | Master: wrong | Changed app: wrong |
+|---|---|---|
+| **In any way** | **641 of 1,000** | **0 of 1,000** |
+| From a pasted link | 632 of 1,000 | 0 of 1,000 |
+| From a pasted link, after a live update | 616 of 1,000 | 0 of 1,000 |
+| In the table, from the list alone | 109 of 266 | 0 of 266 |
+| In the table, after a live update | 100 of 266 | 0 of 266 |
+| In a search, from the list alone | 630 of 1,000 | 0 of 1,000 |
+| In a search, after a live update | 616 of 1,000 | 0 of 1,000 |
+| While polling | 616 of 1,000 | 0 of 1,000 |
 
 **30 minutes on the real website**, with the same build and checker:
 
-This run is not finished yet.
+The script read 7,044 prices on 275 screens. 6,280 matched the website's own order books and trades at that moment. The
+other 764 have these reasons, and none is a wrong price that stayed:
+
+| Prices | Reason |
+|---|---|
+| 612 | The offers changed while the screen was read. The price was right at most 3 seconds before. 574 of them are in markets that ended within minutes, whose offers change several times a second |
+| 128 | The text for the pointer names an earlier reliable price, but not the very last one, which was there for less than a second. The app puts prices on screen once a second, so such a price may never be shown |
+| 12 | The app got a newer trade at that moment. Rows that had just come on screen showed the older trade from the website's list for up to 2.4 seconds |
+| 8 | One order in market 8109682. The website's list of trades has its average price, 87.4¢, and its live connection the price of its last part, 87¢. The app showed the second |
+| 4 | A reliable price came right after the screen was read |
+
+20 markets closed while they were on screen. 1 of the 790 requests for order books was for a closed market. It is still
+being looked into.
 
 ## What counts as wrong
 
