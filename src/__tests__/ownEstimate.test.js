@@ -183,7 +183,7 @@ describe('saving', () => {
     expect(versions()).toEqual([]);
     await pass(1000);
     expect(versions()).toEqual([{
-      at: new Date(NOW).toISOString(), side: 'YES', yes: 0.7, yesPrice: 0.4, noPrice: 0.6, priceStale: false, endDate: '2026-06-10T00:00:00.000Z', closed: false,
+      at: new Date(NOW).toISOString(), side: 'YES', yes: 0.7, yesPrice: 0.4, noPrice: 0.6, reliablePrice: true, endDate: '2026-06-10T00:00:00.000Z', closed: false,
     }]);
     expect(text()).toMatch(/Saved/);
     expect(text()).toContain('70.0%');

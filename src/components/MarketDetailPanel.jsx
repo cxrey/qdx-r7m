@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
-import { fetchMarketById, fetchOrderBook } from '../api';
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
+import { fetchMarketById } from '../api';
 import {
   TIMEFRAMES, DEFAULT_TIMEFRAME, fetchTimeframeHistory,
   priceCacheKey, bookCacheKey, PRICE_CACHE_TTL, BOOK_CACHE_TTL,
@@ -14,7 +14,9 @@ import TradeFlowPanel from './TradeFlowPanel';
 import { formatVolume, formatPrice, formatCents } from '../formatters';
 import { computeRoundTripCostPP, computeEffectiveFeeRate, feeCents, isFeeFree, isFeeKnown } from '../feeCalculator';
 import { usePortfolioDetails } from '../contexts/PortfolioContext';
-import { STALE_PRICE } from '../utils/quotePrice';
+import { downloadBook, useNoBook, MISSING_BOOK } from '../orderBooks';
+import Price from './Price';
+import { priceNow } from '../priceMemory';
 import { orderBookProblem, BOOK_MAX_AGE, NO_BOOK } from '../utils/orderBookStatus';
 import { usePauses } from '../hooks/usePauses';
 import { endDateText, timeLeftText } from '../utils/daysLeft';
@@ -53,7 +55,7 @@ const NO_NEWS = {};
  *   status: 'proposed' or 'disputed' while a result is
  *   prices, changes: from marketFacts.js, for a market of the user's
  */
-export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, onFlowData, onLivePriceUpdate }) {
+export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, onFlowData }) {
   // Full portfolio (hasPortfolio, summary) for the sizer's limits. Read from its own context: MarketRow used to
   // pass a copy with hasPortfolio stripped out, which silently disabled both.
   const portfolio = usePortfolioDetails();
@@ -63,6 +65,8 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
   const yesTokenId = market.clobTokenIds?.[0];
   const noTokenId = market.clobTokenIds?.[1];
   const tokenId = side === 'yes' ? yesTokenId : noTokenId;
+  const marketId = market.id;
+  const bookSide = side === 'yes' ? 'YES' : 'NO';
 
   const polymarketUrl = market.slug
     ? `https://polymarket.com/event/${market.slug}`
@@ -70,21 +74,12 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
 
   // Fetch price history via shared hook (keys/fetchers shared with the hover
   // prefetch). It comes from the Data API, so it neither waits on nor trips
-  // the CLOB rate-limit breaker.
+  // the CLOB rate-limit breaker. Its points are only for the chart: they are the
+  // middle of whatever offers there were, so none of them is taken as a price.
   const priceFetcher = useCallback(async () => {
     if (!tokenId) return null;
     return fetchTimeframeHistory(tokenId, timeframe);
   }, [tokenId, timeframe]);
-
-  // Push the newest price of a newly downloaded history up to the parent
-  // (updates the table row). A cached one can be older than the live price.
-  const priceOnSuccess = useCallback((data, { cached }) => {
-    if (cached || !onLivePriceUpdate || !data?.history?.length) return;
-    const lastPrice = data.history[data.history.length - 1].p;
-    if (lastPrice == null) return;
-    const yesPrice = side === 'yes' ? lastPrice : 1 - lastPrice;
-    onLivePriceUpdate(market.id, yesPrice, 1 - yesPrice);
-  }, [side, market.id, onLivePriceUpdate]);
 
   const {
     data: priceData, fetchedAt: priceFetchedAt, loading: priceLoading, error: priceError, refetch: loadPriceHistory,
@@ -92,22 +87,20 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
     cacheKey: tokenId ? priceCacheKey(tokenId, timeframe) : null,
     cacheTtl: PRICE_CACHE_TTL,
     fetcher: priceFetcher,
-    onSuccess: priceOnSuccess,
     clobProtected: false,
   });
 
   // Fetch order book via shared hook
   const bookOnSuccess = useCallback((data) => {
-    if (data && onBookData) onBookData(market.id, data);
-  }, [market.id, onBookData]);
+    if (data && onBookData) onBookData(market.id, side === 'yes' ? data : mirrorBook(data));
+  }, [market.id, side, onBookData]);
 
-  const bookFetcher = useCallback(async () => {
-    if (!tokenId) return null;
-    return fetchOrderBook(tokenId);
-  }, [tokenId]);
+  const bookFetcher = useCallback(async () => (
+    tokenId ? downloadBook({ id: marketId, clobTokenIds: [yesTokenId, noTokenId] }, bookSide) : null
+  ), [tokenId, yesTokenId, noTokenId, marketId, bookSide]);
 
   const {
-    data: bookData, fetchedAt: bookFetchedAt, loading: bookLoading, error: bookError, refetch: loadOrderBook,
+    data: loadedBook, fetchedAt: bookFetchedAt, loading: bookLoading, error: bookError, refetch: loadOrderBook,
   } = useFetchWithCache({
     cacheKey: tokenId ? bookCacheKey(tokenId) : null,
     cacheTtl: BOOK_CACHE_TTL,
@@ -115,10 +108,16 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
     onSuccess: bookOnSuccess,
   });
 
+  useEffect(() => { loadPriceHistory(); }, [loadPriceHistory]);
+
+  // Not asked for while there is none, which ends at the next refresh of the list if the market is still open
+  const noBook = useNoBook(market);
+  const bookData = noBook ? MISSING_BOOK : loadedBook;
+  const hadNoBookRef = useRef(false);
   useEffect(() => {
-    loadPriceHistory();
-    loadOrderBook();
-  }, [loadPriceHistory, loadOrderBook]);
+    if (!noBook) loadOrderBook({ force: hadNoBookRef.current });
+    hadNoBookRef.current = noBook;
+  }, [loadOrderBook, noBook]);
 
   // The costs below are the same whichever side is selected: the No token's
   // book is the Yes token's seen from the other side
@@ -130,7 +129,7 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
   // possibly filled by the hover prefetch)
   const refreshBook = useCallback(() => loadOrderBook({ force: true }), [loadOrderBook]);
 
-  const bookFailed = Boolean(bookError) || (tokenId != null && bookFetchedAt != null && !bookData);
+  const bookFailed = !noBook && (Boolean(bookError) || (tokenId != null && bookFetchedAt != null && !bookData));
   const booksPaused = usePauses().booksUntil > 0;
   const bookExpired = useExpired(bookFetchedAt, BOOK_MAX_AGE);
   const bookProblem = orderBookProblem({
@@ -138,12 +137,10 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
     loading: bookLoading, error: bookError, fetchedAt: bookFetchedAt, expired: bookExpired,
   });
 
-  // The change over the selected chart. The current price is the live one of
-  // the table: the history's last point can be minutes old.
+  // The change over the selected chart. The price above it is the one of the
+  // table: the history's last point can be minutes old, or no price at all.
   const history = priceData?.history || [];
   const delta = history.length > 0 ? (history[history.length - 1].p - history[0].p) * 100 : null;
-  const { yesPrice, noPrice } = market;
-  const sidePrice = side === 'yes' ? yesPrice : noPrice;
   const [yesName, noName] = market.outcomes ?? [];
   const otherNames = yesName && noName && !(/^yes$/i.test(yesName) && /^no$/i.test(noName));
 
@@ -170,9 +167,8 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
             </div>
             <div className="flex items-center gap-4 text-xs text-[#9ca3af] flex-wrap">
               <span>Scheduled end: <span className="text-gray-300">{endDateText(market)}</span></span>
-              <span>Yes: <span style={{ color: CYAN }}>{formatPrice(yesPrice)}</span></span>
-              <span>No: <span style={{ color: PINK }}>{formatPrice(noPrice)}</span></span>
-              {market.priceStale && <span className="text-amber-400" title={STALE_PRICE}>price out of date</span>}
+              <span>Yes: <Price market={market} side="YES" style={{ color: CYAN }} /></span>
+              <span>No: <Price market={market} side="NO" style={{ color: PINK }} /></span>
               <span>Volume: <span className="text-gray-300">{formatVolume(market.volume)}</span></span>
               <span>Time left: <span className="text-gray-300">{timeLeftText(market)}</span></span>
             </div>
@@ -231,12 +227,16 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
 
               {/* Current Price + Delta */}
               <div className="flex items-baseline gap-3 mb-2">
-                <span className="text-2xl font-bold text-white">{formatPrice(sidePrice)}</span>
+                <Price market={market} side={bookSide} className="text-2xl font-bold text-white" />
                 {delta != null && !priceLoading && (
-                  <span className="text-sm text-gray-400" title="The last price of this chart minus its first">
-                    {delta >= 0 ? '+' : ''}{formatPrice(delta / 100)} over {timeframe.label}
+                  <span className="text-sm text-gray-400" title="The last point of this chart minus its first">
+                    {delta >= 0 ? '+' : ''}{formatPrice(delta / 100)} on this chart, over {timeframe.label}
                   </span>
                 )}
+              </div>
+              <div data-chart-note className="text-[11px] leading-snug text-gray-500 mb-2">
+                The chart is the website’s own history. Its points are the middle between the best offers to buy and to sell, also at times
+                when these were far apart or one was missing. It does not say when that was, so parts of the line can be prices that nobody could trade near.
               </div>
             </div>
 
@@ -266,8 +266,8 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
                   <span className="w-2 h-2 rounded-full" style={{ background: PINK }} /> Asks
                 </span>
               </div>
-              <button onClick={refreshBook} title="Refresh"
-                className="text-gray-500 hover:text-gray-300 text-sm transition-colors">↻</button>
+              <button onClick={refreshBook} disabled={noBook} title={noBook ? NO_BOOK : 'Refresh'}
+                className="text-gray-500 hover:text-gray-300 disabled:opacity-40 text-sm transition-colors">↻</button>
             </div>
             <div className="px-2 pb-3" style={{ height: 200 }}>
               {bookLoading ? (
@@ -313,18 +313,16 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
           <div className="rounded-lg border border-[#1f2937] p-4" style={{ background: '#111827' }}>
             <div className="text-xs font-semibold text-gray-400 uppercase mb-3">Share Price</div>
             <div className="flex gap-6">
-              <div>
-                <div className="text-xs text-gray-500 mb-1">Yes</div>
-                <div className="text-xl font-bold" style={{ color: CYAN }}>
-                  {formatPrice(yesPrice)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-gray-500 mb-1">No</div>
-                <div className="text-xl font-bold" style={{ color: PINK }}>
-                  {formatPrice(noPrice)}
-                </div>
-              </div>
+              {[['YES', 'Yes', CYAN], ['NO', 'No', PINK]].map(([of, name, color]) => {
+                const { reliable, why } = priceNow(market, of);
+                return (
+                  <div key={of} className={reliable ? '' : 'flex-1 min-w-0'}>
+                    <div className="text-xs text-gray-500 mb-1">{name}</div>
+                    <Price market={market} side={of} className="block text-xl font-bold" style={{ color }} />
+                    {!reliable && <div className="text-[11px] leading-snug text-gray-400 mt-1">{why}</div>}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -350,7 +348,7 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
 
           {/* Kelly Position Sizer */}
           <Suspense fallback={LazyFallback}>
-            <KellyCalculator market={market} portfolio={portfolio} bookData={bookData} bookSide={side === 'yes' ? 'YES' : 'NO'} bookProblem={bookProblem} />
+            <KellyCalculator market={market} portfolio={portfolio} bookData={bookData} bookSide={bookSide} bookProblem={bookProblem} />
           </Suspense>
 
           {/* Description */}
@@ -430,6 +428,7 @@ function FeesCard({ market, spread }) {
       ) : (
         <>
           {isFeeFree(feeParams) && <div className="text-xs text-gray-400 mb-2">Polymarket charges no fee on this market.</div>}
+          {!costs && <div className="text-xs text-gray-400">There is no reliable price now that the costs could be calculated from.</div>}
           {costs && (
             <div className="space-y-1 text-xs">
               <Row label={`Fee to buy at ${formatPrice(yesPrice)}`} value={cents(costs.entryFeePP)} />

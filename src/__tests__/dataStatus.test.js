@@ -151,7 +151,7 @@ describe('row 8: old prices while the top says "Live"', () => {
 
 describe('row 27: the price of a holding is old', () => {
   const now = T0 + 30 * MIN;
-  const said = (pos, times = {}) => positionPriceText({ market: { id: '1' }, currentPrice: 0.4, ...pos }, { listAt: T0 + 25 * MIN, walletAt: T0 + 25 * MIN, liveAt: () => 0, now, ...times });
+  const said = (pos, times = {}) => positionPriceText({ market: { id: '1' }, currentPrice: 0.4, ...pos }, { listAt: T0 + 25 * MIN, liveAt: () => 0, now, ...times });
   it('more than 10 minutes, whatever it came from', () => {
     expect(said({ inList: true })).toBeNull();
     expect(said({ inList: true }, { listAt: T0 })).toBe(`Price from ${whenText(T0, now)}.`);
@@ -159,13 +159,11 @@ describe('row 27: the price of a holding is old', () => {
     expect(said({ inList: true }, { listAt: T0, liveAt: () => T0 + 5 * MIN })).toBe(`Price from ${whenText(T0 + 5 * MIN, now)}.`);
     expect(said({ inList: true }, { listAt: now - 10 * MIN })).toBeNull(); // 10 minutes is not more than 10 minutes
     expect(said({ inList: true }, { listAt: now - 10 * MIN - 1 })).toMatch(/^Price from/);
-    expect(said({ source: 'wallet' })).toBeNull();
-    expect(said({ source: 'wallet' }, { walletAt: T0 })).toBe(`Price from ${whenText(T0, now)}.`);
-    expect(said({ source: 'manual', pricedAt: T0 })).toBe(`Price from ${whenText(T0, now)}.`);
+    for (const source of ['wallet', 'manual']) expect(said({ source, pricedAt: T0 })).toBe(`Price from ${whenText(T0, now)}.`);
   });
   it('not for a price that is final, or that is not there', () => {
     expect(said({ inList: true, market: { id: '1', closed: true } }, { listAt: T0 })).toBeNull();
-    expect(said({ source: 'wallet', resolved: true }, { walletAt: T0 })).toBeNull();
+    expect(said({ source: 'wallet', resolved: true, pricedAt: T0 })).toBeNull();
     expect(said({ source: 'manual', priceUnavailable: true, pricedAt: T0 })).toBeNull();
     expect(said({ source: 'manual' })).toBeNull();
   });

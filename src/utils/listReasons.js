@@ -2,6 +2,7 @@
 import { plainPrice } from '../formatters';
 import { wonText } from '../messageText';
 import { daysLeft } from './daysLeft';
+import { describePrice, possibleRange } from './quotePrice';
 
 /** How a closed market ended: "resolved, Yes won". */
 export function closedReason(market) {
@@ -29,12 +30,21 @@ const daysText = (n) => `${n} day${n === 1 ? '' : 's'}`;
  * @returns {{ short: string, full: string }} as an item in a list, and as part of a sentence
  */
 export function filterReason(market, code, filters) {
-  const price = (name, value, range) => {
-    const short = `${name} price is ${plainPrice(value)}, your limit is ${limitOf(range, value * 100)}¢`;
+  if (code === 'yesPrice' || code === 'noPrice') {
+    const [side, name] = code === 'yesPrice' ? ['YES', 'Yes'] : ['NO', 'No'];
+    const { reliable, range } = describePrice(market, side);
+    const [low] = possibleRange(market, side);
+    const short = `${name} price is ${reliable ? plainPrice(low) : range}, your limit is ${limitOf(filters[`${code}Range`], low * 100)}¢`;
     return { short, full: `the ${short}` };
-  };
-  if (code === 'yesPrice') return price('Yes', market.yesPrice, filters.yesPriceRange);
-  if (code === 'noPrice') return price('No', market.noPrice, filters.noPriceRange);
+  }
+  if (code === 'yesRange' || code === 'noRange') {
+    const [side, name] = code === 'yesRange' ? ['YES', 'Yes'] : ['NO', 'No'];
+    const [min, max] = filters[code === 'yesRange' ? 'yesPriceRange' : 'noPriceRange'];
+    const [low, high] = possibleRange(market, side).map((p) => p * 100);
+    const where = low === 0 && high === 100 ? 'nobody offers to buy or to sell it' : `it can be anywhere ${describePrice(market, side).range.replace(/^(?=\d)/, 'from ')}`;
+    const short = `${name} has no reliable price now: ${where}, ${low < min && high > max ? `your limits are ${min}¢ and ${max}¢` : `your limit is ${low < min ? min : max}¢`}`;
+    return { short, full: short };
+  }
   if (code === 'volume') {
     const [min, max] = filters.volumeRange;
     const low = market.volume < min;

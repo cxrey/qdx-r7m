@@ -132,10 +132,10 @@ describe('filterAndSort', () => {
     expect(result[0].id).toBe('b');
   });
 
-  it('passes markets with null yesPrice through price filter', () => {
-    const markets = [mkMarket({ id: 'a', yesPrice: null })];
-    const result = run({ markets, filters: { yesPriceRange: [40, 80] } });
-    expect(result).toHaveLength(1);
+  it('hides a market without any price while the price is limited', () => {
+    const markets = [mkMarket({ id: 'a', yesPrice: null, noPrice: null })];
+    expect(run({ markets, filters: { yesPriceRange: [40, 80] } })).toHaveLength(0);
+    expect(run({ markets })).toHaveLength(1);
   });
 
   // ── Days left filter ──

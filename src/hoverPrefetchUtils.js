@@ -8,9 +8,9 @@
  * (It used to fetch into a private cache nothing read.)
  */
 
-import { fetchOrderBook } from './api';
 import { isClobRateLimited } from './clobRateLimit';
 import { handleClobError } from './clobErrorHandler';
+import { downloadBook, hasNoBook } from './orderBooks';
 import { isDataApiRateLimited } from './dataApi';
 import { cacheGet, cacheSet } from './hooks/useFetchWithCache';
 import {
@@ -49,7 +49,7 @@ export function createHoverPrefetcher(opts = {}) {
     if (!yesTokenId) return;
     const bookKey = bookCacheKey(yesTokenId);
     const priceKey = priceCacheKey(yesTokenId, DEFAULT_TIMEFRAME);
-    const wantBook = !spreadCache.has(marketId) && !cacheGet(bookKey);
+    const wantBook = !spreadCache.has(marketId) && !cacheGet(bookKey) && !hasNoBook(market);
     // (skipped during a Data API pause: more requests would only prolong it,
     // and the panel fetches its own history when opened)
     const wantPrice = !cacheGet(priceKey) && !isPriceRateLimited();
@@ -81,7 +81,7 @@ export function createHoverPrefetcher(opts = {}) {
               release = await acquireSlot(signal);
               if (signal.aborted) return;
             }
-            const data = await fetchOrderBook(yesTokenId);
+            const data = await downloadBook(market);
             if (data) cacheSet(bookKey, data, PREFETCHED_BOOK_TTL);
           } catch (err) {
             if (err?.name !== 'AbortError') onError(err);

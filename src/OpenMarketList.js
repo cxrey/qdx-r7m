@@ -109,7 +109,7 @@ export class OpenMarketList {
     if (rest.length < this.current.markets.length) this._setMarkets(rest);
   }
 
-  /** @param {Map<string, {yesPrice?, noPrice?, priceStale?}>} snapshot — pending live prices by market id */
+  /** @param {Map<string, object>} snapshot — pending live prices and offers by market id */
   applyPrices(snapshot) {
     const markets = applyPrices(this.current.markets, snapshot, this._index);
     if (markets !== this.current.markets) this._set({ markets });

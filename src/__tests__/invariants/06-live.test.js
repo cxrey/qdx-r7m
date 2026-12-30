@@ -68,7 +68,7 @@ function manager(markets) {
 }
 
 describe('module 6: quotes to prices', () => {
-  proved('LIV-01', 'for every bid ≤ ask on 0.001 ticks, the live price lies between them and YES + NO = 1', () => {
+  proved('LIV-01', 'for every bid ≤ ask on 0.001 ticks, there is a live price only when they are at most 10c apart; it lies between them, and YES + NO = 1', () => {
     const { got, stream } = openStream();
     const mgr = new RefreshManager({ onPriceUpdate: (u) => { last = u.get('m'); } });
     mgr.rebuildAssetIndex([mkt('m', 0.5)]);
@@ -78,17 +78,18 @@ describe('module 6: quotes to prices', () => {
       got.length = 0;
       stream._emitQuote('m-y', bid, ask, 1);
       mgr._flushPriceUpdates(new Map(got));
-      if (!(last.yesPrice >= bid && last.yesPrice <= ask && Math.abs(last.yesPrice + last.noPrice - 1) < 1e-12)) bad++;
+      if (Math.round(1000 * (ask - bid)) > 100 ? last.yesPrice !== null || last.noPrice !== null
+        : !(last.yesPrice >= bid && last.yesPrice <= ask && Math.abs(last.yesPrice + last.noPrice - 1) < 1e-12)) bad++;
     }
     expect(bad).toBe(0);
   });
 
-  tested('LIV-02', 'the midpoint of a two-sided book is a fair price, however wide the book', () => {
+  tested('LIV-02', 'the middle of two offers far apart is never a price', () => {
     // Last traded near 5c. Someone leaves a 1c bid and a 99c offer.
     const { mgr, socket, get } = manager([mkt('thin', 0.05)]);
     socket.message(quote('thin-y', 0.01, 0.99));
     mgr._batcher._flush();
-    expect(get('thin').yesPrice).toBeLessThan(0.25);
+    expect(get('thin')).toMatchObject({ yesPrice: null, noPrice: null, bestBid: 0.01, bestAsk: 0.99 });
   });
 
   tested('LIV-03', 'a late, older quote does not replace a newer one', () => {
@@ -124,7 +125,7 @@ describe('module 6: quotes to prices', () => {
 
   tested('LIV-06', 'one market with no prices does not stop the whole polling cycle', async () => {
     const { mgr, get } = manager([mkt('a', 0.5), mkt('b', 0.5)]);
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([{ id: 'a', outcomePrices: '["0.6","0.4"]' }, { id: 'b', outcomePrices: 'null' }]))));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([{ id: 'b', outcomePrices: 'null' }, { id: 'a', outcomePrices: '["0.6","0.4"]', bestBid: 0.59, bestAsk: 0.61 }]))));
     await mgr._pollPrices();
     expect(get('a').yesPrice).toBe(0.6);
   });

@@ -13,6 +13,7 @@ function makeRawMarket(overrides = {}) {
     question: 'Will it rain tomorrow?',
     description: 'Resolves yes if it rains.',
     outcomePrices: JSON.stringify([0.55, 0.45]),
+    bestBid: 0.54, bestAsk: 0.56,
     clobTokenIds: JSON.stringify(['tok-a', 'tok-b']),
     volume: '2000000',
     volume24hr: '50000',
@@ -36,19 +37,19 @@ describe('processMarket', () => {
   });
 
   it('handles "0" price without treating it as falsy', () => {
-    const m = processMarket(makeRawMarket({ outcomePrices: JSON.stringify(['0', '1']) }));
+    const m = processMarket(makeRawMarket({ outcomePrices: JSON.stringify(['0', '1']), closed: true }));
     expect(m.yesPrice).toBe(0);
     expect(m.noPrice).toBe(1);
   });
 
   it('handles missing outcomePrices gracefully', () => {
-    const m = processMarket(makeRawMarket({ outcomePrices: null }));
+    const m = processMarket(makeRawMarket({ outcomePrices: null, bestBid: undefined, bestAsk: undefined }));
     expect(m.yesPrice).toBeNull();
     expect(m.noPrice).toBeNull();
   });
 
   it('handles malformed JSON in outcomePrices', () => {
-    const m = processMarket(makeRawMarket({ outcomePrices: 'not json' }));
+    const m = processMarket(makeRawMarket({ outcomePrices: 'not json', bestBid: undefined, bestAsk: undefined }));
     expect(m.yesPrice).toBeNull();
     expect(m.noPrice).toBeNull();
   });
@@ -96,7 +97,7 @@ describe('processMarket', () => {
 
   it('has no spread without a best bid and a best offer: it is not guessed from the two prices', () => {
     for (const over of [{}, { bestBid: 0.5 }, { bestAsk: 0.6 }, { bestBid: 0, bestAsk: 1 }]) {
-      expect(processMarket(makeRawMarket({ outcomePrices: JSON.stringify([0.60, 0.38]), ...over })).spread).toBeNull();
+      expect(processMarket(makeRawMarket({ outcomePrices: JSON.stringify([0.60, 0.38]), bestBid: undefined, bestAsk: undefined, ...over })).spread).toBeNull();
     }
   });
 
@@ -152,7 +153,7 @@ describe('processMarket', () => {
   it('includes all expected fields', () => {
     const m = processMarket(makeRawMarket());
     const expectedKeys = [
-      'id', 'question', 'slug', 'marketSlug', 'description', 'outcomes', 'yesPrice', 'noPrice', 'priceStale',
+      'id', 'question', 'slug', 'marketSlug', 'description', 'outcomes', 'yesPrice', 'noPrice', 'lastTradeAt',
       'bestBid', 'bestAsk', 'lastTradePrice', 'spread', 'volume', 'volume24hr', 'endDateIso', 'categories',
       'feeParams', 'conditionId', 'clobTokenIds', 'version', 'active', 'closed',
     ];

@@ -45,12 +45,12 @@ export function oldPricesText({ live, loaded, filters, listAt, now }) {
 }
 
 /**
- * Row 27: a holding's price that is more than 10 minutes old.
+ * Row 27: a holding's price, or the range of it, that is more than 10 minutes old.
  * @param {object} pos — from usePortfolio
- * @param {object} times — listAt; walletAt: when the wallet's list was loaded; liveAt: (marketId) => when its live price was last right, 0 when it had none
+ * @param {object} times — listAt; liveAt: (marketId) => when its live price was last right, 0 when it had none
  */
-export function positionPriceText(pos, { listAt, walletAt, liveAt, now }) {
-  if (pos.priceUnavailable || pos.resolved || pos.market.closed) return null;
-  const at = pos.inList ? Math.max(listAt ?? 0, liveAt(pos.market.id)) : pos.source === 'wallet' ? walletAt : pos.pricedAt;
+export function positionPriceText(pos, { listAt, liveAt, now }) {
+  if ((pos.priceUnavailable && !pos.quoted) || pos.resolved || pos.market.closed) return null;
+  const at = pos.inList ? Math.max(listAt ?? 0, liveAt(pos.market.id)) : pos.pricedAt;
   return at > 0 && now - at > PRICE_OLD_MS ? `Price from ${whenText(at, now)}.` : null;
 }

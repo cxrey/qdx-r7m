@@ -99,7 +99,7 @@ export function saveEstimate(market, { yes, side, at }, onFailure) {
         yes,
         yesPrice: market.yesPrice ?? null,
         noPrice: market.noPrice ?? null,
-        priceStale: Boolean(market.priceStale),
+        reliablePrice: market.yesPrice != null, // those saved by earlier versions do not say
         endDate: market.endDateIso ?? null,
         closed: Boolean(market.closed),
       }],
@@ -221,11 +221,18 @@ export function isLate(version, outcome = null) {
   return version.closed || at >= end || at >= Date.parse(outcome?.closedAt); // comparing with NaN is false
 }
 
-/** The market's probability of YES when a version was entered, or null if it had no current price. */
-export function marketEstimate({ yesPrice, noPrice, priceStale }) {
-  if (priceStale) return null;
+/** The market's probability of YES when a version was entered, or null if it had no reliable price. `priceStale` is from earlier versions. */
+export function marketEstimate({ yesPrice, noPrice, priceStale, reliablePrice }) {
+  if (priceStale || reliablePrice === false) return null;
   return yesPrice ?? (noPrice == null ? null : 1 - noPrice);
 }
+
+/**
+ * Whether a version was saved with a market price that nothing says is
+ * reliable: earlier versions of the app did not check, and saved the middle of
+ * any two offers. It stays as it is, and counts as before.
+ */
+export const isUnchecked = (version) => version.reliablePrice === undefined && marketEstimate(version) != null;
 
 /**
  * The one version of a market's estimate that is scored — the last before its
@@ -239,6 +246,6 @@ export function scoredVersion({ versions, outcome }) {
   if (outcome.result === 'VOID') return leftOut('The market was cancelled or settled 50/50.');
   const version = versions.filter((v) => !isLate(v, outcome)).at(-1);
   if (!version) return leftOut('Entered after the scheduled end, or after the market closed.');
-  if (marketEstimate(version) == null) return leftOut('The market had no current price when you entered your last estimate.');
+  if (marketEstimate(version) == null) return leftOut('There was no reliable market price when you entered your last estimate.');
   return { status: 'scored', version };
 }

@@ -1,5 +1,5 @@
 import { marketFee } from './feeCalculator';
-import { isWideQuote, tradedPrice } from './utils/quotePrice';
+import { otherSide, quoteFields, settledFields } from './utils/quotePrice';
 import { outcomeOf, yesFirst } from './utils/outcomes';
 
 /**
@@ -86,14 +86,20 @@ function endOf(market) {
 
 /**
  * A raw Gamma market as the app uses it: what Polymarket sent, decoded and
- * checked. Yes is always first. A value that is missing or impossible is null.
+ * checked. Yes is always first. A value that is missing or impossible is null,
+ * and so are the prices when they cannot be relied on: see quotePrice.js.
  */
 export function processMarket(market) {
   const names = decodeList(market, 'outcomes').map(String);
-  const [yesPrice, noPrice] = yesFirst(names, decodeList(market, 'outcomePrices')).map((p) => numberIn(p, 0, 1));
-  const bestBid = quote(market.bestBid);
-  const bestAsk = quote(market.bestAsk);
+  let bestBid = quote(market.bestBid);
+  let bestAsk = quote(market.bestAsk);
+  let lastTradePrice = numberIn(market.lastTradePrice, 0, 1);
   if (bestBid > bestAsk && bestAsk != null) console.warn('[processMarket] Crossed book for', market.id, `bid=${bestBid} ask=${bestAsk}`);
+  // These three are of the market's first outcome
+  if (names.length === 2 && yesFirst(names, names) !== names) {
+    [bestBid, bestAsk, lastTradePrice] = [otherSide(bestAsk), otherSide(bestBid), otherSide(lastTradePrice)];
+  }
+  const result = outcomeOf(market);
 
   return {
     id: market.id,
@@ -103,14 +109,12 @@ export function processMarket(market) {
     marketSlug: market.slug || '',
     description: market.description || '',
     outcomes: names.length === 2 ? yesFirst(names, names) : null, // what the two sides are called
-    yesPrice: yesPrice ?? null,
-    noPrice: noPrice ?? null,
-    // The quote is too wide to give a price and nothing has traded
-    priceStale: isWideQuote(bestBid, bestAsk) && tradedPrice(market.lastTradePrice) == null,
-    bestBid,
-    bestAsk,
-    lastTradePrice: numberIn(market.lastTradePrice, 0, 1), // stands in for a quote too wide to use
-    spread: bestBid != null && bestAsk != null && bestAsk >= bestBid ? bestAsk - bestBid : null,
+    // bestBid, bestAsk, spread, yesPrice, noPrice. The website's own `outcomePrices`
+    // are not used: they have the middle of any two offers, also of 2 and 95¢
+    ...quoteFields(bestBid, bestAsk),
+    ...(market.closed && settledFields(result)),
+    lastTradePrice, // of Yes: the list does not have trades of No
+    lastTradeAt: null, // ms; the list does not say
     volume: numberIn(market.volume, 0),
     volume24hr: numberIn(market.volume24hr, 0),
     endDateIso: endOf(market),
@@ -125,6 +129,6 @@ export function processMarket(market) {
     version: market.version ?? 'v1',
     active: market.active,
     closed: market.closed,
-    result: outcomeOf(market), // 'YES', 'NO', 'VOID' (50/50), or null without a result
+    result, // 'YES', 'NO', 'VOID' (50/50), or null without a result
   };
 }

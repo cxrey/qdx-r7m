@@ -86,7 +86,7 @@ Tests: `01-kelly.test.js`, `01-kellyUi.test.js`
 | KEL-24 | Every YES-side slider estimate lands in the bucket that contains it | `KellyEngine.js:791-794` | PROVED | Enumerated all 197 slider values |
 | KEL-25 | The same P(YES) lands in the same bucket from either side | `KellyEngine.js:792`, `KellyCalculator.jsx:425` | TESTED BUT NOT PROVED | Fixed. The bucket is found from the rounded percentage, so both sides give the same one |
 | KEL-26 | Settled or missing prices render | `KellyCalculator.jsx:416-418` | TESTED BUT NOT PROVED | Prices 0/1, 1/0 and null/null |
-| KEL-27 | A market with no price gets no size | `KellyCalculator.jsx:416-418` | TESTED BUT NOT PROVED | Fixed with X-01. The sizer shows no suggested bet and says the market has no current price |
+| KEL-27 | A market with no price gets no size | `KellyCalculator.jsx:416-418` | TESTED BUT NOT PROVED | Fixed with X-01. The sizer shows no suggested bet and says that the market has no reliable price now, and what its offers are |
 | KEL-28 | A sizer instance shows only one market | `KellyCalculator.jsx:413,422` | TESTED BUT NOT PROVED | Fixed. The sizer starts afresh for another market |
 | KEL-29 | All open sizers share saved settings | `KellyCalculator.jsx:404,480-483` | TESTED BUT NOT PROVED | Fixed. A saved setting reaches every open sizer |
 | KEL-30 | One decision is recorded once | `KellyCalculator.jsx:486-509` | TESTED BUT NOT PROVED | Fixed. A double click stores one entry |
@@ -142,7 +142,7 @@ Tests: `03-portfolio.test.js`
 | POR-01 | The correlation of two exclusive outcomes is in [−1, 1] and flips sign with the side | `PortfolioEngine.js:874-878` | REMOVED | Removed with correlations, clusters and concentration. Was PROVED: Enumerated all 999 × 999 pairs of 0.001 ticks |
 | POR-02 | Value is size × price, P&L is value − cost | `PortfolioEngine.js:238-251,267-287` | TESTED BUT NOT PROVED | 5,000 random positions, wallet and manual |
 | POR-03 | Clusters partition the positions, conserve value, and use the same correlation as the pair function | `PortfolioEngine.js:456-470,644-775` | REMOVED | Removed with correlations, clusters and concentration. Was TESTED BUT NOT PROVED: 200 random portfolios of up to 25 positions |
-| POR-04 | Every holding's token ID is one of its market's two tokens | `PortfolioEngine.js:126-129` | TESTED BUT NOT PROVED | Fixed. A token that is neither of the two leaves the side unknown. The holding then has only the price the wallet reports, and counts toward the limit on both sides |
+| POR-04 | Every holding's token ID is one of its market's two tokens | `PortfolioEngine.js:126-129` | TESTED BUT NOT PROVED | Fixed. A token that is neither of the two leaves the side unknown. The holding then has no price, and counts $1 a share toward the limit on both sides |
 | POR-05 | Entity names match whole words | `PortfolioEngine.js:291-305` | REMOVED | Removed with correlations, clusters and concentration. Was BROKEN: "virus" gives `us`, "Indiana" gives `india`, "metal" gives `meta`, "under" gives `un`, "Who" gives the WHO |
 | POR-06 | Markets with nothing in common are uncorrelated | `PortfolioEngine.js:291-305,460` | REMOVED | Removed with correlations, clusters and concentration. Was BROKEN: "Who will win the Indiana primary?" and "Whole Foods strike before August?" score 0.5, enough to cluster them |
 | POR-07 | A portfolio with positions has a value above zero | `PortfolioEngine.js:786-792` | REMOVED | Removed with correlations, clusters and concentration. Was BROKEN: If every position is worth $0 the dashboard says "No Positions" |
@@ -235,8 +235,8 @@ Tests: `06-live.test.js`
 
 | ID | Invariant relied on | Where | Label | Result |
 |---|---|---|---|---|
-| LIV-01 | A live price lies between bid and ask, and YES + NO = 1 | `WebSocketPriceStream.js:334-345`, `RefreshManager.js:584-609` | PROVED | Enumerated all 499,500 pairs bid ≤ ask on 0.001 ticks. Quotes more than 10c apart no longer set the price (LIV-02) |
-| LIV-02 | The midpoint of any two-sided book is a fair price | `WebSocketPriceStream.js:334-345` | TESTED BUT NOT PROVED | Fixed. When the bid and offer are more than 10c apart, the last traded price is used. If no trade is known, the last good price stays, is marked out of date, and the sizer shows no bet |
+| LIV-01 | A live price lies between bid and ask, YES + NO = 1, and there is one only when the two are at most 10c apart | `WebSocketPriceStream.js:334-345`, `RefreshManager.js:584-609` | PROVED | Enumerated all 499,500 pairs bid ≤ ask on 0.001 ticks |
+| LIV-02 | The midpoint of any two-sided book is a fair price | `WebSocketPriceStream.js:334-345` | TESTED BUT NOT PROVED | Fixed. When the bid and offer are more than 10c apart, or one is missing, there is no price: `yesPrice` and `noPrice` are null. The last trade, or the range of the offers, is shown and labelled as such, and nothing is calculated from it |
 | LIV-03 | Quotes arrive in time order | `PriceUpdateBatcher.js:32-34` | TESTED BUT NOT PROVED | Fixed. An older quote is ignored |
 | LIV-04 | The batcher keeps the latest quote per token and loses none | `PriceUpdateBatcher.js:15-46` | TESTED BUT NOT PROVED | 500 random runs |
 | LIV-05 | Polled prices are numbers | `RefreshManager.js:364-372`, `pendingPrices.js:6-14` | TESTED BUT NOT PROVED | Fixed. Unreadable text changes nothing |
@@ -362,12 +362,12 @@ Tests: `12-filters.test.js`
 | ID | Invariant relied on | Where | Label | Result |
 |---|---|---|---|---|
 | FIL-01 | Price times 100 is exact | `filterAndSort.js:62-67` | TESTED BUT NOT PROVED | Fixed. Prices are compared after rounding away floating point |
-| FIL-02 | Every market has a price | `filterAndSort.js:61-68` | BROKEN | Markets without one pass every price range, and show a dash. An existing test expects this |
+| FIL-02 | Every market has a price | `filterAndSort.js:61-68` | TESTED BUT NOT PROVED | Fixed. A market without a reliable price passes only if its whole possible range is inside the limits. Those partly inside are counted above the table, and a button shows them |
 | FIL-03 | The top of a slider means "no limit" | `filterAndSort.js:60,70`, `filterDefaults.js:3,9,12` | TESTED BUT NOT PROVED | Fixed. The top of a slider means no limit, and says "+" |
 | FIL-04 | Every filter in the panel does something | `FilterPanel.jsx:425-453` | REMOVED | Removed with the trade flow filters. Was BROKEN: "Flow Direction", "Leaderboard Active" and "Relevant Expert Active" are never read. Neither is "Show portfolio fit" |
 | FIL-05 | Every sort option sorts | `filterAndSort.js:161-162` | REMOVED | Removed with the wallet flow sort. Was BROKEN: "Wallet Flow Imbalance" reads `_flowImbalance`, which nothing sets |
 | FIL-06 | Conjunction types can be combined | `filterAndSort.js:104-110` | REMOVED | Removed with the conjunction filter. Was BROKEN: "None" overrides the other ticked types |
-| FIL-07 | Sorting is right with missing values | `filterAndSort.js:130-174` | TESTED BUT NOT PROVED | All 6 options, both directions, 300 random lists each |
+| FIL-07 | Sorting is right with missing values | `filterAndSort.js:130-174` | TESTED BUT NOT PROVED | All 6 options, both directions, 300 random lists each. Markets without a reliable price come last in both directions |
 | FIL-08 | Lower-casing the search text does not change what it matches | `App.jsx:247`, `filterAndSort.js:41` | TESTED BUT NOT PROVED | Fixed. The search ignores case as Unicode defines it |
 | FIL-09 | Any text can be searched for | `filterAndSort.js:40-42` | TESTED BUT NOT PROVED | 50,000 random strings |
 | FIL-10 | A slider is always moved by mouse or touch | `DualRangeSlider.jsx:210-240,261-266` | TESTED BUT NOT PROVED | Fixed. Arrow keys change the filter |
@@ -393,7 +393,7 @@ The table's rows are keyed by position, not by market (`react-window`), so a row
 | UI-04 | A new filters object means the filters changed | `ResultsTable.jsx:192-198`, `DualRangeSlider.jsx:164-173` | TESTED BUT NOT PROVED | Fixed with UI-02. The open market closes only when the content of a filter changes. Clicking into a filter box and out again leaves it open |
 | UI-05 | A price flash stays with its market | `usePriceFlash.js:25-48` | TESTED BUT NOT PROVED | Fixed. The flash follows the market |
 | UI-06 | A row is redrawn when anything it shows changes | `MarketRow.jsx:383-413` | TESTED BUT NOT PROVED | Fixed. The row is redrawn when any value it shows changes |
-| UI-07 | The last point of the price history is the newest price | `MarketDetailPanel.jsx:125-133,149-161` | TESTED BUT NOT PROVED | Fixed. Only a newly downloaded history can update the price, never one from the 60-second cache. The live 70c stays. On live data a newly downloaded history was minutes old too (it showed 32.5c while Polymarket had 19.5c), so it now counts only for a market without a live price: `livePriceWins.test.js` |
+| UI-07 | The last point of the price history is the newest price | `MarketDetailPanel.jsx:125-133,149-161` | TESTED BUT NOT PROVED | Fixed. The history never updates the price. Its points can be minutes old, and they are midpoints of whatever offers there were, however far apart. The panel says so beside the chart |
 | UI-08 | The panel shows live prices | `MarketDetailPanel.jsx:153-161` | TESTED BUT NOT PROVED | Fixed. The panel uses the live price |
 | UI-09 | No card ever fails | `App.jsx:424-434` | TESTED BUT NOT PROVED | Fixed. Each card has its own boundary |
 | UI-10 | Odd data from the API does not crash the panel | `MarketDetailPanel.jsx`, all cards | TESTED BUT NOT PROVED | 1,000 random markets with missing or strange fields |
@@ -426,7 +426,7 @@ Tests: `15-cross.test.js`. Each row sets what one module guarantees against what
 | X-03 | `App.jsx` applied price updates only to markets in the catalog | A market opened from a link gets live prices like any other | `App.jsx:196-202`, `useDirectLookup.js:117` | TESTED BUT NOT PROVED | Fixed. The markets on screen, one opened from a link included, are always subscribed, and their prices are applied to the link's market too: `onScreenMarketsLive.test.js`. On live data the app had kept 86.5c while Polymarket was at 55c |
 | X-05 | The panel passes the order book of the selected side | The book is the Yes book | `MarketDetailPanel.jsx:382`, `SpreadFrictionCard.jsx:81-88` | TESTED BUT NOT PROVED | Fixed. The card is told whose book it has |
 | X-06 | `spread` is the best offer minus the best bid; the price can be a last trade outside the middle | The price is the midpoint, so price plus half the spread is the best offer | `processMarket.js:219-220`, `executionCost.js:39-42` | TESTED BUT NOT PROVED | Fixed. The cost starts from the listed best offer, 60c |
-| X-07 | `spread` comes from the real bid and ask when both are known | `spread` is an estimate from the overround | `processMarket.js:219-222`, `SpreadFrictionCard.jsx:45-55` | TESTED BUT NOT PROVED | Fixed. The column shows the listed best offer minus the best bid, and nothing else |
+| X-07 | `spread` comes from the real bid and ask when both are known | `spread` is an estimate from the overround | `processMarket.js:219-222`, `SpreadFrictionCard.jsx:45-55` | TESTED BUT NOT PROVED | Fixed. The column shows the best offer minus the best bid of the prices beside it, and nothing else |
 | X-08 | A failed refresh returns an empty portfolio (POR-11) | `totalValue` is what you hold | `usePortfolio.js:68-70`, `KellyEngine.js:545-557` | TESTED BUT NOT PROVED | Fixed with POR-11. After the same HTTP 503 the sizer still allows $0 |
 | X-09 | Entity names match inside other words (POR-05) | A correlation above 0.5 is real | `PortfolioEngine.js:291-305`, `KellyEngine.js:603-616` | REMOVED | Removed with correlations, clusters and concentration. Was BROKEN: A $100 bet is cut to $90 because "Indiana" and "virus" share an entity with the new market |
 | X-10 | The number of loaded markets changes often | A change in that number means a new catalog | `usePortfolio.js:87-99` | TESTED BUT NOT PROVED | Fixed. The portfolio is downloaded once. New markets only match it again |
@@ -435,7 +435,7 @@ Tests: `15-cross.test.js`. Each row sets what one module guarantees against what
 | X-13 | Processing assigns a category | The filter offers every category | `processMarket.js:50`, `FilterPanel.jsx` | TESTED BUT NOT PROVED | 3,000 random markets |
 | X-14 | An HTTP 200 error reply is a complete, empty crawl (API-03) | A complete crawl is the whole catalog | `api.js`, `RefreshManager.js:652-656` | TESTED BUT NOT PROVED | Fixed. Nothing is removed |
 | X-15 | A lookup by ID returns whatever market the server sent (API-09) | It is the market that was asked for | `api.js:266-273`, `KellyEngine.js:976-988` | TESTED BUT NOT PROVED | Fixed. A reply for another market is refused |
-| X-16 | A live price is the midpoint of any two-sided book (LIV-02) | A live price is what a holding is worth | `WebSocketPriceStream.js:334-345`, `usePortfolio.js:185-189` | TESTED BUT NOT PROVED | Fixed with LIV-02. The holding stays at $50 |
+| X-16 | A live price is the midpoint of any two-sided book (LIV-02) | A live price is what a holding is worth | `WebSocketPriceStream.js:334-345`, `usePortfolio.js:185-189` | TESTED BUT NOT PROVED | Fixed with LIV-02. Without a reliable price the holding has no value, and the totals say that they leave it out |
 | X-17 | Order sizes are in shares | Total depth can be compared across markets | `VolumeEfficiencyCard.jsx:108-121`, `VolumeEfficiencyEngine.js:126-134` | REMOVED | Removed with volume efficiency. Was BROKEN: Two books holding $600 each get different adjustments, because one is priced at 1c and the other at 50c |
 | X-18 | Past markets are filed with one category list | Open markets are looked up with the same list | `BaseRateEngine.js:231,295`, `processMarket.js:29-48` | REMOVED | Removed with base rates. Was BROKEN: 3 of 8 sample questions differ. World Cup markets are filed under Other and looked up under Sports |
 
@@ -474,13 +474,12 @@ Invariants fixed since then are no longer in the tables below. Their row in Phas
 
 ### Which of these still affect the screen
 
-Three, and none makes a value on screen wrong without saying so:
+Two, and none makes a value on screen wrong without saying so:
 
 | ID | What you can see |
 |---|---|
 | LIV-07 | Sorting or filtering by price can place a market wrongly. Beyond the first 5,000 markets, prices off screen are up to 10 minutes old. The header's tooltip says so, and a price is live as soon as it is on screen |
 | API-02 | A market can be missing from the list until the next refresh, 10 minutes later |
-| FIL-02 | Markets without a price stay in the list when you filter by price. They show a dash |
 
 The others cost requests, waiting time or memory (RAT, CAC, API-17, API-18), cannot happen today (API-21), or are
 outside the app (PRO-05: research only; DEV: benchmarks).
@@ -504,7 +503,6 @@ None left.
 | ID | Invariant | Trigger | How | Intentional? | Command |
 |---|---|---|---|---|---|
 | API-02 | A crawl marked complete holds the whole catalog | Yes | An event crosses a volume band during the crawl | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "API-02"` |
-| FIL-02 | Every market has a price | Yes | Any market without a price | Yes: an existing test requires it | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "FIL-02"` |
 | API-21 | Market IDs have at most 8 digits | No | Market IDs have not reached 9 digits | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "API-21"` |
 | RAT-02 | No new 429 arrives during a pause | Yes | A second rate limit during a pause | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "RAT-02"` |
 | RAT-07 | The limit is not hit while a request waits for a slot | Yes | A rate limit while requests wait | – | `SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "RAT-07"` |
@@ -540,14 +538,14 @@ None left.
 | Label | Count |
 |---|---|
 | PROVED | 12 |
-| TESTED BUT NOT PROVED | 182 |
-| BROKEN | 19 |
+| TESTED BUT NOT PROVED | 183 |
+| BROKEN | 18 |
 | COULD NOT TEST | 3 |
 | **Total** | **216** |
 
 53 more were REMOVED with the feature they were about.
 
-Of the 19 BROKEN: 14 can be caused by ordinary use, 2 cannot be caused today and 3 affect developers only.
+Of the 18 BROKEN: 13 can be caused by ordinary use, 2 cannot be caused today and 3 affect developers only.
 
 ## Tests changed when the price correction left the app
 
@@ -1393,3 +1391,125 @@ Written before the code and seen to fail first.
 | `appDataStatus` | The same in the running app, with connections and refreshes that fail |
 | `appSizerNews` | The bet sizer and the panel: bets that change, estimates of another tab, what does not load |
 | `appSavedData` | What is not stored or cannot be read, the reminder to export, two wallets, winnings to collect |
+
+## Tests changed when only a price that can be relied on counts as one
+
+The app showed the middle of the best offers to buy and to sell even when nobody could trade near it. Now it is a price
+only when both offers exist and are no more than 10¢ apart. Everything else is shown as what it is: the last trade, or
+where the offers say the price can be. On 1,000 open markets picked at random, the version before showed a wrong price
+for more than 600 (`research/price-check/REPORT.md`). 1,397 tests before, 1,476 after, and 2 more for a mistake that was
+found on the real website later: 1,485 with those of the next section.
+
+### What the new code relies on
+
+These conditions belong to this change, not to the audit above, and are not in its totals.
+
+| Invariant relied on | If it breaks | Test |
+|---|---|---|
+| `yesPrice` and `noPrice` of a market are null unless its offers are no more than 10¢ apart, or it has paid out. `quoteFields()` and `settledFields()` in `src/utils/quotePrice.js` are the only places that set them | A filter, a value, a profit or a bet uses a price nobody can trade near | `wideQuotes`, `invariants/06-live`: LIV-01 |
+| Every price of a market on screen comes from `describePrice()` | Two places say different things about one market | `pricesOnScreen`: "an open market shows the same as its row" |
+| In an update, null means that there is none, and undefined that nothing is said | An offer that is gone stays on screen, or one that is there disappears | `pricesOnScreen`: "after a live update", "while polling" |
+| The website's list has the last trade of Yes only, without a time. The newest trade of either side has its time | "Last trade" is not the last one | `pricesOnScreen`: "has its time once the website said it, whichever side was traded" |
+| The trades of rows that show one instead of a price are downloaded before those of all others, and for all such rows on screen. Before, only ten rows got theirs at once, and then two every 5 seconds | A row shows an older last trade for up to half a minute | `pricesOnScreen`: "is looked up for the rows that show one before all other rows, however far down they are"; `backgroundFetch`: "markets whose price is their last trade come first, and all of them at once" |
+| A newer order book also gives the price, unless the live connection said something later | The Spread column and the price beside it do not agree | `pricesOnScreen`: "an order book that came for the Spread column gives the price too, so the two agree" |
+| `reliablePrice` is saved with each estimate and bet. One without it is from before, and is not changed | An estimate is scored against a price nobody could trade near, without saying so | `pricesUsed`: "those saved before stay exactly as they are, are scored as before, and are marked and counted" |
+| A holding without a reliable price counts at the lowest offer to sell, or $1, toward the exposure limit only | The limit allows more than it should | `pricesUsed`: "a holding without a reliable price counts at the lowest offer to sell, or $1 without sellers" |
+
+### Changed because they required the old rules
+
+| Test file | Test (new name if renamed) | Before | Now |
+|---|---|---|---|
+| `wideQuotes` | a wide quote takes the price away, and a close one brings it back | "without a known trade, the last good price stays and is marked" | No price; the offers are kept |
+| `wideQuotes` | the list's last trade is said, and is not a price | "the catalog's last trade is used when it has one" | It is shown with its label, and is not the price |
+| `wideQuotes` | a trade on either token is the last trade of both, and is not a price | "a trade on either token sets the price while the quote is wide, and clears the mark" | It changes the last trade only |
+| `wideQuotes` | a trade does not move a price that has a usable quote | The trade is the price once the quote widens | It is the last trade |
+| `wideQuotes` | a wide quote on the NO token is treated the same way | Marked | No price |
+| `wideQuotes` | a price of 0 or 1 is not a trade price | Marked | The range is shown |
+| `wideQuotes` | a full refresh replaces older live trades with the list's last trade, if that has changed | Always | The list has only trades of Yes, so the later one of No stays until the list says something new |
+| `wideQuotes` | a listed market has a price only with offers close together, whatever the website lists as its price | "a listed market with a wide quote and no trade is marked" | No price |
+| `wideQuotes` | polling follows the same rule | Marked | No price |
+| `wideQuotes` | suggests nothing without a reliable price, and says why | "… while the price is marked out of date, and says why" | The new reason |
+| `livePriceStream` | emits the best bid and ask, not the changed book level; ignores the level price even when it is far from the touch; emits both offers from the documented payload | A midpoint | The two offers. `RefreshManager` decides whether they give a price |
+| `livePriceStream` | skips entries that do not say both, or are crossed | Also skipped a bid of 0 and an ask of 1 | Those say that nobody offers on that side. A new test covers them |
+| `livePriceStream` | derives NO as 1 − YES; derives YES as 1 − NO; prefers the YES-token quote; settlement replaces a quote; ignores quotes for resolved assets | A midpoint goes in | Two offers go in |
+| `filterAndSort` | hides a market without any price while the price is limited | "passes markets with null yesPrice through price filter" | It is hidden |
+| `invariants/12-filters` | FIL-02 | BROKEN | TESTED |
+| `invariants/12-filters` | FIL-07 | No price sorts as 0 | It comes last in both directions |
+| `invariants/06-live` | LIV-01, LIV-02 | The price of a wide quote is the last good one | It has none |
+| `invariants/13-ui` | UI-07 | A new history can set the price of a market without a live one | It never does |
+| `invariants/15-cross` | X-06 | Offers 20¢ and 60¢ with a price of 30¢ | 50¢ and 60¢, the furthest apart that still give a price |
+| `portfolioEngine` | pricesFromGammaMarket reads settled prices; … has no price without offers close together, whatever outcomePrices says; priceManualPosition … never uses the price of the saved copy | Uses the website's listed price, and the price of the day the position was added | Uses the offers |
+| `usePortfolio` | has no price when the lookup fails: the saved one is of the day it was added | "keeps the saved price when the lookup fails" | No price |
+| `unpricedHoldings` | does not use the price in the wallet reply while it is open: it can be the middle of two offers far apart | "uses the price in the wallet reply while it is open, on the side it is held" | No price until the market's own offers are looked up. A new test covers that |
+| `unpricedHoldings` | is shown as "price unavailable", and the totals say it is left out | "excludes 1 without a price" | "excludes 1 without a reliable price" |
+| `unpricedHoldings` | a listed market without a price is treated the same way | Question and shares | Also what a share counts for |
+| `dataStatus` | more than 10 minutes, whatever it came from; not for a price that is final, or that is not there | The time of the wallet's price | The time the market's offers were looked up |
+| `kellyCalculatorSizing` | when the market has no price | "This market has no current price." | "This market has no reliable price now. Yes: no price." |
+| `estimates`, `ownEstimate` | keeps the market, side, time, market price and estimate; saves the estimate, the price on screen and the moment it was set; is left out, with the reason, when it cannot be compared | `priceStale: false` is saved | `reliablePrice: true` is saved |
+| `onlyFacts` | a processed market holds only what Polymarket sent | `priceStale` | `lastTradeAt` instead |
+| `onlyFacts` | shows the costs of a round trip only when a real bid and offer are known | "Total Cost … —" | A sentence that there is no reliable price |
+| `onlyFacts` | every rate says how many entries it is based on, and none is a verdict | No word with "reliab" | "Reliable price" is allowed |
+| `processMarket` | includes all expected fields | `priceStale` | `lastTradeAt` instead |
+| `processMarket` | handles "0" price without treating it as falsy | An open market | A closed one: only what a share paid can be 0 |
+
+### Changed because their markets had no offers, which no longer gives a price
+
+What is checked is the same. `helpers/marketFixtures.js` now gives each market offers 1¢ below and above its price, as
+the website sends them.
+
+`feePipeline.integration`, `processMarket`, `openMarkets`, `usePortfolio`, `onlyFacts` ("the spread is the best ask minus the
+best bid, and unknown without both"), `invariants/04-market` (PRO-09), `invariants/06-live` (LIV-06), and `onScreenMarketsLive`
+("a market that left the screen no longer has its old live price put back over a newer download", which reads the manager's
+own record because `hasLivePrice` is gone).
+
+### Removed
+
+| Test file | Test | Reason |
+|---|---|---|
+| `livePriceWins` | chart history: ignored for a market with a live price, used for one without | The history never sets a price now. UI-07 covers it |
+| `livePriceWins` | chart history: used again once the connection is lost | Same |
+
+### New tests
+
+Written before the code and seen to fail first.
+
+| Test file | What it covers |
+|---|---|
+| `pricesOnScreen` | What is shown for each of the six cases, for Yes and No: when loading, live, while polling, in a search, and from a pasted link |
+| `pricesUsed` | Filters, sorting, holdings, the exposure limit, the bet sizer, saved estimates, messages, and the reasons behind "Show why" |
+
+## Tests changed when the app stopped asking for order books that do not exist
+
+A market that has closed has no order book any more, and the website answers every request for it with "not found". The app
+asked again about each one on screen every minute, so with ten of them one request went out about every 6 seconds. Now it
+never asks about a closed market. When the website has none for a market that is still open, the app asks again only after
+the next refresh of the market list. 1,476 tests before, 1,483 after.
+
+In a real browser, ten markets on screen closed and three stayed open without an order book
+(`research/price-check/04-closed.mjs`). Requests for them in the 3 minutes after that:
+
+| | Before | After |
+|---|---|---|
+| Ten closed markets | 20 | 0 |
+| Three open ones without an order book | 6 | 3, one each |
+| Opening a closed one, choosing No, and ↻ | 3 | 0 |
+
+### What the new code relies on
+
+| Invariant relied on | If it breaks | Test |
+|---|---|---|
+| Order books are downloaded only through `downloadBook()` in `src/orderBooks.js` | Something asks for an order book that does not exist | `missingBooks`: all |
+| Only the answer 404 means that there is none. Another failure is tried again | An order book that exists is not shown until the next refresh, or a missing one is asked for again | `missingBooks`: "a download that failed is tried again, as before" |
+| Every refresh of the market list, by itself or with the button, changes `lastFetch` in `App.jsx` | An open market that gets an order book later never shows it | `missingBooks`: "asked again only after the next list refresh" |
+
+### Changed
+
+| Test file | Test | Before | Now |
+|---|---|---|---|
+| `sizerOrderBook` | no bet while the book loads, when it fails, and when there is none | The website has no order book at first, and ↻ then loads one | The case without an order book comes last, because ↻ no longer asks for it. What is checked is the same |
+
+### New tests
+
+| Test file | What it covers |
+|---|---|
+| `missingBooks` | The running app after a market closes, with a winner or without a result, and with an order book missing in an open one: the table, pointing at the row, and the opened market |

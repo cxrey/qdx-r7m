@@ -49,15 +49,13 @@ describe('WebSocketPriceStream — price_change', () => {
     timestamp: '1782753357257',
   };
 
-  it('emits the best bid/ask mid, not the changed book level', () => {
+  it('emits the best bid and ask, not the changed book level', () => {
     const { stream, onPriceChange } = makeStream();
     stream._handleMessage(JSON.stringify(docExample));
     expect(onPriceChange).toHaveBeenCalledTimes(1);
     const [assetId, update] = onPriceChange.mock.calls[0];
     expect(assetId).toBe(YES);
-    expect(update.price).toBeCloseTo(0.085, 10);
-    expect(update.bestBid).toBe(0.08);
-    expect(update.bestAsk).toBe(0.09);
+    expect(update).toMatchObject({ bestBid: 0.08, bestAsk: 0.09 });
   });
 
   it('ignores the level price even when it is far from the touch', () => {
@@ -67,25 +65,34 @@ describe('WebSocketPriceStream — price_change', () => {
       price_changes: [{ ...docExample.price_changes[0], price: '0.02', best_bid: '0.64', best_ask: '0.66' }],
     };
     stream._handleMessage(JSON.stringify(deepLevel));
-    expect(onPriceChange.mock.calls[0][1].price).toBeCloseTo(0.65, 10);
+    expect(onPriceChange.mock.calls[0][1]).toMatchObject({ bestBid: 0.64, bestAsk: 0.66 });
   });
 
-  it('skips entries without a valid best bid and ask', () => {
+  it('skips entries that do not say both, or are crossed', () => {
     const { stream, onPriceChange } = makeStream();
     const entries = [
       { asset_id: YES, price: '0.5', best_bid: null, best_ask: '0.6' },
       { asset_id: YES, price: '0.5', best_bid: '0.4' },
-      { asset_id: YES, price: '0.5', best_bid: '0', best_ask: '0.6' },   // empty bid side
-      { asset_id: YES, price: '0.5', best_bid: '0.4', best_ask: '1' },   // empty ask side
+      { asset_id: YES, price: '0.5', best_bid: 'n/a', best_ask: '0.6' },
       { asset_id: YES, price: '0.5', best_bid: '0.7', best_ask: '0.6' }, // crossed
     ];
     stream._handleMessage(JSON.stringify({ event_type: 'price_change', price_changes: entries, timestamp: '1' }));
     expect(onPriceChange).not.toHaveBeenCalled();
   });
+
+  it('a bid of 0 or an ask of 1 says that nobody offers on that side', () => {
+    const { stream, onPriceChange } = makeStream();
+    const entries = [
+      { asset_id: YES, price: '0.5', best_bid: '0', best_ask: '0.6' },
+      { asset_id: NO, price: '0.5', best_bid: '0.4', best_ask: '1' },
+    ];
+    stream._handleMessage(JSON.stringify({ event_type: 'price_change', price_changes: entries, timestamp: '1' }));
+    expect(onPriceChange.mock.calls.map(([id, { bestBid, bestAsk }]) => [id, bestBid, bestAsk])).toEqual([[YES, null, 0.6], [NO, 0.4, null]]);
+  });
 });
 
 describe('WebSocketPriceStream — best_bid_ask', () => {
-  it('emits the mid from the documented payload', () => {
+  it('emits both offers from the documented payload', () => {
     const { stream, onPriceChange } = makeStream();
     stream._handleMessage(JSON.stringify({
       event_type: 'best_bid_ask',
@@ -95,7 +102,7 @@ describe('WebSocketPriceStream — best_bid_ask', () => {
       timestamp: '1782753357257',
     }));
     expect(onPriceChange.mock.calls[0][0]).toBe(YES);
-    expect(onPriceChange.mock.calls[0][1].price).toBeCloseTo(0.085, 10);
+    expect(onPriceChange.mock.calls[0][1]).toMatchObject({ bestBid: 0.08, bestAsk: 0.09 });
   });
 });
 
@@ -136,7 +143,7 @@ describe('RefreshManager — live price mapping', () => {
 
   it('derives NO as 1 − YES from a YES-token quote', () => {
     const { mgr, onPriceUpdate } = makeManager();
-    mgr._flushPriceUpdates(new Map([[YES, { price: 0.65 }]]));
+    mgr._flushPriceUpdates(new Map([[YES, { bestBid: 0.64, bestAsk: 0.66 }]]));
     const update = onPriceUpdate.mock.calls[0][0].get('m1');
     expect(update.yesPrice).toBeCloseTo(0.65, 10);
     expect(update.noPrice).toBeCloseTo(0.35, 10);
@@ -144,7 +151,7 @@ describe('RefreshManager — live price mapping', () => {
 
   it('derives YES as 1 − NO from a NO-token quote', () => {
     const { mgr, onPriceUpdate } = makeManager();
-    mgr._flushPriceUpdates(new Map([[NO, { price: 0.30 }]]));
+    mgr._flushPriceUpdates(new Map([[NO, { bestBid: 0.29, bestAsk: 0.31 }]]));
     const update = onPriceUpdate.mock.calls[0][0].get('m1');
     expect(update.yesPrice).toBeCloseTo(0.70, 10);
     expect(update.noPrice).toBeCloseTo(0.30, 10);
@@ -153,10 +160,11 @@ describe('RefreshManager — live price mapping', () => {
   it('prefers the YES-token quote when both sides update in one batch', () => {
     const { mgr, onPriceUpdate } = makeManager();
     // NO first, then YES — and the reverse order
-    mgr._flushPriceUpdates(new Map([[NO, { price: 0.40 }], [YES, { price: 0.62 }]]));
-    mgr._flushPriceUpdates(new Map([[YES, { price: 0.62 }], [NO, { price: 0.40 }]]));
+    const [yes, no] = [[YES, { bestBid: 0.61, bestAsk: 0.63 }], [NO, { bestBid: 0.39, bestAsk: 0.41 }]];
+    mgr._flushPriceUpdates(new Map([no, yes]));
+    mgr._flushPriceUpdates(new Map([yes, no]));
     for (const [updates] of onPriceUpdate.mock.calls) {
-      expect(updates.get('m1')).toEqual({ yesPrice: 0.62, noPrice: expect.closeTo(0.38, 10) });
+      expect(updates.get('m1')).toEqual({ bestBid: 0.61, bestAsk: 0.63, spread: 0.02, yesPrice: 0.62, noPrice: 0.38 });
     }
   });
 
@@ -172,7 +180,7 @@ describe('RefreshManager — live price mapping', () => {
 });
 
 describe('WebSocketPriceStream — trade prints and heartbeat', () => {
-  it('ignores last_trade_price (a different measure than the bid/ask mid)', () => {
+  it('last_trade_price is no offer', () => {
     const { stream, onPriceChange } = makeStream();
     stream._handleMessage(JSON.stringify({ event_type: 'last_trade_price', asset_id: YES, price: '0.42', size: '10', side: 'BUY' }));
     expect(onPriceChange).not.toHaveBeenCalled();
@@ -252,7 +260,7 @@ describe('RefreshManager — resolution ordering and background fetches', () => 
 
   it('settlement replaces a quote already queued in the batcher', async () => {
     const { mgr, onPriceUpdate, stream } = await managerWithBatcher();
-    stream.opts.onPriceChange(YES, { price: 0.97 });            // queued pre-resolution quote
+    stream.opts.onPriceChange(YES, { bestBid: 0.96, bestAsk: 0.98 });            // queued pre-resolution quote
     stream.opts.onResolution(YES, { winningOutcome: 'Yes', assetIds: [YES, NO] });
     mgr._batcher._flush();
     expect(onPriceUpdate).toHaveBeenCalledTimes(1);
@@ -263,8 +271,8 @@ describe('RefreshManager — resolution ordering and background fetches', () => 
     const { mgr, onPriceUpdate, stream } = await managerWithBatcher();
     stream.opts.onResolution(YES, { winningOutcome: 'Yes', assetIds: [YES, NO] });
     mgr._batcher._flush();
-    stream.opts.onPriceChange(YES, { price: 0.5 });
-    stream.opts.onPriceChange(NO, { price: 0.5 });
+    stream.opts.onPriceChange(YES, { bestBid: 0.49, bestAsk: 0.51 });
+    stream.opts.onPriceChange(NO, { bestBid: 0.49, bestAsk: 0.51 });
     mgr._batcher._flush();
     expect(onPriceUpdate).toHaveBeenCalledTimes(1);
   });

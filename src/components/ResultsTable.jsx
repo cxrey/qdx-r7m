@@ -7,7 +7,7 @@ const MarketDetailPanel = lazy(() => import('./MarketDetailPanel'));
 import { calculateSpread } from '../SpreadFrictionEngine';
 import { createHoverPrefetcher } from '../hoverPrefetchUtils';
 import { peekCachedTradeFlow } from '../TradeFlowEngine';
-import { runSpreadBatch, runFlowBatch, runGapFill, needsSpread, needsFlow, noteSpreadFound, isSpreadCurrent } from '../batchFetchUtils';
+import { runSpreadBatch, runFlowBatch, runGapFill, needsSpread, needsFlow, nextFlows, noteSpreadFound } from '../batchFetchUtils';
 import { daysLeftText } from '../utils/daysLeft';
 import { isDataApiRateLimited } from '../dataApi';
 import {
@@ -39,14 +39,15 @@ function updateSpreadCache(ref, marketId, value) {
 }
 
 // Single source of truth for grid column layout
-const GRID_COLS = 'minmax(220px, 1fr) 70px 60px 80px 90px 80px 120px 65px 60px 135px';
+// (Yes and No: wide enough for "55.5¢ to 98.5¢", or "2¢ last trade" and its time below)
+const GRID_COLS = 'minmax(220px, 1fr) 96px 96px 80px 90px 80px 120px 65px 60px 135px';
 
 // Row component for react-window v2
 // In v2, rowProps are spread directly as component props (not wrapped in `data`)
 function VirtualRow({
   index, style,
   markets, expandedMarketId, scrollWidth,
-  spreadCacheRef, priceFlashesRef,
+  priceFlashesRef,
   foundIds, isApiFetched, handleToggleExpand, openPanel,
   filters, showEvents, handleRowHover, handleRowHoverEnd,
 }) {
@@ -77,7 +78,6 @@ function VirtualRow({
         detailWidth={scrollWidth}
         highlighted={isHighlighted}
         days={daysLeftText(m)}
-        cachedSpread={isSpreadCurrent(m.id) ? spreadCacheRef.current.get(m.id) ?? null : null}
         openPanel={openPanel}
         cachedFlow={peekCachedTradeFlow(m.id)}
         filters={filters}
@@ -94,7 +94,7 @@ function VirtualRow({
  * `openNews`: what the open market's panel says besides, see MarketDetailPanel;
  * `onOpenChange`: gets the ID of the open market, or null
  */
-export default function ResultsTable({ markets, lookupState, onClearSearch, filters, showEvents = false, empty = 'No markets match your filters.', openNews, leaderboardReady, priceFlashes, onLivePriceUpdate, onVisibleMarkets, onOpenChange }) {
+export default function ResultsTable({ markets, lookupState, onClearSearch, filters, showEvents = false, empty = 'No markets match your filters.', openNews, leaderboardReady, priceFlashes, onVisibleMarkets, onOpenChange }) {
   const listRef = useRef(null);
   const containerRef = useRef(null);
   const [scrollWidth, setScrollWidth] = useState(0);
@@ -148,7 +148,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   const foundInLoadedId = lookupState?.foundInLoadedId;
   const foundIds = lookupState?.foundIds;
 
-  // Handle book data from expanded row detail panels
+  // Handle book data from expanded row detail panels: the book of Yes
   const handleBookData = useCallback((marketId, bookData) => {
     const spread = calculateSpread(bookData);
     if (spread) {
@@ -210,12 +210,12 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   const openMarketPanel = useMemo(() => openMarket && createPortal(
     <ErrorBoundary name="MarketDetailPanel">
       <Suspense fallback={<div className="h-20 animate-pulse bg-gray-800/50 rounded" />}>
-        <MarketDetailPanel market={openMarket} news={openNews} onBookData={handleBookData} onFlowData={handleFlowData} onLivePriceUpdate={onLivePriceUpdate} />
+        <MarketDetailPanel market={openMarket} news={openNews} onBookData={handleBookData} onFlowData={handleFlowData} />
       </Suspense>
     </ErrorBoundary>,
     openPanel.node,
     openMarket.id,
-  ), [openMarket, openNews, openPanel, handleBookData, handleFlowData, onLivePriceUpdate]);
+  ), [openMarket, openNews, openPanel, handleBookData, handleFlowData]);
 
   // When the open market moves to another row, scroll along so that it stays
   // where it was on screen, unless it had been scrolled out of view.
@@ -270,9 +270,9 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   }, [onScreenIds, onVisibleMarkets]);
 
   // Shared batch effect setup — spread and flow effects differ only in
-  // filter predicate, batch function, cache adapter, max items, and start delay.
+  // which rows they pick, batch function, cache adapter, and start delay.
   // Returns a cleanup function for the useEffect return.
-  function setupBatchEffect({ abortRef, queueRef, filterFn, batchFn, cacheAdapter, maxDefault, startDelay, isRateLimited }) {
+  function setupBatchEffect({ abortRef, queueRef, pick, batchFn, cacheAdapter, startDelay, isRateLimited }) {
     if (abortRef.current) abortRef.current.abort();
     if (queueRef.current) clearTimeout(queueRef.current);
 
@@ -281,8 +281,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
 
     const { start, stop } = visibleRange;
     const visibleMarkets = marketsRef.current.slice(start, Math.min(stop + 1, marketsRef.current.length));
-    const visibleCount = Math.max(1, stop - start + 1);
-    const toFetch = visibleMarkets.filter(filterFn).slice(0, Math.min(visibleCount, maxDefault));
+    const toFetch = pick(visibleMarkets);
 
     if (toFetch.length === 0 || isRateLimited()) return () => {};
 
@@ -313,10 +312,9 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   useEffect(() => setupBatchEffect({
     abortRef: batchAbortRef,
     queueRef: batchQueueRef,
-    filterFn: (m) => needsSpread(m, (id) => spreadCacheRef.current.has(id)),
+    pick: (rows) => rows.filter((m) => needsSpread(m, (id) => spreadCacheRef.current.has(id))).slice(0, 25),
     batchFn: runSpreadBatch,
     cacheAdapter: { has: (id) => spreadCacheRef.current.has(id), set: (id, v) => updateSpreadCache(spreadCacheRef, id, v) },
-    maxDefault: 25,
     startDelay: SPREAD_BATCH_START,
     isRateLimited: isClobRateLimited,
   }), [visibleRange.start, visibleRange.stop, listKey]);
@@ -325,10 +323,9 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   useEffect(() => setupBatchEffect({
     abortRef: flowBatchAbortRef,
     queueRef: flowBatchQueueRef,
-    filterFn: (m) => needsFlow(m),
+    pick: (rows) => nextFlows(rows, 10),
     batchFn: runFlowBatch,
     cacheAdapter: { has: (id) => !!peekCachedTradeFlow(id), set: () => {} }, // setCachedTradeFlow called inside wrapper
-    maxDefault: 10,
     startDelay: FLOW_BATCH_START,
     isRateLimited: isDataApiRateLimited, // trade flow is a Data API request
   }), [visibleRange.start, visibleRange.stop, listKey, leaderboardReady]);
@@ -423,15 +420,15 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   }, [prefetcher]);
 
   // ── Row data (stable object to avoid re-creating on every render) ──
-  // spreadCache and priceFlashes are read from refs inside VirtualRow — NOT
-  // listed as deps here, so a price flash alone redraws nothing.
+  // priceFlashes is read from a ref inside VirtualRow — NOT listed as a dep
+  // here, so a price flash alone redraws nothing.
   // `markets` IS a dep: react-window redraws a row only when a row prop
   // changes, so without it live prices never reach the rows or an open sizer.
-  // So is the tick, or new spreads would wait for the next price change.
+  // So is the tick, or new trades would wait for the next price change.
 
   const rowData = useMemo(() => ({
     markets, expandedMarketId, scrollWidth,
-    spreadCacheRef, priceFlashesRef,
+    priceFlashesRef,
     foundIds, isApiFetched, handleToggleExpand, openPanel,
     filters, showEvents, handleRowHover, handleRowHoverEnd, cacheUpdateTick,
   }), [markets, expandedMarketId, scrollWidth,
@@ -448,8 +445,8 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
         style={{ gridTemplateColumns: GRID_COLS, paddingRight: `${scrollbarWidth + 12}px` }}
       >
         <div>Market</div>
-        <div>Yes</div>
-        <div>No</div>
+        <div title="The middle of the best offers to buy and to sell, when they are no more than 10¢ apart. Otherwise the last trade, or what the offers say about where the price is. Hold the pointer on one for its reason.">Yes</div>
+        <div title="The same for No">No</div>
         <div>Volume</div>
         <div>24h volume</div>
         <div title="Until the scheduled end, rounded up. Negative: the scheduled end has passed.">Days left</div>

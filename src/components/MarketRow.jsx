@@ -5,15 +5,16 @@ import { usePriceFlash } from '../hooks/usePriceFlash';
 import { SpreadCell } from './SpreadFrictionCard';
 import { FlowCell } from './TradeFlowPanel';
 import { ROW_HEIGHT, CYAN, PINK } from '../uiConfig';
+import { PriceText } from './Price';
+import { priceNow } from '../priceMemory';
 import { formatVolume, formatPrice } from '../formatters';
 import { feeCents } from '../feeCalculator';
 import { sideLabel } from '../estimates';
-import { STALE_PRICE } from '../utils/quotePrice';
 import { daysLeftText, endDateText, END_PASSED } from '../utils/daysLeft';
 
 function FeeCell({ market }) {
   const cents = feeCents(market.yesPrice, market.feeParams);
-  if (cents == null) return <span title="Polymarket did not say what this market charges, or it has no price">&mdash;</span>;
+  if (cents == null) return <span title="Polymarket did not say what this market charges, or it has no reliable price">&mdash;</span>;
   if (cents === 0) return <span>0&cent;</span>;
   return <span title={`Taker fee per share when buying at ${formatPrice(market.yesPrice)}`}>{cents.toFixed(2)}&cent;</span>;
 }
@@ -155,6 +156,16 @@ function AddToPortfolioPopover({ market, onAdd, onClose, anchorRef }) {
   );
 }
 
+/** The price of a side. What is no price is smaller, so that it fits in two lines. */
+function PriceCell({ market, side, cellRef }) {
+  const price = priceNow(market, side);
+  return (
+    <div ref={cellRef} title={price.hover} className={price.reliable ? 'text-gray-300' : 'text-xs leading-tight text-gray-400'}>
+      <PriceText price={price} small="text-[10px]" />
+    </div>
+  );
+}
+
 // ── Portfolio indicator dot ──
 function PortfolioDot({ market, heldShares }) {
   const { yes, no } = heldShares(market);
@@ -189,10 +200,10 @@ function OpenPanelSlot({ openPanel }) {
 }
 
 // ── MarketRow with React.memo ──
-const SHOWN = ['id', 'question', 'eventTitle', 'slug', 'yesPrice', 'noPrice', 'priceStale', 'volume', 'volume24hr', 'endDateIso', 'spread', 'bestBid', 'bestAsk', 'conditionId'];
+const SHOWN = ['id', 'question', 'eventTitle', 'slug', 'yesPrice', 'noPrice', 'lastTradePrice', 'lastTradeAt', 'closed', 'result', 'volume', 'volume24hr', 'endDateIso', 'spread', 'bestBid', 'bestAsk', 'conditionId'];
 const SHOWN_OBJECTS = ['categories', 'feeParams', 'outcomes', 'clobTokenIds'];
 
-const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWidth, highlighted, cachedSpread, openPanel, cachedFlow, filters, showEvent, gridColumns, priceFlash, days = daysLeftText(market) }) {
+const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWidth, highlighted, openPanel, cachedFlow, filters, showEvent, gridColumns, priceFlash, days = daysLeftText(market) }) {
   const { hasPortfolio, isMarketHeld, heldShares, addManualPosition } = usePortfolioContext();
   // The market the add form was opened for. Rows are keyed by position, so a
   // re-sort can put another market in this row while the form is open.
@@ -266,28 +277,15 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
             )}
           </div>
         </div>
-        <div
-          ref={yesPriceCellRef}
-          className="text-gray-300"
-          title={sideLabel(market, 'YES')}
-        >
-          {formatPrice(market.yesPrice)}
-          {market.priceStale && <span className="ml-1 text-[9px] text-amber-400" title={STALE_PRICE}>old</span>}
-        </div>
-        <div
-          ref={noPriceCellRef}
-          className="text-gray-300"
-          title={sideLabel(market, 'NO')}
-        >
-          {formatPrice(market.noPrice)}
-        </div>
+        <PriceCell market={market} side="YES" cellRef={yesPriceCellRef} />
+        <PriceCell market={market} side="NO" cellRef={noPriceCellRef} />
         <div className="text-gray-400">{formatVolume(market.volume)}</div>
         <div className="text-gray-400">{formatVolume(market.volume24hr)}</div>
         <div className="text-gray-400" title={market.endDateIso ? `Scheduled end: ${endDateText(market)}${days === END_PASSED ? ', which has passed' : ''}` : undefined}>
           {days}
         </div>
         <div className="truncate text-xs text-gray-500" title={categories}>{categories || '\u2014'}</div>
-        <div className="text-xs text-gray-400"><SpreadCell market={market} cachedSpread={cachedSpread} /></div>
+        <div className="text-xs text-gray-400"><SpreadCell market={market} /></div>
         <div className="text-xs text-gray-400"><FeeCell market={market} /></div>
         <div className="hidden md:block text-xs text-gray-400">
           <FlowCell flowData={cachedFlow} />
@@ -305,7 +303,6 @@ const MarketRow = memo(function MarketRow({ market, expanded, onToggle, detailWi
   // Custom comparator: return true if props are EQUAL (skip re-render)
   if (prevProps.expanded !== nextProps.expanded) return false;
   if (prevProps.highlighted !== nextProps.highlighted) return false;
-  if (prevProps.cachedSpread !== nextProps.cachedSpread) return false;
   if (prevProps.cachedFlow !== nextProps.cachedFlow) return false;
   if (prevProps.priceFlash !== nextProps.priceFlash) return false;
   // Portfolio comes from context now — useContext bypasses memo when context changes.

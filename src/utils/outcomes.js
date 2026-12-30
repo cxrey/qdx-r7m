@@ -43,3 +43,14 @@ export function outcomeOf(raw) {
   if (yes <= 0.01 && no >= 0.99) return 'NO';
   return yes === 0.5 && no === 0.5 ? 'VOID' : null;
 }
+
+/** Which side a trade or holding is of ('YES' | 'NO'), or null when it doesn't say. */
+export function sideOf(row, market) {
+  const token = row.asset ?? row.token;
+  const i = token == null || !Array.isArray(market?.clobTokenIds) ? -1 : market.clobTokenIds.indexOf(token);
+  if (i >= 0) return i === 0 ? 'YES' : 'NO'; // clobTokenIds are Yes first
+  const name = String(row.outcome ?? '').toLowerCase();
+  if (name === 'yes' || name === 'no') return name.toUpperCase();
+  const index = row.outcomeIndex ?? row.outcome_index;
+  return index === 0 ? 'YES' : index === 1 ? 'NO' : null;
+}

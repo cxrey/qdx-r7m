@@ -10,6 +10,7 @@ import {
   formatUsdcSize, formatTimeAgo, truncateWallet,
 } from '../TradeFlowEngine';
 import { isDataApiRateLimited } from '../dataApi';
+import { reportTrades } from '../priceReports';
 import { CYAN, PINK } from '../uiConfig';
 import { formatPrice } from '../formatters';
 
@@ -32,6 +33,7 @@ async function loadFlow(market) {
     // null = the trades request failed. Counting it as "no trades" would show
     // (and cache for 5 min) zeros, so show an error to retry instead.
     if (trades === null) return { error: FAILED };
+    reportTrades(market, trades);
     const flow = analyzeTradeFlow(trades, holders ?? [], getLeaderboardIndex(), market);
     // A cut-short trade window (a later page failed) is shown but not cached,
     // so the next open fetches the full 24h

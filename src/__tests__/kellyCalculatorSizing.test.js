@@ -44,7 +44,7 @@ describe('no suggested bet, with the reason', () => {
   it('when the market has no price', () => {
     open({ market: { id: 'm', question: '?', yesPrice: null, noPrice: null } });
     setEstimate(80);
-    expect(screen.getByText('This market has no current price.')).toBeTruthy();
+    expect(screen.getByText('This market has no reliable price now. Yes: no price.')).toBeTruthy();
     expect(screen.queryByText('Suggested Position Size')).toBeNull();
     fireEvent.click(screen.getByText('collapse'));
     expect(screen.queryByText(/\$\d+ suggested/)).toBeNull();

@@ -8,7 +8,7 @@ import { plainText } from '../utils/marketSearch';
 
 const NOW = Date.parse('2026-12-29T12:00:00Z');
 const HOUR = 3_600_000;
-const market = (id, over = {}) => ({ id, question: `Question ${id}?`, description: 'The rules.', outcomes: '["Yes","No"]', outcomePrices: '["0.4","0.6"]', clobTokenIds: `["${id}y","${id}n"]`, active: true, closed: false, archived: false, ...over });
+const market = (id, over = {}) => ({ id, question: `Question ${id}?`, description: 'The rules.', outcomes: '["Yes","No"]', outcomePrices: '["0.4","0.6"]', bestBid: 0.39, bestAsk: 0.41, clobTokenIds: `["${id}y","${id}n"]`, active: true, closed: false, archived: false, ...over });
 const event = (id, hoursAgo, over = {}) => ({ id: String(id), slug: `event-${id}`, title: `Event ${id}`, startDate: new Date(NOW - hoursAgo * HOUR).toISOString(), active: true, closed: false, markets: [market(`m${id}`)], tags: [{ slug: 'sports' }], ...over });
 const reply = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
 

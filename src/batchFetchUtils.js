@@ -10,7 +10,6 @@
  * batch-specific constants (chunk size, delay, filter, fetcher, processor).
  */
 
-import { fetchOrderBook } from './api';
 import { calculateSpread } from './SpreadFrictionEngine';
 import {
   fetchMarketTrades, analyzeTradeFlow, getLeaderboardIndex,
@@ -18,6 +17,8 @@ import {
 } from './TradeFlowEngine';
 import { isClobRateLimited } from './clobRateLimit';
 import { handleClobError } from './clobErrorHandler';
+import { downloadBook, forgetMissingBooks, hasNoBook } from './orderBooks';
+import { reportTrades } from './priceReports';
 import { isDataApiRateLimited } from './dataApi';
 import { CACHE_TTL_5M } from './engineConfig';
 import { SPREAD_FETCH_DELAY, FLOW_FETCH_DELAY } from './uiConfig';
@@ -28,6 +29,7 @@ import { SPREAD_FETCH_DELAY, FLOW_FETCH_DELAY } from './uiConfig';
 // was refetched on every pass — and, being first in the visible list, it took
 // the gap filler's few slots every 5s, so rows after it were never filled.
 // Such markets are now skipped for a while. Failures are NOT remembered.
+// (An order book that does not exist at all is another matter: orderBooks.js.)
 //   - Books: 60s, the same as a spread that was found.
 //   - Trades: 5 min, the same lifetime as cached flow analyses.
 const EMPTY_BOOK_TTL = 60_000;
@@ -45,21 +47,16 @@ function isRecentlyEmpty(map, id) {
 }
 
 // ── Age of the spreads found ─────────────────────────────────────
-// Looked up again after a minute. Until that worked, an older one is shown for
-// one more minute, and then no longer.
+// Looked up again after a minute.
 const SPREAD_TTL = 60_000;
-const SPREAD_MAX_AGE = 2 * SPREAD_TTL;
 const spreadFoundAt = new Map(); // marketId → ms
 
 /** Note that a spread for this market was just taken from an order book. */
 export function noteSpreadFound(marketId) { spreadFoundAt.set(marketId, Date.now()); }
 
-/** Whether the last spread found for a market is recent enough to show. */
-export function isSpreadCurrent(marketId) { return Date.now() - spreadFoundAt.get(marketId) <= SPREAD_MAX_AGE; }
-
 /** Whether a market still needs its order-book spread fetched. */
 export function needsSpread(market, spreadHas) {
-  if (!market.clobTokenIds?.[0] || isRecentlyEmpty(emptyBooks, market.id)) return false;
+  if (!market.clobTokenIds?.[0] || hasNoBook(market) || isRecentlyEmpty(emptyBooks, market.id)) return false;
   return !spreadHas(market.id) || Date.now() - spreadFoundAt.get(market.id) > SPREAD_TTL;
 }
 
@@ -73,8 +70,19 @@ export function needsFlow(market) {
   return Boolean(market.conditionId) && !peekCachedTradeFlow(market.id) && !isRecentlyEmpty(emptyFlows, market.id);
 }
 
+/** Whether the last trade stands in for a price, or is shown beside its limits, and may be an older one: the list has only that of Yes. */
+const showsOlderTrade = (m) => !m.closed && m.yesPrice == null && m.lastTradePrice != null && m.lastTradeAt == null;
+
+/** The markets whose trades to download now: all those that show a trade as their price, and these first, then others until there are `max`. */
+export function nextFlows(markets, max) {
+  const [first, others] = [[], []];
+  for (const m of markets) if (needsFlow(m)) (showsOlderTrade(m) ? first : others).push(m);
+  return [...first, ...others.slice(0, Math.max(0, max - first.length))];
+}
+
 /** Forget remembered empty results (tests). */
 export function resetEmptyResults() {
+  forgetMissingBooks();
   emptyBooks.clear();
   emptyFlows.clear();
   spreadFoundAt.clear();
@@ -89,6 +97,7 @@ const isDataApiLimitError = (err) => err?.status === 429 || err?.status === 403;
 
 async function fetchFlowTrades(market) {
   const trades = await fetchMarketTrades(market.conditionId);
+  reportTrades(market, trades);
   if (trades && trades.length === 0) markEmpty(emptyFlows, market.id, EMPTY_FLOW_TTL);
   // A cut-short window (a later page failed) would be cached for 5 min as the
   // market's 24h flow: treat it as a failure and retry on a later pass
@@ -98,7 +107,7 @@ async function fetchFlowTrades(market) {
 function storeSpread(cache, market, book) {
   const spread = calculateSpread(book);
   if (spread) { noteSpreadFound(market.id); cache.set(market.id, spread.absoluteSpread); return true; }
-  markEmpty(emptyBooks, market.id, EMPTY_BOOK_TTL); // one-sided or empty book
+  if (!book.none) markEmpty(emptyBooks, market.id, EMPTY_BOOK_TTL); // one-sided or empty book
   return false;
 }
 
@@ -189,7 +198,7 @@ export async function runSpreadBatch(markets, opts = {}) {
   if (toFetch.length === 0 || isRL()) return { fetched: 0 };
 
   return runBatchSequential(toFetch, {
-    fetchOne: (market) => fetchOrderBook(market.clobTokenIds[0]),
+    fetchOne: (market) => downloadBook(market),
     processOne: (market, data) => storeSpread(cache, market, data),
     signal,
     cancelled,
@@ -224,9 +233,7 @@ export async function runFlowBatch(markets, opts = {}) {
   } = opts;
   // (opts.acquireSlot is ignored: CLOB slots aren't for Data API requests)
 
-  const toFetch = markets
-    .filter((m) => needsFlow(m) && !cache.has(m.id))
-    .slice(0, maxItems);
+  const toFetch = nextFlows(markets.filter((m) => !cache.has(m.id)), maxItems);
 
   if (toFetch.length === 0 || isRL()) return { fetched: 0 };
 
@@ -251,7 +258,7 @@ export async function runFlowBatch(markets, opts = {}) {
 
 /**
  * Fill gaps for visible markets missing spread or flow data.
- * No inter-request delay. No abort signal. Max 3 spread + 2 flow.
+ * No inter-request delay. No abort signal. Max 3 spread + 2 flow, or all whose price is a trade.
  *
  * @param {object[]} markets — visible markets
  * @param {object} opts
@@ -280,9 +287,7 @@ export async function runGapFill(markets, opts = {}) {
     .sort(leastRecentlyTried)
     .slice(0, 3);
   spreadMissing.forEach((m) => triedAt.set(m.id, Date.now()));
-  const flowMissing = isFlowRateLimited() ? [] : markets
-    .filter((m) => needsFlow(m) && !flowCache.has(m.id))
-    .slice(0, 2);
+  const flowMissing = isFlowRateLimited() ? [] : nextFlows(markets.filter((m) => !flowCache.has(m.id)), 2);
 
   if (spreadMissing.length === 0 && flowMissing.length === 0) {
     return { spreadFetched: 0, flowFetched: 0 };
@@ -290,7 +295,7 @@ export async function runGapFill(markets, opts = {}) {
 
   // Spread gap fill (no delay) — CLOB
   const spreadResult = await runBatchSequential(spreadMissing, {
-    fetchOne: (market) => fetchOrderBook(market.clobTokenIds[0]),
+    fetchOne: (market) => downloadBook(market),
     processOne: (market, data) => storeSpread(spreadCache, market, data),
     cancelled,
     acquireSlot,

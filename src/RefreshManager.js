@@ -18,7 +18,10 @@ import { processAllInWorker } from './workerManager';
 import { handleRateLimit, getBackoffMultiplier, onBackoffChange, isClobRateLimited } from './ApiHealthManager';
 import { withTimeout, TIMEOUT_GAMMA_PAGE } from './fetchUtils';
 import { GAMMA_API } from './apiConfig';
-import { isWideQuote, tradedPrice } from './utils/quotePrice';
+import { bestOf } from './SpreadFrictionEngine';
+import { notePrice } from './priceMemory';
+import { applyPrices } from './utils/priceSnapshot';
+import { otherSide, quoteFields, settledFields, tradedPrice } from './utils/quotePrice';
 
 const TIER2_INTERVAL = 60 * 1000;            // 60 sec (3 requests per cycle)
 const TIER2_COOLDOWN = 30 * 1000;            // min gap between Tier 2 runs (must be < TIER2_INTERVAL)
@@ -27,13 +30,13 @@ const POLLING_FALLBACK_INTERVAL = 30_000;    // 30s polling if WS fails
 const NEW_MARKET_PAGES = 3;                  // check first 3 pages for new markets
 const PAGE_SIZE = 100;
 const CLOSED_KEPT_MS = 60 * 60 * 1000;       // answers are kept on the way for 5 min
+/** The list rounds the price of a trade; prices are at least 0.01¢ apart. */
+const isSamePrice = (a, b) => Math.abs(a - b) < 5e-5;
 
 export class RefreshManager {
   /**
    * @param {object} opts
-   * @param {function} opts.onPriceUpdate     — (Map<marketId, {yesPrice, noPrice}>) => void
-   * @param {function} opts.onPriceStale      — (Map<marketId, boolean>) => void: true = the bid and
-   *   offer are too far apart to give a price and no trade is known, so the last good price is out of date
+   * @param {function} opts.onPriceUpdate     — (Map<marketId, update>) => void; what is in an update: see mergePendingPrice
    * @param {function} opts.onNewMarkets      — (processedMarkets[]) => void
    * @param {function} opts.onFullRefresh     — (processedMarkets[], complete) => void; complete: whether all of the catalog came
    * @param {function} [opts.onRefreshFailed] — () => void: a full refresh brought nothing
@@ -54,13 +57,15 @@ export class RefreshManager {
     this._resolvedAssets = new Set();
     this._settled = new Map(); // marketId → its settled prices, or {} when none won
 
-    // For markets whose quote is too wide to give a price (see quotePrice.js)
-    this._lastTrades = new Map(); // marketId → { yesPrice, at }
-    this._wideMarkets = new Set(); // marketIds whose latest quote is wide
+    // The newest trade of a market that the website gave a time for, see noteTrade()
+    this._lastTrades = new Map(); // marketId → { yesPrice, at, live, listed: the prices the list can have without a newer trade, the oldest first }
     this._closed = new Map(); // marketId → { result, at }: an older answer may still have it as open
-    // marketId → its latest price from the stream. Newer than any downloaded
-    // price while the stream is connected and the tab visible; empty otherwise.
-    this._livePrices = new Map(); // { yesPrice?, noPrice?, priceStale }
+    // marketId → its latest offers from the stream. Newer than any downloaded
+    // ones while the stream is connected and the tab visible; empty otherwise.
+    this._livePrices = new Map(); // { fields, at: by the website's clock (ms), got: by this one's }
+    // marketId → those in an order book downloaded since, for a market without live ones
+    this._bookPrices = new Map(); // { fields, got }
+    this._listFrom = 0; // when the download of the current market list began (ms)
     this._watchedMarkets = []; // on screen, see watchMarkets()
 
     // marketId → consecutive incomplete Tier 3 crawls that missed it
@@ -235,8 +240,9 @@ export class RefreshManager {
     this._indexMarketAssets(this._watchedMarkets);
 
     const ids = new Set([...markets, ...this._watchedMarkets].map((m) => m.id));
-    for (const id of this._livePrices.keys()) if (!ids.has(id)) this._livePrices.delete(id);
-    for (const id of this._settled.keys()) if (!ids.has(id)) this._settled.delete(id);
+    for (const known of [this._livePrices, this._bookPrices, this._lastTrades, this._settled]) {
+      for (const id of known.keys()) if (!ids.has(id)) known.delete(id);
+    }
     for (const [id, { at }] of this._closed) if (!this._settled.has(id) && Date.now() - at > CLOSED_KEPT_MS) this._closed.delete(id);
 
     // Forget resolved-asset markers for assets no longer in the catalog
@@ -270,11 +276,6 @@ export class RefreshManager {
     for (const id of dropped) this._livePrices.delete(this._assetToMarket.get(id)?.marketId);
   }
 
-  /** Whether the stream has given this market a price that is still current. */
-  hasLivePrice(marketId) {
-    return this._livePrices.has(marketId);
-  }
-
   /** When the live connection last sent something, see WebSocketPriceStream; also after it was stopped. */
   get live() {
     return this._ws?.live.at ? this._ws.live : this._live;
@@ -290,12 +291,95 @@ export class RefreshManager {
   _forgetLivePrices() {
     if (this._livePrices.size > 0) this._wasLive = { at: this.live.at ?? 0, ids: new Set(this._livePrices.keys()) };
     this._livePrices.clear();
+    for (const trade of this._lastTrades.values()) trade.live = false; // the next one can be missed
   }
 
-  /** Put the live prices and resolutions back after a downloaded market list replaced them. */
-  restoreLivePrices() {
-    const live = new Map([...this._livePrices, ...this._settled]);
-    if (live.size > 0) this._opts.onPriceUpdate?.(live);
+  /**
+   * What is newer than `markets`, a list whose download began at `since` (ms):
+   * marketId → update.
+   */
+  _newerThan(markets, since) {
+    const updates = new Map();
+    const add = (id, update) => updates.set(id, { ...updates.get(id), ...update });
+    for (const [id, { fields, got }] of this._bookPrices) {
+      if (got < since) this._bookPrices.delete(id);
+      else add(id, fields);
+    }
+    for (const [id, { fields }] of this._livePrices) add(id, fields);
+    if (this._lastTrades.size > 0) {
+      const listed = new Map();
+      for (const m of markets) if (this._lastTrades.has(m.id) && m.lastTradeAt == null) listed.set(m.id, m.lastTradePrice);
+      for (const id of [...this._lastTrades.keys()]) add(id, this._lastTradeFields(id, listed.get(id)));
+    }
+    for (const [id, fields] of this._settled) updates.set(id, fields);
+    return updates;
+  }
+
+  /**
+   * The fields for the last trade of a market when the website lists `listed`
+   * as its last trade price. The list says no time, and has only trades of
+   * Yes: one of No can be newer. So a trade with a time stays until the list
+   * has a price that is not one of those it could have had by then.
+   */
+  _lastTradeFields(marketId, listed) {
+    const trade = this._lastTrades.get(marketId);
+    if (trade) {
+      const known = listed == null ? -1 : trade.listed.findLastIndex((price) => isSamePrice(price, listed));
+      const isNews = listed != null && known < 0 && trade.listed.length > 0;
+      if (!isNews || (trade.live && this._livePrices.has(marketId))) {
+        if (known >= 0) trade.listed = trade.listed.slice(known); // it has caught up to here
+        else if (listed != null) trade.listed.push(listed);
+        return { lastTradePrice: trade.yesPrice, lastTradeAt: trade.at };
+      }
+    }
+    this._lastTrades.delete(marketId);
+    return listed === undefined ? {} : { lastTradePrice: listed, lastTradeAt: null };
+  }
+
+  /**
+   * A trade: the price of Yes, and when it was (ms).
+   * @param {object} [more]
+   * @param {number|null} [more.lastOfYes] — the price of the newest trade of Yes by then, which can be this one
+   * @param {boolean} [more.live] — from the stream, which also tells about the next one
+   */
+  noteTrade(marketId, yesPrice, at, { lastOfYes = null, live = false } = {}) {
+    const known = this._lastTrades.get(marketId);
+    if (!(at > 0) || at <= known?.at) return;
+    const inList = known ? null : this._watchedMarkets.find((m) => m.id === marketId) ?? this._opts.getCurrentMarkets?.().find((m) => m.id === marketId);
+    // What the list can have without a newer trade than this: what it had, and the last trade of Yes
+    const listed = known ? known.listed : inList?.lastTradePrice != null && inList.lastTradeAt == null ? [inList.lastTradePrice] : [];
+    this._lastTrades.set(marketId, { yesPrice, at, live, listed: lastOfYes == null ? listed : [...listed, lastOfYes].slice(-10) });
+    this._opts.onPriceUpdate?.(new Map([[marketId, { lastTradePrice: yesPrice, lastTradeAt: at }]]));
+  }
+
+  /** An order book was downloaded, of Yes or of No: its best offers are the market's now, unless the stream has newer ones. */
+  noteBook(marketId, side, book) {
+    if (!book || this._closed.has(marketId)) return;
+    const at = Number(book.timestamp) || 0;
+    const live = this._livePrices.get(marketId);
+    if (live && at <= live.at) return;
+    const { bestBid, bestAsk } = bestOf(book);
+    const fields = side === 'NO' ? quoteFields(otherSide(bestAsk), otherSide(bestBid)) : quoteFields(bestBid, bestAsk);
+    if (live) this._setLive(marketId, fields, at);
+    else this._bookPrices.set(marketId, { fields, got: Date.now() });
+    this._opts.onPriceUpdate?.(new Map([[marketId, fields]]));
+  }
+
+  _setLive(marketId, fields, at) {
+    const before = this._livePrices.get(marketId);
+    // It was right until just now
+    if (before?.fields.yesPrice != null && fields.yesPrice == null) notePrice(marketId, before.fields.yesPrice, Math.max(before.got, Date.now() - 1000));
+    this._livePrices.set(marketId, { fields, at, got: Date.now() });
+    this._bookPrices.delete(marketId);
+  }
+
+  /**
+   * Put back what is newer than a downloaded market list that has replaced it.
+   * `since`: when its download began (ms), if that was not the last list of markets.
+   */
+  restoreLivePrices(since = this._listFrom) {
+    const newer = this._newerThan([...this._watchedMarkets, ...(this._opts.getCurrentMarkets?.() ?? [])], since);
+    if (newer.size > 0) this._opts.onPriceUpdate?.(newer);
     const listed = new Set((this._opts.getCurrentMarkets?.() ?? []).map((m) => m.id));
     for (const [id, { result }] of [...this._closed]) if (this._settled.has(id) || listed.has(id)) this._opts.onResolution?.(id, result);
   }
@@ -331,6 +415,11 @@ export class RefreshManager {
   /** Background Gamma fetch with a timeout, cancelled by stop(). The time in the address gets the answer as it is now (see api.js). */
   _bgFetch(url) {
     return fetch(`${url}&_=${Date.now()}`, { signal: withTimeout(this._bgController?.signal, TIMEOUT_GAMMA_PAGE) });
+  }
+
+  /** The user asked for a new market list: its download begins now. */
+  noteListStart() {
+    this._listFrom = Date.now();
   }
 
   /** Called after manual refresh to reset Tier 3 timer */
@@ -390,12 +479,12 @@ export class RefreshManager {
           this._batcher.enqueue(assetId, update);
         }
       },
-      onTrade: (assetId, rawPrice) => {
+      onTrade: (assetId, rawPrice, timestamp) => {
         const mapping = this._assetToMarket.get(assetId);
         const price = tradedPrice(rawPrice);
         if (!mapping || price == null || this._resolvedAssets.has(assetId)) return;
-        this._lastTrades.set(mapping.marketId, { yesPrice: mapping.side === 'yes' ? price : 1 - price, at: Date.now() });
-        if (this._wideMarkets.has(mapping.marketId)) this._flushPriceUpdates(new Map([[assetId, { price }]]));
+        const ofYes = mapping.side === 'yes';
+        this.noteTrade(mapping.marketId, ofYes ? price : otherSide(price), Number(timestamp) || Date.now(), { lastOfYes: ofYes ? price : null, live: true });
       },
       onResolution: (winningAssetId, data) => {
         const assetIds = [...new Set([winningAssetId, ...data.assetIds])].filter((id) => id != null);
@@ -404,20 +493,18 @@ export class RefreshManager {
         // Settle prices: winning token → 1, losing token → 0. Enqueued through
         // the batcher (not sent directly) so it REPLACES any quote already
         // queued for these assets instead of being overwritten by it on the
-        // next flush; later quotes for these assets are dropped above. Without
-        // a winner (such as 50/50) the last price stays.
+        // next flush; later quotes for these assets are dropped above.
         const settle = new Map();
         for (const id of assetIds) {
           this._resolvedAssets.add(id);
           if (winningAssetId == null) continue;
-          settle.set(id, { price: id === winningAssetId ? 1 : 0 });
+          settle.set(id, { pays: id === winningAssetId ? 1 : 0 });
           this._batcher?.enqueue(id, settle.get(id));
         }
         if (!this._batcher && settle.size > 0) this._flushPriceUpdates(settle);
         const { marketId } = mapping;
         const winner = this._assetToMarket.get(winningAssetId);
-        const yesPrice = winner?.side === 'yes' ? 1 : 0;
-        this._settled.set(marketId, winner ? { yesPrice, noPrice: 1 - yesPrice, priceStale: false } : {});
+        this._settled.set(marketId, settledFields(!winner ? 'VOID' : winner.side === 'yes' ? 'YES' : 'NO'));
         this.noteClosed(marketId, this._resultOf(marketId));
         this._opts.onResolution?.(marketId, this._resultOf(marketId));
       },
@@ -481,7 +568,6 @@ export class RefreshManager {
       const onScreen = this._watchedMarkets.map((m) => m.id).filter((id) => /^\d+$/.test(id)).slice(0, 100);
       if (onScreen.length > 0) urls.unshift(`${GAMMA_API}/markets?limit=100&${onScreen.map((id) => `id=${id}`).join('&')}`);
       const updates = new Map();
-      const stale = new Map();
       for (const url of urls) {
         const res = await this._bgFetch(url);
         if (res.status === 429 || res.status === 403) {
@@ -492,18 +578,15 @@ export class RefreshManager {
         const data = await res.json();
         if (!Array.isArray(data)) break;
 
-        for (const { id, yesPrice, noPrice, priceStale } of processMarkets(data)) {
-          if (yesPrice == null || noPrice == null || this._settled.has(id)) continue;
+        for (const { id, closed, bestBid, bestAsk, lastTradePrice } of processMarkets(data)) {
+          if (closed || this._settled.has(id)) continue;
           this._polled.set(id, Date.now());
-          stale.set(id, priceStale);
-          if (!priceStale) updates.set(id, { yesPrice, noPrice });
+          this._bookPrices.delete(id);
+          updates.set(id, { ...quoteFields(bestBid, bestAsk), ...this._lastTradeFields(id, lastTradePrice) });
         }
       }
 
-      if (updates.size > 0) {
-        this._opts.onPriceUpdate?.(updates);
-      }
-      if (stale.size > 0) this._opts.onPriceStale?.(stale);
+      if (updates.size > 0) this._opts.onPriceUpdate?.(updates);
     } catch (err) {
       if (err.name !== 'AbortError') console.warn('[RefreshManager] Polling error:', err.message);
     }
@@ -668,13 +751,11 @@ export class RefreshManager {
       // Applied even if no price moved: volumes, fees and end dates change too.
       // Removed (possibly resolved) markets drop out with the new array —
       // no per-id onResolution call needed.
-      if (allProcessed.length > 0) this._opts.onFullRefresh?.(processed, complete);
-
-      // The catalog's lastTradePrice is now newer than trades seen before the crawl
-      for (const [id, trade] of this._lastTrades) if (trade.at < startedAt) this._lastTrades.delete(id);
+      if (allProcessed.length > 0) this._opts.onFullRefresh?.(applyPrices(processed, this._newerThan(processed, startedAt)), complete);
 
       // Rebuild asset index
       this.rebuildAssetIndex(processed);
+      this._listFrom = startedAt;
       this.restoreLivePrices();
 
       const before = new Set(currentMarkets.map((m) => m.id));
@@ -701,52 +782,37 @@ export class RefreshManager {
   // ── Price Flush ───────────────────────────────────────────────
 
   _flushPriceUpdates(batch) {
-    // batch: Map<assetId, {price, bestBid, bestAsk, timestamp}>
-    // Convert to Map<marketId, {yesPrice, noPrice}>
-    // YES and NO are complementary tokens: derive one from the other so the
-    // pair can't drift apart. When both sides update in one batch, the
-    // YES-token quote wins.
-    // A quote too wide to give a price is replaced by the last trade. With
-    // no known trade the market keeps its last good price, marked stale.
-    const marketUpdates = new Map();
-    const stale = new Map();
-    const fromYes = new Set();
+    // batch: Map<assetId, {bestBid, bestAsk, timestamp} or {pays}>
+    // Convert to Map<marketId, update>. YES and NO are two views of the same
+    // offers: one is derived from the other so the pair can't drift apart. The
+    // newer quote wins, and the YES-token's when both are as new.
+    const updates = new Map();
+    const quotes = new Map(); // marketId → { fields, at, side }
     const left = new Set(); // no longer subscribed: these quotes were still on their way
-    let marketsById = null; // built only when a wide quote needs the catalog
 
     for (const [assetId, update] of batch) {
       const mapping = this._assetToMarket.get(assetId);
-      if (!mapping || !isFinite(update.price)) continue;
+      if (!mapping) continue;
 
       const { marketId, side } = mapping;
-      if (this._ws && !this._ws.subscribedAssets.has(assetId)) left.add(marketId);
-      if (side === 'yes') fromYes.add(marketId);
-      else if (fromYes.has(marketId)) continue;
-
-      if (isWideQuote(update.bestBid, update.bestAsk)) {
-        this._wideMarkets.add(marketId);
-        marketsById ??= new Map([...this._watchedMarkets, ...(this._opts.getCurrentMarkets?.() ?? [])].map((m) => [m.id, m]));
-        const yesPrice = this._lastTrades.get(marketId)?.yesPrice ?? tradedPrice(marketsById.get(marketId)?.lastTradePrice);
-        stale.set(marketId, yesPrice == null);
-        if (yesPrice != null) marketUpdates.set(marketId, { yesPrice, noPrice: 1 - yesPrice });
-        else marketUpdates.delete(marketId);
+      if (update.pays != null) {
+        updates.set(marketId, settledFields((side === 'yes') === (update.pays === 1) ? 'YES' : 'NO'));
         continue;
       }
-      if (update.bestBid != null) this._wideMarkets.delete(marketId);
-      stale.set(marketId, false);
-      marketUpdates.set(marketId, side === 'yes'
-        ? { yesPrice: update.price, noPrice: 1 - update.price }
-        : { yesPrice: 1 - update.price, noPrice: update.price });
+      if (this._ws && !this._ws.subscribedAssets.has(assetId)) left.add(marketId);
+      const at = Number(update.timestamp) || 0;
+      const known = quotes.get(marketId) ?? this._livePrices.get(marketId);
+      if (known && ((at > 0 && at < known.at) || (at === known.at && known.side === 'yes'))) continue;
+      const { bestBid, bestAsk } = update;
+      quotes.set(marketId, { at, side, fields: side === 'yes' ? quoteFields(bestBid, bestAsk) : quoteFields(otherSide(bestAsk), otherSide(bestBid)) });
     }
 
-    for (const [id, priceStale] of stale) {
-      if (!left.has(id)) this._livePrices.set(id, { ...this._livePrices.get(id), ...marketUpdates.get(id), priceStale });
+    for (const [id, { fields, at }] of quotes) {
+      if (updates.has(id) || this._settled.has(id)) continue;
+      if (!left.has(id)) this._setLive(id, fields, at);
+      updates.set(id, fields);
     }
-
-    if (marketUpdates.size > 0) {
-      this._opts.onPriceUpdate?.(marketUpdates);
-    }
-    if (stale.size > 0) this._opts.onPriceStale?.(stale);
+    if (updates.size > 0) this._opts.onPriceUpdate?.(updates);
   }
 
   // ── Rate Limit Management ─────────────────────────────────────

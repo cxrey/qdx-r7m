@@ -107,7 +107,7 @@ describe('module 4: reading a market', () => {
   });
 
   tested('PRO-09', 'the price labelled YES is the price of the outcome named "Yes"', () => {
-    const m = processMarket(raw({ outcomes: '["No","Yes"]', outcomePrices: '["0.90","0.10"]' }));
+    const m = processMarket(raw({ outcomes: '["No","Yes"]', outcomePrices: '["0.90","0.10"]', bestBid: 0.89, bestAsk: 0.91 }));
     expect(m.yesPrice).toBe(0.10);
   });
 

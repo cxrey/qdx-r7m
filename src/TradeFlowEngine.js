@@ -7,6 +7,7 @@
 import { CACHE_TTL_24H, CACHE_TTL_5M } from './engineConfig';
 import { parseLeaderboard } from './schemas';
 import { dataApiGet, toV1Row } from './dataApi';
+import { sideOf } from './utils/outcomes';
 
 const LEADERBOARD_CACHE_KEY = 'pm_leaderboard_cache';
 const LEADERBOARD_TTL = CACHE_TTL_24H;
@@ -170,17 +171,6 @@ export function getLeaderboardIndex() {
 
 const LARGE_TRADE = 1_000; // dollars
 const VERY_LARGE_TRADE = 5_000;
-
-/** Which side a trade or holding is of ('YES' | 'NO'), or null when it doesn't say. */
-function sideOf(row, market) {
-  const token = row.asset ?? row.token;
-  const i = token == null || !Array.isArray(market?.clobTokenIds) ? -1 : market.clobTokenIds.indexOf(token);
-  if (i >= 0) return i === 0 ? 'YES' : 'NO'; // clobTokenIds are Yes first
-  const name = String(row.outcome ?? '').toLowerCase();
-  if (name === 'yes' || name === 'no') return name.toUpperCase();
-  const index = row.outcomeIndex ?? row.outcome_index;
-  return index === 0 ? 'YES' : index === 1 ? 'NO' : null;
-}
 
 const walletOf = (row) => (row.proxyWallet || row.proxy_wallet || '').toLowerCase();
 const nameOf = (row, ranked) => row.name || row.pseudonym || ranked?.name || ranked?.pseudonym || null;

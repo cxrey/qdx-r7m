@@ -2,12 +2,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 
-vi.mock('../api', () => ({ fetchMarketById: vi.fn() }));
+vi.mock('../api', () => ({ fetchMarketById: vi.fn(), fetchMarketsNow: vi.fn() }));
 vi.mock('../dataApi', async (importOriginal) => ({ ...(await importOriginal()), dataApiGet: vi.fn() }));
 
-import { fetchMarketById } from '../api';
+import { fetchMarketById, fetchMarketsNow } from '../api';
 import { dataApiGet } from '../dataApi';
 import { usePortfolio } from '../hooks/usePortfolio';
+import { offersAround } from './helpers/marketFixtures';
 
 const MANUAL_KEY = 'polymarket-portfolio-manual';
 const WALLET_KEY = 'polymarket-portfolio-wallet';
@@ -19,13 +20,14 @@ const manual = (marketId, snapshotYes, extra = {}) => ({
   ...extra,
 });
 const loaded = (id, yesPrice) => ({ id, question: `Market ${id}?`, yesPrice, noPrice: 1 - yesPrice });
-const gamma = (id, outcomePrices, closed) => ({ markets: [{ id, outcomePrices, closed }] });
+const gamma = (id, outcomePrices, closed) => ({ markets: [{ id, outcomePrices, closed, ...(!closed && offersAround(outcomePrices)) }] });
 
 const positionFor = (result, id) => result.current.allPositions.find((p) => String(p.marketId) === id);
 
 beforeEach(() => {
   localStorage.clear();
   fetchMarketById.mockReset();
+  fetchMarketsNow.mockReset().mockResolvedValue([]);
   dataApiGet.mockReset();
 });
 afterEach(() => { vi.restoreAllMocks(); });
@@ -141,12 +143,12 @@ describe('usePortfolio — manual positions in markets the catalog does not hold
     expect(fetchMarketById).not.toHaveBeenCalled();
   });
 
-  it('keeps the saved price when the lookup fails', async () => {
+  it('has no price when the lookup fails: the saved one is of the day it was added', async () => {
     localStorage.setItem(MANUAL_KEY, JSON.stringify([manual('gone', 0.4)]));
     fetchMarketById.mockResolvedValue(null);
     const { result } = renderHook(() => usePortfolio([loaded('other', 0.5)]));
     await waitFor(() => expect(fetchMarketById).toHaveBeenCalled());
-    expect(positionFor(result, 'gone').currentPrice).toBe(0.4);
+    expect(positionFor(result, 'gone')).toMatchObject({ currentPrice: null, priceUnavailable: true });
   });
 
   it('re-fetches open unloaded markets but never settled ones', async () => {

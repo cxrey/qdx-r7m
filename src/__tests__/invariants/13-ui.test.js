@@ -22,6 +22,7 @@ import ErrorBoundary from '../../components/ErrorBoundary';
 import { PortfolioProvider } from '../../contexts/PortfolioContext';
 import { DEFAULT_FILTERS } from '../../filterDefaults';
 import { processMarket } from '../../processMarket';
+import { keepPrices } from '../../priceReports';
 import { makeMarket } from '../helpers/marketFixtures';
 
 const noLookup = { isLookupActive: false, fetchedMarkets: [], foundInLoadedId: null, lookupLoading: false };
@@ -139,16 +140,15 @@ describe('module 13: rows and panels belong to one market', () => {
 describe('module 13: the market panel', () => {
   const panel = (market, props = {}) => render(h(PortfolioProvider, { value: context(), details: null }, h(MarketDetailPanel, { market, ...props })));
 
-  tested('UI-07', 'opening a market never replaces a newer price with an older one', async () => {
-    const push = vi.fn(); const id = `Hist${history}`;
-    fetchPriceHistory.mockResolvedValue({ history: [{ t: 1, p: 0.5 }] });
-    const first = panel(make(id, 0.5), { onLivePriceUpdate: push });
-    await settle(); first.unmount();
-    given(push.mock.calls.length > 0, 'the history price is pushed to the table');
-    push.mockClear();
-    panel(make(id, 0.7), { onLivePriceUpdate: push }); // the live stream has since moved it to 70c
-    await settle();
-    expect(push.mock.calls.map((c) => c[1])).not.toContain(0.5);
+  tested('UI-07', 'opening a market never replaces its price with one of the chart, whose points can be midpoints of offers far apart', async () => {
+    const told = []; const id = `Hist${history}`;
+    const stop = keepPrices({ noteBook: (...a) => told.push(a), noteTrade: (...a) => told.push(a) });
+    fetchPriceHistory.mockResolvedValue({ history: [{ t: 1, p: 0.123 }] });
+    const { container } = panel(make(id, 0.7));
+    await settle(); stop();
+    given(fetchPriceHistory.mock.calls.length > 0, 'the history was downloaded');
+    expect(container.textContent).toContain('Yes70.0¢');
+    expect(JSON.stringify(told)).not.toContain('0.123');
   });
 
   tested('UI-08', 'the share price in the panel follows live prices', async () => {

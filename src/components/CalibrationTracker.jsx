@@ -141,7 +141,8 @@ function MarkoutSummary({ markouts }) {
         {cell('Price change after 7 days', d7)}
       </div>
       <div className="text-[9px] text-gray-500 mt-1.5 leading-relaxed">
-        From the market price of your side when you recorded the bet to its price 1 and 7 days later, in cents a share.
+        From the market price of your side when you recorded the bet to its price 1 and 7 days later, in cents a share. The later prices are
+        from the website’s own history: the middle between the best offers to buy and to sell, also when those were far apart, so some can be prices that nobody could trade near.
       </div>
     </div>
   );
@@ -153,6 +154,18 @@ function MetricCard({ label, value, subtitle }) {
       <div className="text-[9px] text-gray-500 uppercase">{label}</div>
       <div className="text-sm font-bold text-gray-200">{value}</div>
       {subtitle && <div className="text-[9px] text-gray-500">{subtitle}</div>}
+    </div>
+  );
+}
+
+/** How many bets were recorded before the app checked whether the market's price was reliable. */
+function UncheckedBets({ entries }) {
+  const n = entries.filter((e) => e.reliablePrice === undefined && Number.isFinite(e.marketPrice)).length;
+  if (n === 0) return null;
+  return (
+    <div data-unchecked-bets className="text-[10px] text-gray-400 leading-relaxed">
+      {n} of your {plural(entries.length, 'recorded bet')} {n === 1 ? 'is' : 'are'} from before the app checked whether a market’s price was reliable.
+      The price of Yes or No in {n === 1 ? 'it' : 'them'} can be the middle of two offers far apart. Nothing in {n === 1 ? 'it' : 'them'} was changed.
     </div>
   );
 }
@@ -214,8 +227,8 @@ function JournalRow({ entry, fact, onResolve, onReEval, onDelete }) {
             <span>Price of {side}: {pct(entry.marketPrice)}&cent;</span>
             {Number.isFinite(entry.allInCost) && <span>With fee and spread: {pct(entry.allInCost)}&cent;</span>}
             <span>{Number.isFinite(entry.betSize) ? `$${entry.betSize.toFixed(2)}` : 'size unknown'}</span>
-            {Number.isFinite(entry.markout1d) && <span title={`Change in the price of ${side} 1 day later`}>1d {fmtCents(entry.markout1d)}</span>}
-            {Number.isFinite(entry.markout7d) && <span title={`Change in the price of ${side} 7 days later`}>7d {fmtCents(entry.markout7d)}</span>}
+            {Number.isFinite(entry.markout1d) && <span title={`Change in the price of ${side} 1 day later, by the website’s own history`}>1d {fmtCents(entry.markout1d)}</span>}
+            {Number.isFinite(entry.markout7d) && <span title={`Change in the price of ${side} 7 days later, by the website’s own history`}>7d {fmtCents(entry.markout7d)}</span>}
             {latest && (
               <span title={latest.note || undefined}>
                 Later estimate of Yes: {pct(latest.newEstProb)}%{entry.reEvaluations.length > 1 ? ` (changed ${entry.reEvaluations.length} times)` : ''}
@@ -389,6 +402,8 @@ export default function CalibrationTracker({ facts = NO_FACTS }) {
 
         {/* Calibration chart */}
         {metrics.totalResolved > 0 && <CalibrationChart metrics={metrics} />}
+
+        <UncheckedBets entries={entries} />
 
         {/* Journal entries */}
         <div>

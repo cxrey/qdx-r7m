@@ -1,13 +1,16 @@
 /**
- * Merge a {yesPrice, noPrice} update into the pending-price map that App's
- * throttle drains into rawMarkets. A side that is not a number keeps the value
- * already pending for that market. `priceStale` marks (true) or clears (false)
- * the market's price as out of date; undefined leaves the mark as it is.
+ * Merge an update into the pending-price map that App's throttle drains into
+ * rawMarkets. It can have any of
+ *   yesPrice, noPrice, bestBid, bestAsk, spread: from an order book or its best
+ *     offers (see quoteFields), or what a share paid out
+ *   lastTradePrice, lastTradeAt: a trade
+ * null: the website has none. A field that is missing keeps the value already
+ * pending for that market.
  */
-export function mergePendingPrice(pending, marketId, { yesPrice, noPrice, priceStale }) {
+export function mergePendingPrice(pending, marketId, update) {
   const merged = pending.get(marketId) ?? {};
-  if (Number.isFinite(yesPrice)) merged.yesPrice = yesPrice;
-  if (Number.isFinite(noPrice)) merged.noPrice = noPrice;
-  if (priceStale != null) merged.priceStale = priceStale;
+  for (const [key, value] of Object.entries(update)) {
+    if (value === null || Number.isFinite(value)) merged[key] = value;
+  }
   pending.set(marketId, merged);
 }

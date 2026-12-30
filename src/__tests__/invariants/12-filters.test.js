@@ -5,7 +5,7 @@
 import { createElement as h, useState } from 'react';
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, act, fireEvent, cleanup, screen } from '@testing-library/react';
-import { broken, tested, given, rng } from '../helpers/invariant';
+import { tested, given, rng } from '../helpers/invariant';
 import { filterAndSort } from '../../utils/filterAndSort';
 import { searchMarkets } from '../../utils/marketSearch';
 import { DEFAULT_FILTERS, VOLUME_FILTER_MAX } from '../../filterDefaults';
@@ -31,7 +31,7 @@ describe('module 12: which markets are shown', () => {
     expect(missing).toEqual([]);
   });
 
-  broken('FIL-02', 'a price range shows only markets with a price in that range', () => {
+  tested('FIL-02', 'a price range shows only markets with a price in that range', () => {
     expect(run([m('none', { yesPrice: null, noPrice: null })], { yesPriceRange: [90, 100] })).toEqual([]);
   });
 
@@ -44,8 +44,8 @@ describe('module 12: which markets are shown', () => {
     const now = Date.now();
     const value = {
       volume: (x) => x.volume ?? 0, volume24hr: (x) => x.volume24hr ?? 0, daysLeft: (x) => (x.endDateIso ? Date.parse(x.endDateIso) : now),
-      yesPrice: (x) => x.yesPrice ?? 0, noPrice: (x) => x.noPrice ?? 0,
-      fee: (x) => (x.yesPrice == null ? 0 : x.feeParams.feeRate * x.yesPrice * (1 - x.yesPrice)),
+      yesPrice: (x) => x.yesPrice, noPrice: (x) => x.noPrice,
+      fee: (x) => (x.feeParams.feeRate === 0 ? 0 : x.yesPrice == null ? null : x.feeParams.feeRate * x.yesPrice * (1 - x.yesPrice)),
     };
     vi.useFakeTimers({ now });
     for (let t = 0; t < 300; t++) {
@@ -56,7 +56,8 @@ describe('module 12: which markets are shown', () => {
       const byId = new Map(list.map((x) => [x.id, x]));
       for (const [sortBy, get] of Object.entries(value)) for (const sortAsc of [true, false]) {
         const got = run(list, { sortBy, sortAsc }).map((id) => get(byId.get(id)));
-        for (let i = 1; i < got.length; i++) expect(sortAsc ? got[i] >= got[i - 1] : got[i] <= got[i - 1]).toBe(true);
+        // Without a price or a fee: last, in either direction
+        for (let i = 1; i < got.length; i++) expect(got[i] == null || (got[i - 1] != null && (sortAsc ? got[i] >= got[i - 1] : got[i] <= got[i - 1]))).toBe(true);
       }
     }
   });

@@ -13,7 +13,7 @@
  *   Heartbeat: send text "PING" every 10s, expect text "PONG"
  *   Events: price_change, last_trade_price, book, tick_size_change — always
  *           (we use price_change, book for the first price, and
- *           last_trade_price for wide quotes);
+ *           last_trade_price for markets without a reliable price);
  *           best_bid_ask, new_market, market_resolved — ONLY when
  *           custom_feature_enabled: true is sent (we rely on new_market for
  *           Tier-2 discovery and market_resolved for resolution callbacks).
@@ -21,6 +21,8 @@
  *   subscribe still sends one order book per asset. That is the first live
  *   price of a market, and the first one after a reconnect.
  */
+
+import { bestOf } from './SpreadFrictionEngine';
 
 const WS_URL = 'wss://ws-subscriptions-clob.polymarket.com/ws/market';
 const PING_INTERVAL = 10_000;      // 10s heartbeat
@@ -40,8 +42,8 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 export class WebSocketPriceStream {
   /**
    * @param {object} opts
-   * @param {function} opts.onPriceChange  — (assetId, {price, bestBid, bestAsk, timestamp}) => void
-   * @param {function} [opts.onTrade]      — (assetId, price) => void
+   * @param {function} opts.onPriceChange  — (assetId, {bestBid, bestAsk, timestamp}) => void; null: no offer on that side
+   * @param {function} [opts.onTrade]      — (assetId, price, timestamp) => void
    * @param {function} opts.onResolution   — (winningAssetId | null, {winningOutcome, assetIds, timestamp}) => void;
    *   null = resolved without a winner, such as 50/50
    * @param {function} opts.onNewMarket    — (data) => void
@@ -241,7 +243,7 @@ export class WebSocketPriceStream {
       this._pauseDisconnectTimer = null;
     }
     for (const [assetId, quote] of this._heldQuotes) this._onPriceChange(assetId, quote);
-    for (const [assetId, price] of this._heldTrades) this._onTrade(assetId, price);
+    for (const [assetId, trade] of this._heldTrades) this._onTrade(assetId, ...trade);
     this._heldQuotes.clear();
     this._heldTrades.clear();
     if (!this._ws || this._ws.readyState !== WebSocket.OPEN) {
@@ -360,10 +362,10 @@ export class WebSocketPriceStream {
         case 'last_trade_price':
           // Not a price change: trade prints are a different measure than the
           // bid/ask mid, and the displayed price would flip between the two.
-          // They only stand in for a mid that is too wide to use.
+          // They are only shown, as such, where there is no reliable mid.
           if (!evt.asset_id) break;
-          if (this._paused) this._heldTrades.set(evt.asset_id, evt.price);
-          else this._onTrade(evt.asset_id, evt.price);
+          if (this._paused) this._heldTrades.set(evt.asset_id, [evt.price, evt.timestamp]);
+          else this._onTrade(evt.asset_id, evt.price, evt.timestamp);
           break;
         // tick_size_change — ignored
       }
@@ -386,32 +388,31 @@ export class WebSocketPriceStream {
    * its next quote, after a reconnect too.
    */
   _handleBook(evt) {
-    const prices = (levels) => (Array.isArray(levels) ? levels.map((l) => parseFloat(l.price)) : []);
-    // An empty side gives ±Infinity, which _emitQuote skips
-    this._emitQuote(evt.asset_id, Math.max(...prices(evt.bids)), Math.min(...prices(evt.asks)), evt.timestamp);
+    if (!Array.isArray(evt.bids) || !Array.isArray(evt.asks)) return;
+    const { bestBid, bestAsk } = bestOf(evt);
+    this._emitQuote(evt.asset_id, bestBid ?? 0, bestAsk ?? 1, evt.timestamp);
   }
 
   /**
-   * Emit a mid-price update from a best bid/ask pair; skip if either is
-   * missing/invalid.
+   * Pass on a best bid/ask pair; skip it if either is missing/invalid.
    *
-   * One-sided books are skipped DELIBERATELY: an empty bid side arrives as
-   * best_bid 0 and an empty ask side as best_ask 1, and there is no
-   * meaningful mid between them — the market keeps its last good price until
-   * a two-sided quote returns. Don't fall back to price_changes[].price: that
-   * is the order-book level that changed, not the market price.
+   * An empty bid side arrives as best_bid 0 and an empty ask side as best_ask
+   * 1. They are passed on as null: the market then has no price, and keeping
+   * the last one would show a price that nobody can trade at. Don't fall back
+   * to price_changes[].price: that is the order-book level that changed, not
+   * the market price.
    */
   _emitQuote(assetId, rawBid, rawAsk, timestamp) {
     if (!assetId) return;
     const bestBid = parseFloat(rawBid);
     const bestAsk = parseFloat(rawAsk);
-    if (!isFinite(bestBid) || !isFinite(bestAsk) || bestBid <= 0 || bestAsk >= 1 || bestAsk < bestBid) return;
+    if (!isFinite(bestBid) || !isFinite(bestAsk) || bestBid < 0 || bestAsk > 1 || bestAsk < bestBid) return;
     const at = Number(timestamp);
     if (at < this._quoteTimes.get(assetId)) return; // late: a newer quote is already in
     if (at > 0) this._quoteTimes.set(assetId, at);
     if (at > this.live.quoteAt) this.live.quoteAt = at;
     this.live.connection = this._connection;
-    const quote = { price: (bestBid + bestAsk) / 2, bestBid, bestAsk, timestamp };
+    const quote = { bestBid: bestBid > 0 ? bestBid : null, bestAsk: bestAsk < 1 ? bestAsk : null, timestamp };
     if (this._paused) this._heldQuotes.set(assetId, quote);
     else this._onPriceChange(assetId, quote);
   }

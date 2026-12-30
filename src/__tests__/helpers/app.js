@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 import { processMarket } from '../../processMarket';
+import { forgetPrices } from '../../priceMemory';
 import { makeMarket } from './marketFixtures';
 
 /** What the mocks and the tests share. */
@@ -36,7 +37,7 @@ const conditionId = (id) => `0x${String(id).repeat(64).slice(0, 64)}`;
 /** A market as the website sends it. */
 export const raw = (id, over = {}) => makeMarket({
   id: String(id), question: `Will ${id} win?`, slug: `will-${id}-win`, clobTokenIds: JSON.stringify([`${id}1`, `${id}2`]), conditionId: conditionId(id),
-  outcomePrices: '["0.4","0.6"]', bestBid: 0.39, bestAsk: 0.41, volume: 50_000, volume24hr: 1_000 - Number(id) % 1000, description: 'The rules.', feesEnabled: false,
+  outcomePrices: '["0.4","0.6"]', volume: 50_000, volume24hr: 1_000 - Number(id) % 1000, description: 'The rules.', feesEnabled: false,
   events: [{ id: `e${id}`, slug: `event-${id}`, title: `Event ${id}` }], ...over,
 });
 export const loaded = (id, over) => processMarket(raw(id, over));
@@ -60,6 +61,7 @@ const KEPT_MS = 300_000;
 /** Before each test. */
 export function setUp() {
   localStorage.clear();
+  forgetPrices();
   Object.assign(ctl, { markets: [], loading: false, refresh: vi.fn(async () => {}) });
   site = { events: [], open: new Map(), gone: new Set(), closed: new Map(), answer: null, requests: [], kept: new Map(), followed: new Set(), socket: null, hidden: false };
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -127,6 +129,21 @@ const say = (event) => act(async () => { site.socket.onmessage({ data: JSON.stri
 export const resolveLive = (id, winner) => say({ event_type: 'market_resolved', market: conditionId(id), assets_ids: [`${id}1`, `${id}2`], winning_asset_id: winner === 'YES' ? `${id}1` : winner === 'NO' ? `${id}2` : null, winning_outcome: winner === 'YES' ? 'Yes' : winner === 'NO' ? 'No' : null, timestamp: String(Date.now()) });
 /** The live connection has a new price of Yes. It is on screen a good second later. */
 export const price = async (id, yes) => { await say({ event_type: 'best_bid_ask', asset_id: `${id}1`, best_bid: String(yes - 0.01), best_ask: String(yes + 0.01), timestamp: String(Date.now()) }); await wait(1500); };
+/** The live connection has another best offer to buy and to sell Yes. "0" and "1" stand for no offer. */
+export const quote = async (id, bid, ask) => { await say({ event_type: 'best_bid_ask', asset_id: `${id}1`, best_bid: String(bid ?? 0), best_ask: String(ask ?? 1), timestamp: String(Date.now()) }); await wait(1500); };
+/** The live connection says what it likes. */
+export const sayLive = async (event) => { await say({ timestamp: String(Date.now()), ...event }); await wait(1500); };
+/** What a price on screen says, and what the pointer shows on it. */
+export const readPrice = (el) => ({ text: el.textContent.replace(/\s+/g, ' ').trim(), hover: (el.closest('[title]') ?? el.querySelector('[title]'))?.title ?? '' });
+/** The two prices in a market's row. */
+export const rowPrices = (id) => { const [, yes, no] = rowOf(id).children; return { yes: readPrice(yes), no: readPrice(no) }; };
+/** The two prices in the line under the question of the open market, and those in its card. */
+export const panelPrices = () => {
+  const line = (side) => [...document.querySelectorAll('span')].find((s) => s.firstChild?.data?.trim() === `${side}:` && s.firstElementChild)?.firstElementChild;
+  const title = [...document.querySelectorAll('div')].find((d) => d.childElementCount === 0 && d.textContent === 'Share Price');
+  const inCard = (side) => [...title.parentElement.querySelectorAll('div')].find((d) => d.childElementCount === 0 && d.textContent === side).nextElementSibling;
+  return [{ yes: readPrice(line('Yes')), no: readPrice(line('No')) }, { yes: readPrice(inCard('Yes')), no: readPrice(inCard('No')) }];
+};
 /** The website has closed a market, with these final prices. */
 export const closeOnSite = (id, outcomePrices, over = {}) => site.closed.set(String(id), raw(id, { closed: true, active: false, outcomePrices, umaResolutionStatus: 'resolved', closedTime: new Date().toISOString(), ...over }));
 
