@@ -28,7 +28,7 @@ const cdp = await page.context().newCDPSession(page);
 const heapMB = async () => { await cdp.send('HeapProfiler.collectGarbage'); return Math.round((await cdp.send('Runtime.getHeapUsage')).usedSize / 1e6); };
 
 await page.goto(address);
-await page.waitForFunction(() => /[1-9]\d* markets loaded/.test(document.body.innerText), null, { timeout: 120_000 });
+await page.waitForFunction(() => /[1-9]\d* markets loaded/.test(document.body.innerText) && /Last refresh/.test(document.body.innerText), null, { timeout: 120_000 });
 await page.waitForTimeout(4000); // the first prices and order books
 const heapBefore = await heapMB();
 

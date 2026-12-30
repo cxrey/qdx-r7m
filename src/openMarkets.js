@@ -3,8 +3,8 @@
  * the app itself loads only events above CATALOG_MIN_VOLUME.
  *
  * The website's own search is not used. For 500 open markets picked at random
- * it had the right event on its first page for 56%, and more pages do not help
- * (research/search-coverage). The list cannot be taken in order of volume
+ * it had the right event on its first page for 56%, and in its complete answer
+ * for at most 65% (research/search-coverage). The list cannot be taken in order of volume
  * either: an event that was never traded has no volume at all, and any limit
  * or order by volume leaves it out. That was 8,022 of 13,776 open events
  * (December 2026). Every event has a start date.

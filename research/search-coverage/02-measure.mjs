@@ -60,7 +60,8 @@ async function openApp() {
     if (/\/gamma-api\/(public-search|search)/.test(r.url())) requests.search++;
   });
   await page.goto(address);
-  await page.waitForFunction(() => /[1-9]\d* markets loaded/.test(document.body.innerText), null, { timeout: 120_000 });
+  // "Last refresh" appears when the app has loaded all it loads by itself
+  await page.waitForFunction(() => /[1-9]\d* markets loaded/.test(document.body.innerText) && /Last refresh/.test(document.body.innerText), null, { timeout: 120_000 });
   if (options.includes('--volume-from-zero')) {
     const low = page.locator('label', { hasText: /^Volume$/ }).locator('xpath=..').locator('input').first();
     await low.click(); // the box replaces its text when it is entered: only then can it be filled

@@ -1190,7 +1190,7 @@ These were written before the code and seen to fail first.
 ## Tests changed when the search came to cover every open market
 
 Three additions: a text search over all open markets, "+" at the top of a slider, and sports links.
-1,063 tests before. No test was deleted.
+1,063 tests before, 1,167 after. No test was deleted.
 
 The text search left `filterAndSort`. `App` searches first (`src/utils/marketSearch.js`) and filters what was
 found, so that it can say how many matches the filters hide.
