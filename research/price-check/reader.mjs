@@ -7,7 +7,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 /** A browser with a 24-hour clock in UTC, so that times can be compared. */
 export async function openBrowser({ width = 1440, height = 900, proxy } = {}) {
-  const browser = await chromium.launch(proxy ? { proxy: { server: proxy } } : {});
+  const browser = await chromium.launch(proxy ? { proxy: { server: proxy, bypass: '127.0.0.1' } } : {});
   const context = await browser.newContext({ viewport: { width, height }, locale: 'en-GB', timezoneId: 'UTC', serviceWorkers: 'block' });
   return { browser, context };
 }

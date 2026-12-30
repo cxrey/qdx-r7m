@@ -1,0 +1,130 @@
+{
+ "at": "2026-12-30T08:06:26.868Z",
+ "total": {
+  "sample": 1000,
+  "shown at least once": 1000,
+  "not opened by their link": 0,
+  "wrong when loaded": 0,
+  "wrong in any way": 0
+ },
+ "slowest price (ms)": 904,
+ "ways": {
+  "table, list only": {
+   "markets": 266,
+   "wrong": 0,
+   "without an explanation": 0,
+   "cut off": 0,
+   "states": {
+    "close": "0 of 166 wrong",
+    "only sellers": "0 of 65 wrong",
+    "only buyers": "0 of 65 wrong",
+    "wide, traded": "0 of 24 wrong",
+    "wide": "0 of 8 wrong",
+    "none": "0 of 1 wrong",
+    "none, traded": "0 of 2 wrong"
+   }
+  },
+  "table, live": {
+   "markets": 266,
+   "wrong": 0,
+   "without an explanation": 0,
+   "cut off": 0,
+   "states": {
+    "close": "0 of 166 wrong",
+    "only sellers": "0 of 65 wrong",
+    "only buyers": "0 of 65 wrong",
+    "wide, traded": "0 of 24 wrong",
+    "wide": "0 of 8 wrong",
+    "none": "0 of 1 wrong",
+    "none, traded": "0 of 2 wrong"
+   }
+  },
+  "search, live": {
+   "markets": 1000,
+   "wrong": 0,
+   "without an explanation": 0,
+   "cut off": 0,
+   "states": {
+    "close": "0 of 384 wrong",
+    "only buyers": "0 of 302 wrong",
+    "only sellers": "0 of 302 wrong",
+    "wide": "0 of 180 wrong",
+    "none": "0 of 74 wrong",
+    "wide, traded": "0 of 56 wrong",
+    "none, traded": "0 of 4 wrong"
+   }
+  },
+  "search, list only": {
+   "markets": 1000,
+   "wrong": 0,
+   "without an explanation": 0,
+   "cut off": 0,
+   "states": {
+    "close": "0 of 384 wrong",
+    "only buyers": "0 of 302 wrong",
+    "only sellers": "0 of 302 wrong",
+    "wide": "0 of 180 wrong",
+    "none": "0 of 74 wrong",
+    "wide, traded": "0 of 56 wrong",
+    "none, traded": "0 of 4 wrong"
+   }
+  },
+  "polling": {
+   "markets": 1000,
+   "wrong": 0,
+   "without an explanation": 0,
+   "cut off": 0,
+   "states": {
+    "close": "0 of 384 wrong",
+    "only sellers": "0 of 302 wrong",
+    "only buyers": "0 of 302 wrong",
+    "wide, traded": "0 of 56 wrong",
+    "wide": "0 of 180 wrong",
+    "none": "0 of 74 wrong",
+    "none, traded": "0 of 4 wrong"
+   }
+  },
+  "link": {
+   "markets": 1000,
+   "wrong": 0,
+   "without an explanation": 0,
+   "cut off": 0,
+   "states": {
+    "wide": "0 of 174 wrong",
+    "close": "0 of 384 wrong",
+    "only sellers": "0 of 302 wrong",
+    "only buyers": "0 of 302 wrong",
+    "none": "0 of 73 wrong",
+    "wide, traded": "0 of 62 wrong",
+    "none, traded": "0 of 5 wrong"
+   }
+  },
+  "link, then live": {
+   "markets": 1000,
+   "wrong": 0,
+   "without an explanation": 0,
+   "cut off": 0,
+   "states": {
+    "wide": "0 of 174 wrong",
+    "close": "0 of 384 wrong",
+    "only sellers": "0 of 302 wrong",
+    "only buyers": "0 of 302 wrong",
+    "none": "0 of 73 wrong",
+    "wide, traded": "0 of 62 wrong",
+    "none, traded": "0 of 5 wrong"
+   }
+  }
+ },
+ "codes": {},
+ "pageErrors": [],
+ "notOpened": [],
+ "notRead": {
+  "search, live": [],
+  "search, list only": [],
+  "polling": [],
+  "link": [],
+  "link, then live": []
+ },
+ "wrongIds": [],
+ "wrong": []
+}

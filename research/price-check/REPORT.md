@@ -13,19 +13,35 @@ compares it with the website's own offers and trades.
 
 | Shown | Master: wrong | Changed app: wrong |
 |---|---|---|
-| **In any way** | **617 of 1,000** | **0 of 1,000** |
-| From a pasted link | 615 of 1,000 | 0 of 1,000 |
+| **In any way** | **619 of 1,000** | **0 of 1,000** |
+| From a pasted link | 616 of 1,000 | 0 of 1,000 |
 | From a pasted link, after a live update | 605 of 1,000 | 0 of 1,000 |
 | In the table, from the list alone | 119 of 282 | 0 of 282 |
 | In the table, after a live update | 117 of 282 | 0 of 282 |
-| In a search, from the list alone | 611 of 1,000 | 0 of 1,000 |
+| In a search, from the list alone | 612 of 1,000 | 0 of 1,000 |
 | In a search, after a live update | 605 of 1,000 | 0 of 1,000 |
 | While polling | 605 of 1,000 | 0 of 1,000 |
 
-The table at the start holds only markets of events with at least $15,000 of volume: 282 of the 1,000.
+The table at the start holds only markets of events with at least $15,000 of volume: 282 of the 1,000. Master's number
+differs by 2 between runs, from 617 to 619: it went on showing the older midpoint after the Spread column had downloaded a
+newer order book, and whether that was there in time depends on the moment.
 
-**The second 1,000 markets**, which nobody had looked at before the change was finished: this test runs once the change is
-committed, and its result follows here.
+**The second 1,000 markets**, which nobody had looked at before the change was finished and committed. The changed app was
+tested on them once:
+
+| Shown | Changed app: wrong |
+|---|---|
+| **In any way** | **0 of 1,000** |
+| From a pasted link, before and after a live update | 0 of 1,000 |
+| In the table, from the list alone and after a live update | 0 of 266 |
+| In a search, from the list alone and after a live update | 0 of 1,000 |
+| While polling | 0 of 1,000 |
+
+Master has not been run on them yet.
+
+**30 minutes on the real website**, with the same build and checker:
+
+This run is not finished yet.
 
 ## What counts as wrong
 
@@ -61,6 +77,10 @@ fit in its place on screen.
    from a pasted link, in the table, in a search, before and after a live update, and while polling. Every market had to
    be read in every way that shows it.
 5. **Master** is the app as it was before the change, on the same data with the same checker.
+6. **On the real website** ([05-live.mjs](05-live.mjs)), the app ran for 30 minutes in a browser while a script used it like
+   a person: tables, searches, pasted links, and markets that ended within minutes. The offers came from the script's own
+   requests for the order books, right before and right after it read the screen. A price that did not fit was read again
+   until it did, for up to 20 seconds.
 
 The first 1,000 markets were drawn on December 30, 2026 at 06:00 UTC, from 827 events. 611 had never been traded. In terms of
 the rules, 394 were in state 1, 68 in 2, 176 in 3, 282 in 4 and 80 in 5. State 6 occurs while the app runs.
@@ -68,7 +88,7 @@ the rules, 394 were in state 1, 68 in 2, 176 in 3, 282 in 4 and 80 in 5. State 6
 ## What went wrong on the way
 
 The checker, the rules and the sample were never changed to make a result pass. The program around them, which plays the
-website and moves the browser, had five mistakes. After each, the proof and both versions of the app were run again.
+website and moves the browser, had six mistakes. After each, the proof and both versions of the app were run again.
 
 | Mistake | Effect | Master | Changed app |
 |---|---|---|---|
@@ -77,10 +97,30 @@ website and moves the browser, had five mistakes. After each, the proof and both
 | It judged a pasted link after 1.3 seconds, but the app puts new prices on screen once a second, and later on a busy computer | One false error | 617 | 1 |
 | Rows that were scrolled past before they were drawn were not read | 2 to 5 markets not read in one of the ways | 619 | 0 |
 | The same while polling | The 5 that had not been read held one real error, below | 617 | 1 |
+| All browsers started at the same moment, so the first price from a link came too late | One false error, on the committed code | 617 | 1 |
+
+The last mistake was not repaired by waiting longer. The links are now opened after the rest, the limit of 2.5 seconds
+stayed, and the program says how long the slowest price took: 1.1 seconds.
 
 The real error: the website's list has the last trade of Yes only, without its time. When No was traded later, the app
 knew that trade from the list of trades, but went back to the older one of Yes at the next poll (market 8085817: 0.2¢
 instead of 0.1¢). It now keeps the newer trade until the list has a price that is news. Tests were written first.
+
+A second error was found on the real website, in a trial before the second 1,000 markets were used: market 7556059 showed
+`34¢ last trade`, but its newest trade was at 40.9¢. The app downloaded the trades for ten rows at once and then for two
+every 5 seconds, so rows further down showed an older trade for up to half a minute. Now the rows that show a trade come
+first, all at once. The saved data cannot show this, because the checker judges a price by what the app has been told.
+
+## Requests for order books that do not exist
+
+A market that has closed has no order book any more. [04-closed.mjs](04-closed.mjs) runs the app on the first 1,000 markets.
+Ten of those on screen close, and three stay open without an order book. Then it counts the requests for them:
+
+| | Master | Changed app |
+|---|---|---|
+| Ten closed markets, in 3 minutes | 20 | 0 |
+| Three open markets without an order book, in 3 minutes | 6 | 3, one each |
+| Opening a closed market, choosing No, and pressing ↻ | 3 | 0, and ↻ is switched off |
 
 ## Run it again
 
@@ -100,5 +140,6 @@ node 02-prove.mjs
 node 03-replay.mjs first /tmp/app fixed
 ```
 
-The first command builds the app, the third proves the checker, the last checks the first 1,000 markets again. New markets
+The first command builds the app, the third proves the checker, the last checks the first 1,000 markets again. For the
+requests, it is `node 04-closed.mjs /tmp/app`. For the real website, it is `node 05-live.mjs /tmp/app 30 fixed`. New markets
 come from `node 01-sample.mjs <name> 1000 <seed> first second` and `node 01-history.mjs <name>`, which ask the website.

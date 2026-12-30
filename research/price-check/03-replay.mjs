@@ -36,6 +36,7 @@ async function judgeScreen(page, site, openId) {
     return { id: p.id, side: p.side, where: p.where, text: p.text.replace(/\s+/g, ' ').trim(), hover: p.hover, state, errors, truth };
   });
 }
+let slowest = 0; // the longest that a price was wrong before it was right (ms)
 /** Until each price is right, or has been wrong and unchanged for `patience` ms: the app puts live prices on screen once a second. */
 async function settle(page, site, patience, openId) {
   const since = new Map(); // a wrong price and what it is judged against → since when
@@ -48,6 +49,7 @@ async function settle(page, site, patience, openId) {
       return Date.now() - since.get(said) < patience;
     });
     if (waiting.length === 0) return judged;
+    slowest = Math.max(slowest, ...[...since.values()].map((from) => Date.now() - from));
     await sleep(250);
   }
 }
@@ -218,7 +220,11 @@ const all = {
   polling: () => session('broken', polling),
   ...Object.fromEntries(Array.from({ length: LINK_PARTS }, (_, i) => [`links${i}`, () => session('silent', links(i, LINK_PARTS), { height: 1400 })])),
 };
-await Promise.all(Object.entries(all).filter(([k]) => !only || k.startsWith(only)).map(([, run]) => run()));
+// The links after the others: all browsers starting at once overload the computer, and then a price that is right comes too late
+for (const later of [false, true]) {
+  await Promise.all(Object.entries(all).filter(([k]) => k.startsWith('links') === later && (!only || k.startsWith(only))).map(([, run]) => run()));
+  console.log(`a price was on screen after ${slowest} ms at most`);
+}
 
 // ── What came out ──
 const wrong = results.filter(isWrongPrice);
@@ -239,7 +245,7 @@ const notRead = Object.fromEntries(ways.filter((way) => !/^table/.test(way)).map
   return [way, sample.map((s) => String(s.market.id)).filter((id) => !read.has(id))];
 }));
 const total = { sample: sample.length, 'shown at least once': shown.size, 'not opened by their link': notOpened.length, 'wrong when loaded': idsOf(wrong.filter((r) => /list only|^link$/.test(r.way))), 'wrong in any way': idsOf(wrong) };
-writeFileSync(path.join(DATA, `${name}.${label}.json`), `${JSON.stringify({ at: new Date().toISOString(), total, ways: summary, codes, pageErrors: errorsOnPage,
+writeFileSync(path.join(DATA, `${name}.${label}.json`), `${JSON.stringify({ at: new Date().toISOString(), total, 'slowest price (ms)': slowest, ways: summary, codes, pageErrors: errorsOnPage,
   notOpened, notRead, wrongIds: [...new Set(wrong.map((r) => r.id))],
   // A wrong midpoint is rare enough to list them all, first
   wrong: wrong.sort((a, b) => (b.state === 'close') - (a.state === 'close')).map(({ hover, errors, ...r }) => ({ ...r, errors: errors.map((e) => `${e.code}: ${e.message}`) })).slice(0, 400) }, null, 1)}\n`);
