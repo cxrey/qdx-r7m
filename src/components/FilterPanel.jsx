@@ -13,6 +13,11 @@ const SORT_OPTIONS = [
   { value: 'fee', label: 'Fee per share' },
 ];
 
+// What the boxes of the sliders show
+const showVolume = (v) => (v >= VOLUME_FILTER_MAX ? `${formatVolumeShort(v)}+` : formatVolumeShort(v));
+const showCents = (v) => `${v}¢`;
+const showDays = (v) => (v >= DAYS_FILTER_MAX ? `${v}+` : String(v));
+
 /** Shallow comparison — avoids JSON.stringify on every filter change */
 function filtersEqual(a, b) {
   if (a === b) return true;
@@ -61,7 +66,7 @@ export default function FilterPanel({ filters, setFilters, categories, hasPortfo
         min={0} max={VOLUME_FILTER_MAX}
         value={filters.volumeRange}
         onChange={(v) => update('volumeRange', v)}
-        displayFormat={(v) => (v >= VOLUME_FILTER_MAX ? `${formatVolumeShort(v)}+` : formatVolumeShort(v))}
+        displayFormat={showVolume}
         logScale
         hint={`Markets under ${formatVolumeShort(CATALOG_MIN_VOLUME)} are hidden by default: lower the slider to show them. Events under ${formatVolumeShort(CATALOG_MIN_VOLUME)} total volume are not in the table until you search.`}
       />
@@ -72,7 +77,7 @@ export default function FilterPanel({ filters, setFilters, categories, hasPortfo
         min={0} max={100}
         value={filters.yesPriceRange}
         onChange={(v) => update('yesPriceRange', v)}
-        displayFormat={(v) => `${v}¢`}
+        displayFormat={showCents}
       />
 
       {/* No Price Range */}
@@ -81,7 +86,7 @@ export default function FilterPanel({ filters, setFilters, categories, hasPortfo
         min={0} max={100}
         value={filters.noPriceRange}
         onChange={(v) => update('noPriceRange', v)}
-        displayFormat={(v) => `${v}¢`}
+        displayFormat={showCents}
       />
 
       {/* Days Left */}
@@ -90,7 +95,7 @@ export default function FilterPanel({ filters, setFilters, categories, hasPortfo
         min={0} max={DAYS_FILTER_MAX}
         value={filters.daysLeftRange}
         onChange={(v) => update('daysLeftRange', v)}
-        displayFormat={(v) => (v >= DAYS_FILTER_MAX ? `${v}+` : String(v))}
+        displayFormat={showDays}
       />
 
       {/* Categories */}

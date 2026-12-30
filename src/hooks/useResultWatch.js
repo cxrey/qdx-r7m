@@ -56,18 +56,19 @@ export function useResultWatch({ allPositions, heldMarketIds, walletAddress, noB
 
   // First when the wallet's positions are there, or could not be downloaded
   const ready = !walletAddress || !noBetReason || Boolean(error);
-  useEffect(() => {
-    if (!ready || checkedRef.current != null) return undefined;
-    const first = setTimeout(check, 0);
-    return () => clearTimeout(first);
-  }, [ready, check]);
+  useEffect(() => { if (ready && checkedRef.current == null) check(); }, [ready, check]);
+
+  // After the computer slept, once the positions downloaded then are in `nowRef`:
+  // React takes in changes in their order, so they are when `wokenAt` has changed
+  const [wokenAt, setWokenAt] = useState(null);
+  useEffect(() => { if (wokenAt != null) check(); }, [wokenAt, check]);
 
   useEffect(() => {
     let last = Date.now();
     const lookAgain = async () => {
       watch.woke();
       await refreshPositions();
-      setTimeout(check, 0); // the positions are in the state by then
+      setWokenAt(Date.now());
     };
     const tick = () => {
       const slept = Date.now() - last > SLEPT_MS;

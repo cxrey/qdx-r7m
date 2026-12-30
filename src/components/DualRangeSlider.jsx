@@ -63,8 +63,11 @@ export function smartRound(val, min, max) {
   return Math.round(val / 100_000) * 100_000;
 }
 
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+/** `displayFormat`: (value) => text. The same function each time: a new one puts the current value back into the boxes, also while one is dragged. */
 export default function DualRangeSlider({
-  label, min, max, value, onChange, displayFormat, logScale, hint,
+  label, min, max, value, onChange, displayFormat = String, logScale, hint,
 }) {
   const [lo, hi] = value;
   const useLog = logScale || (max - min > 100_000);
@@ -75,23 +78,15 @@ export default function DualRangeSlider({
   }
   const scale = scaleRef.current;
 
-  function fmt(v) {
-    return displayFormat ? displayFormat(v) : String(v);
-  }
-
   // Accepts what the boxes display: "$15K", "1.5M", "50¢", "365". A K/M/B
   // suffix scales the number.
   function parseRaw(text) {
     return parseSliderValue(text);
   }
 
-  function clampVal(v) {
-    return Math.max(min, Math.min(max, v));
-  }
-
   // --- Local text state for inputs (decoupled from shared filter state) ---
-  const [loText, setLoText] = useState(() => fmt(lo));
-  const [hiText, setHiText] = useState(() => fmt(hi));
+  const [loText, setLoText] = useState(() => displayFormat(lo));
+  const [hiText, setHiText] = useState(() => displayFormat(hi));
   const [loFocused, setLoFocused] = useState(false);
   const [hiFocused, setHiFocused] = useState(false);
   const loDebounceRef = useRef(null);
@@ -99,12 +94,12 @@ export default function DualRangeSlider({
 
   // Sync display text from parent value when NOT focused
   useEffect(() => {
-    if (!loFocused) setLoText(fmt(lo));
-  }, [lo, loFocused]);
+    if (!loFocused) setLoText(displayFormat(lo));
+  }, [lo, loFocused, displayFormat]);
 
   useEffect(() => {
-    if (!hiFocused) setHiText(fmt(hi));
-  }, [hi, hiFocused]);
+    if (!hiFocused) setHiText(displayFormat(hi));
+  }, [hi, hiFocused, displayFormat]);
 
   // Cleanup debounce timers
   useEffect(() => () => {
@@ -120,12 +115,12 @@ export default function DualRangeSlider({
   }
   function commitLo(text) {
     const typed = parseRaw(text);
-    if (!isNaN(typed)) commit(clampVal(typed), hi);
+    if (!isNaN(typed)) commit(clamp(typed, min, max), hi);
   }
 
   function commitHi(text) {
     const typed = parseRaw(text);
-    if (!isNaN(typed)) commit(lo, clampVal(typed));
+    if (!isNaN(typed)) commit(lo, clamp(typed, min, max));
   }
 
   // --- Text input handlers ---
@@ -206,11 +201,11 @@ export default function DualRangeSlider({
     isDraggingRef.current = true;
     let raw = scale.fromSlider(pos);
     raw = smartRound(raw, min, max);
-    raw = clampVal(raw);
+    raw = clamp(raw, min, max);
     const newVal = [Math.min(raw, curHi), curHi];
     localValueRef.current = newVal;
-    setLoText(fmt(newVal[0]));
-  }, [min, max, scale]);
+    setLoText(displayFormat(newVal[0]));
+  }, [min, max, scale, displayFormat]);
 
   const onMaxSlider = useCallback((e) => {
     const pos = parseInt(e.target.value);
@@ -219,11 +214,11 @@ export default function DualRangeSlider({
     isDraggingRef.current = true;
     let raw = scale.fromSlider(pos);
     raw = smartRound(raw, min, max);
-    raw = clampVal(raw);
+    raw = clamp(raw, min, max);
     const newVal = [curLo, Math.max(raw, curLo)];
     localValueRef.current = newVal;
-    setHiText(fmt(newVal[1]));
-  }, [min, max, scale]);
+    setHiText(displayFormat(newVal[1]));
+  }, [min, max, scale, displayFormat]);
 
   const handleDragEnd = useCallback(() => {
     if (!isDraggingRef.current) return;

@@ -104,6 +104,7 @@ export class OpenMarketList {
 
   /** The markets that the app has loaded. They are left out here. */
   setLoaded(markets) {
+    if (markets.length === this._loaded.size && markets.every((m) => this._loaded.has(m.id))) return; // only prices are new
     this._loaded = new Set(markets.map((m) => m.id));
     const rest = this.current.markets.filter((m) => !this._loaded.has(m.id));
     if (rest.length < this.current.markets.length) this._setMarkets(rest);
