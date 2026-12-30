@@ -428,14 +428,14 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
     };
   }, []);
 
-  // Open the found/fetched market. A lookup makes new lists, so one that finds
-  // the same market again opens it again.
+  // Open the found/fetched market and show it: it is the first in the list. A
+  // lookup makes new lists, so one that finds the same market again opens it again.
   useEffect(() => {
-    if (isApiFetched && lookupState.fetchedMarkets.length > 0) {
-      setExpandedMarketId(lookupState.fetchedMarkets[0].id);
-    } else if (foundInLoadedId) {
-      setExpandedMarketId(foundInLoadedId);
-    }
+    const id = isApiFetched ? lookupState.fetchedMarkets[0]?.id : foundInLoadedId;
+    if (!id) return;
+    setExpandedMarketId(id);
+    const list = containerRef.current?.querySelector('[role="list"]');
+    if (list) list.scrollTop = 0;
   }, [isApiFetched, foundInLoadedId, foundIds, lookupState?.fetchedMarkets]);
 
   // ── Hover-to-prefetch (delegates to hoverPrefetchUtils) ─────
