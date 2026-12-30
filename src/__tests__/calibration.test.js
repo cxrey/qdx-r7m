@@ -8,6 +8,7 @@ import {
   yesOutcome,
   marketYesProb,
   autoResolveJournal,
+  resolveJournalEntry,
   saveJournalEntry,
   getJournalEntries,
   correctJournal,
@@ -194,6 +195,33 @@ describe('the journal takes a result only where the website gives one', () => {
       expect(fetchMarket).not.toHaveBeenCalled();
       expect(getJournalEntries()[0].outcome).toBe('WIN');
     });
+  });
+
+  it('the user\'s own result after one was taken back is final', async () => {
+    const { id } = bet();
+    store.pm_kelly_journal = JSON.stringify([{ ...getJournalEntries()[0], resolved: true, outcome: 'WIN', resolvedAt: '2026-06-01T00:00:00.000Z', autoResolved: true }]);
+    await look(raw(['0.995', '0.005']));
+    resolveJournalEntry(id, 'SCRATCH');
+    const own = getJournalEntries()[0];
+    const fetchMarket = vi.fn(async () => raw(['0', '1']));
+    await autoResolveJournal(fetchMarket, { now: NOW + 86_400_000, delayMs: 0 });
+    expect(fetchMarket).not.toHaveBeenCalled();
+    expect(getJournalEntries()[0]).toEqual(own);
+  });
+
+  it('every wrong result is taken back, however many other bets wait for theirs', async () => {
+    for (let i = 0; i < 25; i++) bet({ marketId: `old${i}` });
+    store.pm_kelly_journal = JSON.stringify(getJournalEntries().map((e) => ({ ...e, resolved: true, outcome: 'WIN', resolvedAt: '2026-06-01T00:00:00.000Z', autoResolved: true })));
+    for (let i = 0; i < 25; i++) bet({ marketId: `new${i}` });
+    for (let day = 0; day < 3; day++) await look(raw(['0.995', '0.005']), NOW + day * 86_400_000);
+    expect(getJournalEntries().filter((e) => e.resolved)).toEqual([]);
+  });
+
+  it('an entry that cannot be told apart, or that does not say which side was bet, gets no result', async () => {
+    store.pm_kelly_journal = JSON.stringify([{ marketId: 'a', side: 'YES' }, { marketId: 'b', side: 'NO' }, { id: 'x', marketId: 'c' }]);
+    const before = store.pm_kelly_journal;
+    await look(raw(['1', '0']));
+    expect(store.pm_kelly_journal).toBe(before);
   });
 
   it('a result corrected later keeps saying which result it is', async () => {

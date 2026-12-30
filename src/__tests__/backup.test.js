@@ -111,6 +111,21 @@ describe('import', () => {
     expect(read('pm_kelly_journal')).toEqual([byHand]);
   });
 
+  it('does not bring back a result that was taken back here, nor the history of another result', () => {
+    const guessed = bet('a', 3, { resolved: true, outcome: 'WIN', resolvedAt: 'then', autoResolved: true });
+    const takenBack = bet('a', 3, { resolved: false, outcome: null, resolvedAt: null, autoResolved: false, resolutionCheckedAt: 5, earlier: [{ outcome: 'WIN', resolvedAt: 'then' }] });
+    load({ pm_kelly_journal: [guessed] }); const old = exportData();
+    load({ pm_kelly_journal: [takenBack] }); const corrected = exportData();
+    importData(old);
+    expect(read('pm_kelly_journal')).toEqual([takenBack]);
+    load({ pm_kelly_journal: [guessed] });
+    importData(corrected);
+    expect(read('pm_kelly_journal')).toEqual([guessed]);
+    load({ pm_kelly_journal: [bet('a', 3)] });
+    importData(corrected);
+    expect(read('pm_kelly_journal')[0].earlier).toEqual(takenBack.earlier);
+  });
+
   it('counts results that differ from the file, for bets and for markets', () => {
     load({ 'pm_estimates:1': market('1', [version(5, 0.6)], outcome('NO')), pm_kelly_journal: [bet('a', 1, { resolved: true, outcome: 'LOSS' }), bet('b', 1, { resolved: true, outcome: 'WIN' })] }); const file = exportData();
     load({ 'pm_estimates:1': market('1', [version(5, 0.6)], outcome('YES')), pm_kelly_journal: [bet('a', 1, { resolved: true, outcome: 'WIN' }), bet('b', 1, { resolved: true, outcome: 'WIN' })] }); const before = all();

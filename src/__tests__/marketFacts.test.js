@@ -253,6 +253,14 @@ describe('row 6: the result changes later', () => {
     expect(said()).toEqual([]);
   });
 
+  it('does not ask or say anything about a bet that an earlier version resolved more than 30 days ago', async () => {
+    journal(7); // not on the website any more
+    localStorage.setItem('pm_kelly_journal', JSON.stringify([{ ...getAllJournalEntries()[0], resolved: true, autoResolved: true, outcome: 'WIN', resolvedAt: '2026-06-01T00:00:00.000Z' }]));
+    await check(); await check(DAY); await check(DAY);
+    expect(asked).toEqual([]);
+    expect(said()).toEqual([]);
+  });
+
   it('asks once a day for 30 days, and never again', async () => {
     estimate(1);
     settle(1, ['1', '0']);

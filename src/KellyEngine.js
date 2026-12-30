@@ -797,7 +797,9 @@ const isUnconfirmed = (entry) => Boolean(entry.autoResolved && !entry.result);
 
 /** Entries without a result, or with an unconfirmed one, that may have settled: past their end date, or with none recorded. */
 function dueForResolution(entry, now) {
-  if ((entry.resolved && !isUnconfirmed(entry)) || !entry.marketId) return false;
+  if (entry.resolved && !isUnconfirmed(entry)) return false;
+  // Damaged: it cannot be told apart, or does not say what was bet
+  if (!entry.marketId || entry.id == null || (entry.side !== 'YES' && entry.side !== 'NO')) return false;
   // (a check stamped in the future comes from a wrong clock and doesn't count)
   const sinceCheck = now - entry.resolutionCheckedAt;
   if (sinceCheck >= 0 && sinceCheck < AUTO_RESOLVE_RECHECK_MS) return false;
@@ -805,6 +807,9 @@ function dueForResolution(entry, now) {
   const end = Date.parse(entry.endDate);
   return !Number.isFinite(end) || end <= now;
 }
+
+/** When an entry was last looked up, whether that worked or not. A time in the future comes from a wrong clock. */
+const lastTriedAt = (entry, now) => Math.max(0, ...[entry.resolutionCheckedAt, entry.lookupFailedAt].filter((at) => at <= now));
 
 /**
  * Store what the website answered about an entry's market: its result, or null for none.
@@ -835,9 +840,9 @@ function takeResult(entryId, result, now) {
  * @returns {Promise<number>} entries resolved
  */
 export async function autoResolveJournal(fetchMarket, { now = Date.now(), delayMs = AUTO_RESOLVE_DELAY_MS, signal } = {}) {
-  // Entries whose last lookup failed wait behind the others
+  // Those that were looked up last wait behind the others, so that each gets its turn
   const due = getAllJournalEntries().filter((e) => dueForResolution(e, now))
-    .sort((a, b) => (a.lookupFailedAt ?? 0) - (b.lookupFailedAt ?? 0)).slice(0, AUTO_RESOLVE_MAX);
+    .sort((a, b) => lastTriedAt(a, now) - lastTriedAt(b, now)).slice(0, AUTO_RESOLVE_MAX);
   let resolved = 0;
   for (let i = 0; i < due.length; i++) {
     if (signal?.aborted) break;
