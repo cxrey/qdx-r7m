@@ -327,6 +327,18 @@ describe('row 15: your market closes without a result', () => {
     expect(said()).toEqual(['Will 1 win? closed for trading. There is no result yet. You estimated Yes at 62%.']);
   });
 
+  it('reports final prices once, also when an answer in between does not list them', async () => {
+    estimate(1);
+    await check();
+    settle(1, ['0.7', '0.3']);
+    await check();
+    change(1, { outcomePrices: undefined });
+    await check();
+    change(1, { outcomePrices: '["0.7","0.3"]' });
+    await check();
+    expect(said()).toHaveLength(1);
+  });
+
   it('names final prices that are not a result', async () => {
     estimate(1);
     await check();

@@ -53,7 +53,7 @@ export function tradingAssetIds(market) {
   }
 }
 
-/** `outcomes` or `outcomePrices`: JSON text or an array → array, or [] with a warning. */
+/** A field that is JSON text or an array → array, or [] with a warning. */
 function decodeList(market, field) {
   const value = market[field];
   if (value == null || value === '') return [];

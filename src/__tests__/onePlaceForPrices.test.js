@@ -3,8 +3,12 @@
  * and an ask is calculated in one function. Lint keeps it that way: each
  * planted line below must fail, with a message that names what to use instead.
  */
+import { readdirSync } from 'node:fs';
 import { ESLint } from 'eslint';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
+import SpreadFrictionCard from '../components/SpreadFrictionCard';
 import { calculateSpread, simulateFill } from '../SpreadFrictionEngine';
 import { listedPrices } from '../utils/outcomes';
 import { isWideQuote, middleOf, quoteFields } from '../utils/quotePrice';
@@ -47,13 +51,22 @@ describe('middleOf: the only middle of a bid and an ask', () => {
   });
 });
 
+it('the card of an order book shows a midpoint, and what a fill costs above it, only when there is one', () => {
+  const shown = (bid, ask) => renderToStaticMarkup(createElement(SpreadFrictionCard, { bookData: { bids: [{ price: bid, size: 1000 }], asks: [{ price: ask, size: 1000 }] } }));
+  expect(shown('0.4', '0.44')).toMatch(/Midpoint<\/div><div[^>]*>42\.00¢/);
+  expect(shown('0.4', '0.44').match(/Above the midpoint/g)).toHaveLength(2);
+  expect(shown('0.02', '0.95')).toMatch(/title="The best bid and offer are more than 10¢ apart, so their middle is no price\."><div[^>]*>Midpoint<\/div><div[^>]*>—/);
+  expect(shown('0.02', '0.95')).not.toContain('Above the midpoint');
+});
+
 describe('lint', () => {
+  const RULES = ['no-restricted-syntax', 'app/one-middle'];
   const eslint = new ESLint();
   /** What the two rules say about a line in a file of the app. */
   const said = async (code, file = 'src/components/New.jsx') => {
     const [{ messages }] = await eslint.lintText(`export const f = (raw, bid, ask, bestBid, bestAsk, book, spread, m, a, b) => { ${code} };\n`, { filePath: file });
     expect(messages.filter((x) => x.fatal)).toEqual([]);
-    return messages.filter((x) => x.ruleId === 'no-restricted-syntax').map((x) => x.message);
+    return messages.filter((x) => RULES.includes(x.ruleId) && x.severity === 2).map((x) => x.message);
   };
 
   it.each([
@@ -77,7 +90,19 @@ describe('lint', () => {
     'return (bestAsk + bestBid) / 2;',
     'return (Number(raw.bestBid) + Number(raw.bestAsk)) / 2;',
     'return (book.bids[0].price + book.asks[0].price) / 2;',
-    'return (a + b) / 2;',
+    'return ((bestBid ?? 0) + (bestAsk ?? 1)) / 2;',
+    'return (a.price + b.price) / 2;',
+    'return (bid + ask) / 2 * 100;',
+    'return 1 - (bid + ask) / 2;',
+    'return +(((+bid) + (+ask)) / 2).toFixed(3);',
+    'return m.yesBid + (m.yesAsk - m.yesBid) / 2;',
+    'return (raw.top_bid + raw.top_ask) / 2;',
+    'return (m.bidPx + m.askPx) / 2;',
+    "return raw['bestBid'] + (raw['bestAsk'] - raw['bestBid']) / 2;",
+    'return bestAsk - (bestAsk - bestBid) / 2;',
+    'const half = spread / 2; return bestBid + half;',
+    'const halfSpread = (bestAsk - bestBid) / 2; return bestAsk - halfSpread;',
+    'return (Math.max(...book.bids.map((x) => x.price)) + Math.min(...book.asks.map((x) => x.price))) / 2;',
     'return (bid + ask) * 0.5;',
     'return 0.5 * (bid + ask);',
     'const sum = bid + ask; return sum / 2;',
@@ -96,6 +121,18 @@ describe('lint', () => {
     'return listedPrices(raw);',
     'return middleOf(bid, ask);',
     'return ask - bid;',
+    'return ask - bid + m.fee;',
+    'return m.fee + (ask - bid);',
+    'return 1 + Math.round((bestAsk - bestBid) * 100);',
+    'return (ask - bid) / 2;',
+    'return ask - m.fee / 2;',
+    'return book.bids.length + book.asks.length;',
+    'return book.bids[0].size + book.asks[0].size;',
+    'return book.bids.reduce((sum, x) => sum + x.size, 0) + book.asks.reduce((sum, x) => sum + x.size, 0);',
+    'return a + (bid != null && ask != null ? 1 : 0);',
+    'return a + f({ bid, ask });',
+    'return m.yesPrice + m.noPrice;',
+    'return Math.floor((a + b) / 2);',
     'return raw.outcomes;',
     'return raw.innerHeight / 2;',
     'return m.price + spread / 2;',
@@ -105,12 +142,17 @@ describe('lint', () => {
     'return `Bid ${bid}` + `, offer ${ask}`;',
   ])('accepts what is neither: %s', async (code) => expect(await said(code)).toEqual([]));
 
-  it('lets each owner do only its own', async () => {
-    const [read, middle] = ['return raw.outcomePrices;', 'return (bid + ask) / 2;'];
-    expect(await said(read, 'src/utils/outcomes.js')).toEqual([]);
-    expect(await said(middle, 'src/utils/outcomes.js')).not.toEqual([]);
-    expect(await said(middle, 'src/utils/quotePrice.js')).toEqual([]);
-    expect(await said(read, 'src/utils/quotePrice.js')).not.toEqual([]);
-    expect(await said(read, 'src/confidenceSequence.js')).not.toEqual([]);
+  it('holds for every file of the app, apart from each owner for its own task', async () => {
+    const files = readdirSync('src', { recursive: true }).map((f) => `src/${f.replaceAll('\\', '/')}`)
+      .filter((f) => /\.[cm]?[jt]sx?$/.test(f) && !/^src\/__(tests|benchmarks)__\//.test(f));
+    expect(files.length).toBeGreaterThan(80);
+    const free = { 'no-restricted-syntax': [], 'app/one-middle': [] };
+    for (const file of files) {
+      const { rules } = await eslint.calculateConfigForFile(file);
+      for (const rule of RULES) if (rules[rule]?.[0] !== 2) free[rule].push(file);
+    }
+    expect(free).toEqual({ 'no-restricted-syntax': ['src/utils/outcomes.js'], 'app/one-middle': ['src/utils/quotePrice.js'] });
+    expect(await said('return raw.outcomePrices;', 'src/utils/quotePrice.js')).not.toEqual([]);
+    expect(await said('return (bid + ask) / 2;', 'src/utils/outcomes.js')).not.toEqual([]);
   });
 });
