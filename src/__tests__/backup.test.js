@@ -25,7 +25,7 @@ const FULL = {
   pm_kelly_settings: { bankroll: 2500, defaultFraction: 0.25, maxPositionPct: 10, correlationPenalty: true }, 'polymarket-portfolio-wallet': `0x${'a'.repeat(40)}`, 'polymarket-scanner-auto-refresh': 'false',
   pm_kelly_calibration: { skill: 1 }, pm_execution_style: 'maker', 'polymarket-portfolio-dismissed-alerts': ['x'],
 };
-const CACHES = { pm_history: '[]', pm_watched_results: '{}', pm_leaderboard_cache: '{"data":[]}', 'pm_wallet_hist_0x1': '{}', pm_tradeflow_1: '{}', polymarket_base_rates_v2: '{}', 'polymarket-portfolio-cache': '{}' };
+const CACHES = { pm_history: '[]', pm_watched_results: '{}', pm_market_facts: '{}', pm_leaderboard_cache: '{"data":[]}', 'pm_wallet_hist_0x1': '{}', pm_tradeflow_1: '{}', polymarket_base_rates_v2: '{}', 'polymarket-portfolio-cache': '{}' };
 
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ now: NOW, toFake: ['Date'] }); vi.spyOn(console, 'warn').mockImplementation(() => {}); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -40,7 +40,7 @@ describe('export', () => {
     expect(file.journal).toEqual(FULL.pm_kelly_journal); expect(file.positions).toEqual(FULL['polymarket-portfolio-manual']);
     expect(file.settings).toEqual({ sizer: FULL.pm_kelly_settings, wallet: FULL['polymarket-portfolio-wallet'], autoRefresh: 'false' });
     expect(JSON.stringify(file)).toContain('broken text'); expect(JSON.stringify(file)).toContain('older broken text');
-    expect(JSON.stringify(file)).not.toMatch(/somebody_else|pm_history|watched_results|leaderboard_cache|wallet_hist|base_rates/);
+    expect(JSON.stringify(file)).not.toMatch(/somebody_else|pm_history|watched_results|market_facts|leaderboard_cache|wallet_hist|base_rates/);
   });
   it('is named after the day', () => expect(exportFileName(NOW)).toMatch(/^polymarket-scanner-2026-12-\d\d\.json$/));
 });
@@ -193,13 +193,18 @@ describe('import', () => {
 });
 
 describe('the reminder', () => {
-  it('appears when the last export is more than 7 days old, or there was none', () => {
+  it('appears 7 days after the first thing that is in no export was entered', () => {
     expect(hasSavedData()).toBe(false); expect(exportReminder(NOW)).toBeNull(); // nothing to protect
-    for (const item of ['pm_estimates:1', 'pm_kelly_journal', 'polymarket-portfolio-manual']) { load({ [item]: FULL[item] }); expect(exportReminder(NOW)).toEqual({ days: null }); }
-    markExported(NOW);
-    expect(exportReminder(NOW)).toBeNull(); expect(exportReminder(NOW + 7 * DAY)).toBeNull();
-    expect(exportReminder(NOW + 7 * DAY + 1)).toEqual({ days: 7 }); expect(exportReminder(NOW + 30.5 * DAY)).toEqual({ days: 30 });
-    localStorage.setItem('polymarket-scanner-last-export', 'nonsense'); expect(exportReminder(NOW)).toEqual({ days: null });
+    for (const [item, day] of [['pm_estimates:1', 5], ['pm_kelly_journal', 2], ['polymarket-portfolio-manual', null]]) {
+      localStorage.clear(); load({ [item]: FULL[item] });
+      const first = day == null ? Math.min(...FULL[item].map((p) => p.addedAt)) : NOW - day * DAY;
+      expect(exportReminder(first + 7 * DAY - 1)).toBeNull(); expect(exportReminder(first + 7 * DAY)).toEqual({ last: null });
+    }
+    localStorage.clear(); load(FULL); markExported(NOW);
+    expect(exportReminder(NOW + 300 * DAY)).toBeNull(); // everything is in that export
+    load({ pm_kelly_journal: [bet('c', -1), ...FULL.pm_kelly_journal] }); markExported(NOW); // c was entered a day later
+    expect(exportReminder(NOW + 8 * DAY - 1)).toBeNull(); expect(exportReminder(NOW + 8 * DAY)).toEqual({ last: NOW });
+    localStorage.setItem('polymarket-scanner-last-export', 'nonsense'); expect(exportReminder(NOW + 8 * DAY)).toEqual({ last: null });
   });
   it('is not part of the export', () => { load(FULL); markExported(NOW); expect(exportData()).not.toContain('last-export'); });
 });

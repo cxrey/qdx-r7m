@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { RefreshManager } from '../RefreshManager';
+import { gammaPauseEnds } from '../gammaPause';
+import { AUTO_KEY, keepSetting, readSetting } from '../keptSettings';
 import { mergePendingPrice } from '../utils/pendingPrices';
 import { closeMarket } from '../utils/priceSnapshot';
-
-const LS_KEY = 'polymarket-scanner-auto-refresh';
 
 /**
  * useAutoRefresh — React hook that wires RefreshManager into the app.
@@ -12,18 +12,14 @@ const LS_KEY = 'polymarket-scanner-auto-refresh';
  * @param {object[]} opts.rawMarkets       — current market array
  * @param {function} opts.setRawMarkets    — state setter for markets
  * @param {function} opts.refresh          — manual refresh function (for Tier 3 timer reset)
- * @param {function} [opts.onRefreshed]    — () => void, after a background refresh replaced the list
+ * @param {function} [opts.onRefreshed]    — (complete) => void, after a background refresh replaced the list
+ * @param {function} [opts.onRefreshFailed] — () => void, after one that brought nothing
+ * @param {boolean}  [opts.refused]        — whether the website refused the last load of the list, because of too many requests
  * @param {function} [opts.onResolved]     — (marketId, result) => void, also for a market that is not in rawMarkets
  */
-export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed, onResolved }) {
-  const [enabled, setEnabled] = useState(() => {
-    try {
-      const saved = localStorage.getItem(LS_KEY);
-      return saved !== null ? saved === 'true' : true; // default ON if no saved preference
-    } catch { return true; }
-  });
+export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed, onRefreshFailed, refused = false, onResolved }) {
+  const [enabled, setEnabled] = useState(() => (readSetting(AUTO_KEY) ?? 'true') === 'true');
   const [wsStatus, setWsStatus] = useState('disconnected'); // 'connecting'|'connected'|'disconnected'|'polling'|'error'
-  const [statusMessage, setStatusMessage] = useState(null);
 
   const managerRef = useRef(null);
   const marketsRef = useRef(rawMarkets);
@@ -73,11 +69,13 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
         marketsRef.current = [...marketsRef.current, ...toAdd];
       },
 
-      onFullRefresh: (processed) => {
+      onFullRefresh: (processed, complete) => {
         setRawMarkets(processed);
         marketsRef.current = processed;
-        onRefreshed?.();
+        onRefreshed?.(complete);
       },
+
+      onRefreshFailed: () => onRefreshFailed?.(),
 
       onResolution: (marketId, result) => {
         // Mark closed so the row stops looking tradeable; settled prices
@@ -86,10 +84,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
         setRawMarkets((prev) => closeMarket(prev, marketId, result));
       },
 
-      onStatusChange: ({ ws, message }) => {
-        setWsStatus(ws);
-        setStatusMessage(message);
-      },
+      onStatusChange: ({ ws }) => setWsStatus(ws),
 
       getCurrentMarkets: () => marketsRef.current,
     });
@@ -116,6 +111,12 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     }
   }, [enabled]);
 
+  useEffect(() => { if (refused && enabled) managerRef.current?.refreshAfterPause(); }, [refused, enabled]);
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
+  const refusedRef = useRef(refused); // known before the effect has run
+  refusedRef.current = refused;
+
   // Rebuild the asset index when other markets are loaded, and mark again those
   // that have closed. A price tick makes a new array of the same markets, so it
   // is the ids that count.
@@ -132,11 +133,9 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
 
   // Toggle auto-refresh
   const toggleEnabled = useCallback(() => {
-    setEnabled((prev) => {
-      const next = !prev;
-      try { localStorage.setItem(LS_KEY, String(next)); } catch { /* ignore */ }
-      return next;
-    });
+    const next = !enabledRef.current;
+    keepSetting(AUTO_KEY, String(next));
+    setEnabled(next);
   }, []);
 
   // Reset Tier 3 timer when manual refresh is triggered
@@ -147,6 +146,13 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     await refresh();
     managerRef.current?.restoreLivePrices();
   }, [refresh, enabled]);
+
+  // For what the app says about its prices: see RefreshManager
+  const dataTimes = useMemo(() => ({
+    live: () => managerRef.current?.live,
+    nextRefreshAt: () => (enabledRef.current && refusedRef.current && Date.now() < gammaPauseEnds() ? gammaPauseEnds() : managerRef.current?.nextRefreshAt ?? null),
+    priceTime: (marketId) => managerRef.current?.priceTime(marketId) ?? 0,
+  }), []);
 
   // The markets on screen, for live prices (see RefreshManager.watchMarkets)
   const watchMarkets = useCallback((markets) => managerRef.current?.watchMarkets(markets), []);
@@ -169,7 +175,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     autoRefreshEnabled: enabled,
     toggleAutoRefresh: toggleEnabled,
     wsStatus,
-    statusMessage,
+    dataTimes,
     handleManualRefresh,
     handleHistoryPrice,
     watchMarkets,

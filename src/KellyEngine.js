@@ -1,6 +1,8 @@
 import { computeEffectiveFeeRate, computeFeePerShare, isFeeKnown } from './feeCalculator';
 import { allInCost, offersFor } from './executionCost';
 import { KELLY_DEFAULT_BANKROLL, KELLY_DEFAULT_MAX_POSITION_PCT, KELLY_DEFAULT_FRACTION, MS_PER_DAY } from './engineConfig';
+import { keepSetting, readSetting } from './keptSettings';
+import { hasStored, whyNotStored } from './storageFailure';
 import { outcomeNames, yesFirst } from './utils/outcomes';
 
 /**
@@ -14,8 +16,9 @@ import { outcomeNames, yesFirst } from './utils/outcomes';
 
 export const SETTINGS_KEY = 'pm_kelly_settings';
 export const JOURNAL_KEY = 'pm_kelly_journal';
-/** Copies of a stored journal that could not be read, made before saving over it. */
+/** Copies of a stored journal, or of settings, that could not be read, made before saving over them. */
 export const JOURNAL_BACKUP_PREFIX = 'pm_kelly_journal_unreadable:';
+export const SETTINGS_BACKUP_PREFIX = 'pm_kelly_settings_unreadable:';
 
 const JOURNAL_LIST_SIZE = 200;
 
@@ -37,24 +40,33 @@ export function onKellySettingsChange(listener) {
   return () => { settingsListeners.delete(listener); window.removeEventListener('storage', onStorage); };
 }
 
+/** Stored text → the settings, {} without any, or null when it cannot be read. */
+function parseSettings(text) {
+  if (text == null) return {};
+  try {
+    const stored = JSON.parse(text);
+    return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : null;
+  } catch { return null; }
+}
+/** Whether settings are stored that cannot be read, so that the defaults are used. */
+export const areKellySettingsUnreadable = () => parseSettings(readSetting(SETTINGS_KEY)) === null;
+
 /** The saved settings; a missing or damaged one falls back to its default. Settings of deleted features are kept. */
 export function getKellySettings() {
-  let stored = null;
-  try { stored = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch { /* unreadable: the defaults */ }
-  const settings = { ...(stored && typeof stored === 'object' ? stored : null) };
+  const settings = { ...parseSettings(readSetting(SETTINGS_KEY)) };
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     if (!(Number.isFinite(settings[key]) && settings[key] >= 0)) settings[key] = value;
   }
   return settings;
 }
 
-/** @returns {boolean} whether the browser stored them */
+/** If the browser does not store them, they count until the app is closed: see keptSettings.js. */
 export function saveKellySettings(settings) {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch { return false; }
+  keepSetting(SETTINGS_KEY, JSON.stringify(settings), () => {
+    const stored = localStorage.getItem(SETTINGS_KEY);
+    if (!parseSettings(stored)) localStorage.setItem(SETTINGS_BACKUP_PREFIX + Date.now(), stored);
+  });
   settingsListeners.forEach((listener) => listener());
-  return true;
 }
 
 // ─── Core Kelly Calculation ─────────────────────────────────────────
@@ -492,8 +504,23 @@ export function onJournalChange(listener) {
   return () => { journalListeners.delete(listener); window.removeEventListener('storage', onStorage); };
 }
 
-/** @returns {object|null} the entry as stored, or null if the browser refused to store it */
-export function saveJournalEntry(entry) {
+/**
+ * What of the journal cannot be read: 'all' of what is stored, 'earlier' for a
+ * copy made before new entries were saved, or null.
+ */
+export function unreadableJournal() {
+  try {
+    const stored = localStorage.getItem(JOURNAL_KEY);
+    if (stored != null && !parseJournal(stored)) return 'all';
+    return hasStored(JOURNAL_BACKUP_PREFIX) ? 'earlier' : null;
+  } catch { return null; }
+}
+
+/**
+ * @param {function} [onFailure] — gets the reason, a sentence for the user, if it was not stored. The same below.
+ * @returns {object|null} the entry as stored, or null if it was not
+ */
+export function saveJournalEntry(entry, onFailure) {
   try {
     const newEntry = {
       id: `j_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -505,55 +532,56 @@ export function saveJournalEntry(entry) {
     };
     writeJournal([newEntry, ...getAllJournalEntries()]);
     return newEntry;
-  } catch { return null; }
+  } catch (e) {
+    onFailure?.(whyNotStored(e));
+    return null;
+  }
 }
 
-export function addReEvaluation(entryId, reEval) {
+/** Change the stored list. `change` returns the new one, or null for no change. → whether it was stored */
+function changeJournal(entryId, change, onFailure) {
   try {
     const entries = getAllJournalEntries();
     const entry = entries.find((e) => e.id === entryId);
-    if (!entry) return false;
-    entry.reEvaluations = [...(entry.reEvaluations ?? []), { timestamp: new Date().toISOString(), ...reEval }];
-    writeJournal(entries);
+    if (!entry) {
+      onFailure?.('This entry is not in your journal any more.');
+      return false;
+    }
+    const next = change(entries, entry);
+    if (!next) return false;
+    writeJournal(next);
     return true;
-  } catch { return false; }
+  } catch (e) {
+    onFailure?.(whyNotStored(e));
+    return false;
+  }
 }
 
-export function resolveJournalEntry(entryId, outcome, { auto = false } = {}) {
-  try {
-    const entries = getAllJournalEntries();
-    const entry = entries.find((e) => e.id === entryId);
-    if (!entry) return false;
-    if (auto && entry.resolved) return false; // resolved by hand while the lookup ran
+export function addReEvaluation(entryId, reEval, onFailure) {
+  return changeJournal(entryId, (entries, entry) => {
+    entry.reEvaluations = [...(entry.reEvaluations ?? []), { timestamp: new Date().toISOString(), ...reEval }];
+    return entries;
+  }, onFailure);
+}
+
+export function resolveJournalEntry(entryId, outcome, { auto = false, onFailure } = {}) {
+  return changeJournal(entryId, (entries, entry) => {
+    if (auto && entry.resolved) return null; // resolved by hand while the lookup ran
     entry.resolved = true;
     entry.outcome = outcome; // 'WIN', 'LOSS', or 'SCRATCH'
     entry.resolvedAt = new Date().toISOString();
     if (auto) entry.autoResolved = true; // from the market's settlement, not by hand
-    writeJournal(entries);
-    return true;
-  } catch { return false; }
+    return entries;
+  }, onFailure);
 }
 
 /** Merge fields into an entry (auto-resolution check stamps, markouts). */
 export function updateJournalEntry(entryId, patch) {
-  try {
-    const entries = getAllJournalEntries();
-    const entry = entries.find((e) => e.id === entryId);
-    if (!entry) return false;
-    Object.assign(entry, patch);
-    writeJournal(entries);
-    return true;
-  } catch { return false; }
+  return changeJournal(entryId, (entries, entry) => { Object.assign(entry, patch); return entries; });
 }
 
-export function deleteJournalEntry(entryId) {
-  try {
-    const before = getAllJournalEntries();
-    const entries = before.filter((e) => e.id !== entryId);
-    if (entries.length === before.length) return false;
-    writeJournal(entries);
-    return true;
-  } catch { return false; }
+export function deleteJournalEntry(entryId, onFailure) {
+  return changeJournal(entryId, (entries, entry) => entries.filter((e) => e !== entry), onFailure);
 }
 
 // ─── Calibration Tracking ───────────────────────────────────────────
@@ -755,6 +783,31 @@ export function outcomeFromSettledMarket(entry, rawMarket) {
   else if (Math.abs(yes - 0.5) < 0.01 && Math.abs(no - 0.5) < 0.01) return 'SCRATCH';
   else return null; // closed but not settled yet
   return (entry.side === 'YES') === yesWon ? 'WIN' : 'LOSS';
+}
+
+/** What a result means for a bet on `side`. */
+const betOutcome = (side, result) => (result === 'VOID' ? 'SCRATCH' : result === side ? 'WIN' : 'LOSS');
+/** The result that an entry's outcome stands for: 'YES', 'NO' or 'VOID'. */
+export const resultOfEntry = ({ side, outcome }) => (outcome === 'SCRATCH' ? 'VOID' : (outcome === 'WIN') === (side === 'YES') ? 'YES' : 'NO');
+
+/**
+ * The website changed a result later: correct the entries that the app resolved
+ * by itself. What was there stays in `earlier`, with its date.
+ * @param {object[]} entries — of one market
+ */
+export function correctJournal(entries, result, now = Date.now()) {
+  const ids = new Set(entries.filter((e) => e.autoResolved).map((e) => e.id));
+  const all = getAllJournalEntries();
+  let changed = false;
+  for (const entry of all) {
+    const outcome = betOutcome(entry.side, result);
+    if (!ids.has(entry.id) || !entry.autoResolved || entry.outcome === outcome) continue;
+    entry.earlier = [...(entry.earlier ?? []), { outcome: entry.outcome, resolvedAt: entry.resolvedAt ?? null }];
+    Object.assign(entry, { outcome, resolvedAt: new Date(now).toISOString() });
+    changed = true;
+  }
+  if (!changed) return;
+  try { writeJournal(all); } catch (e) { console.warn('[KellyEngine] Could not save the changed result:', e.message); }
 }
 
 /** Unresolved entries that may have settled: past their end date, or with none recorded. */

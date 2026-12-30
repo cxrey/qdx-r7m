@@ -11,11 +11,11 @@ import { runSpreadBatch, runFlowBatch, runGapFill, needsSpread, needsFlow, noteS
 import { daysLeftText } from '../utils/daysLeft';
 import { isDataApiRateLimited } from '../dataApi';
 import {
-  ROW_HEIGHT, HEADER_HEIGHT, FOOTER_HEIGHT, BANNER_HEIGHT, CYAN,
+  ROW_HEIGHT, HEADER_HEIGHT, FOOTER_HEIGHT, CYAN,
   SPREAD_BATCH_START, FLOW_BATCH_START,
   SPREAD_CACHE_CAP,
 } from '../uiConfig';
-import { isClobRateLimited, clearClobRateLimit, onClobRateLimitChange, getClobRecoverySeconds } from '../clobRateLimit';
+import { isClobRateLimited } from '../clobRateLimit';
 import { acquireClobSlot, hasClobSlotAvailable } from '../clobConcurrency';
 
 // Pre-warm: download + parse chunk during idle time so first expand is instant
@@ -89,31 +89,12 @@ function VirtualRow({
   );
 }
 
-function RateLimitBanner() {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => tick((n) => n + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <div className="flex items-center justify-between px-4 py-2 bg-red-900/40 border-b border-red-800 text-xs shrink-0">
-      <span className="text-red-300">Polymarket is limiting order book requests — background fetches paused for {getClobRecoverySeconds()}s</span>
-      <button
-        onClick={() => clearClobRateLimit()}
-        className="text-red-400 hover:text-red-200 font-medium transition-colors"
-      >
-        Dismiss
-      </button>
-    </div>
-  );
-}
-
 /**
  * `empty`: what to show in place of the rows when there are none;
- * `openNotice`: what the open market's panel says about its place in the list;
+ * `openNews`: what the open market's panel says besides, see MarketDetailPanel;
  * `onOpenChange`: gets the ID of the open market, or null
  */
-export default function ResultsTable({ markets, lookupState, onClearSearch, filters, showEvents = false, empty = 'No markets match your filters.', openNotice, leaderboardReady, priceFlashes, onLivePriceUpdate, onVisibleMarkets, onOpenChange }) {
+export default function ResultsTable({ markets, lookupState, onClearSearch, filters, showEvents = false, empty = 'No markets match your filters.', openNews, leaderboardReady, priceFlashes, onLivePriceUpdate, onVisibleMarkets, onOpenChange }) {
   const listRef = useRef(null);
   const containerRef = useRef(null);
   const [scrollWidth, setScrollWidth] = useState(0);
@@ -162,13 +143,6 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
     acquireSlot: acquireClobSlot,
     hasSlotAvailable: hasClobSlotAvailable,
   }), []);
-
-  // CLOB rate limit circuit breaker (shared module)
-  const [clobRateLimited, setClobRateLimited] = useState(isClobRateLimited);
-
-  useEffect(() => {
-    return onClobRateLimitChange(setClobRateLimited);
-  }, []);
 
   const isApiFetched = lookupState?.isLookupActive && lookupState.fetchedMarkets.length > 0;
   const foundInLoadedId = lookupState?.foundInLoadedId;
@@ -236,12 +210,12 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   const openMarketPanel = useMemo(() => openMarket && createPortal(
     <ErrorBoundary name="MarketDetailPanel">
       <Suspense fallback={<div className="h-20 animate-pulse bg-gray-800/50 rounded" />}>
-        <MarketDetailPanel market={openMarket} notice={openNotice} onBookData={handleBookData} onFlowData={handleFlowData} onLivePriceUpdate={onLivePriceUpdate} />
+        <MarketDetailPanel market={openMarket} news={openNews} onBookData={handleBookData} onFlowData={handleFlowData} onLivePriceUpdate={onLivePriceUpdate} />
       </Suspense>
     </ErrorBoundary>,
     openPanel.node,
     openMarket.id,
-  ), [openMarket, openNotice, openPanel, handleBookData, handleFlowData, onLivePriceUpdate]);
+  ), [openMarket, openNews, openPanel, handleBookData, handleFlowData, onLivePriceUpdate]);
 
   // When the open market moves to another row, scroll along so that it stays
   // where it was on screen, unless it had been scrolled out of view.
@@ -485,9 +459,6 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
         <div className="hidden md:block" title="Different wallets that traded in the last 24 hours: those that bought Yes or sold No · those that bought No or sold Yes. A wallet that did both is in both.">Wallets 24h</div>
       </div>
 
-      {/* CLOB rate limit warning banner */}
-      {clobRateLimited && <RateLimitBanner />}
-
       {/* Virtualized rows */}
       <div className="flex-1 min-h-0">
         {markets.length === 0 ? (
@@ -507,7 +478,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
                 return { start: visible.startIndex, stop: visible.stopIndex };
               });
             }}
-            style={{ height: `${containerHeight - HEADER_HEIGHT - FOOTER_HEIGHT - (clobRateLimited ? BANNER_HEIGHT : 0)}px`, width: '100%' }}
+            style={{ height: `${containerHeight - HEADER_HEIGHT - FOOTER_HEIGHT}px`, width: '100%' }}
           />
         )}
       </div>

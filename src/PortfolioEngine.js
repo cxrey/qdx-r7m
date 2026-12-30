@@ -6,6 +6,8 @@
 
 import { dataApiGet, toV1Row } from './dataApi';
 import { outcomeNames, yesFirst } from './utils/outcomes';
+import { keepSetting, readSetting } from './keptSettings';
+import { hasStored } from './storageFailure';
 
 // ── localStorage keys (grouped at top for visibility) ──
 export const MANUAL_KEY = 'polymarket-portfolio-manual';
@@ -285,18 +287,24 @@ export function priceManualPosition(mp, marketLookup, lookedUp) {
   const value = valuedAt(mp, sidePrice(mp.side, loaded || fetched));
   if (value.priceUnavailable) value.currentPrice = sidePrice(mp.side, market) ?? mp.currentPrice;
 
-  return { ...mp, market, ...value, source: 'manual' };
+  return { ...mp, market, ...value, source: 'manual', pricedAt: fetched?.pricedAt };
 }
 
 // ── Manual Position Storage ──
 
 export function getStoredWallet() {
-  return localStorage.getItem(WALLET_KEY) || null;
+  return readSetting(WALLET_KEY) || null;
 }
 
 export function setStoredWallet(address) {
-  if (address) localStorage.setItem(WALLET_KEY, address);
-  else localStorage.removeItem(WALLET_KEY);
+  keepSetting(WALLET_KEY, address || null);
+}
+
+/** Calls `listener` when another tab connects or disconnects a wallet. Returns a function that stops it. */
+export function onStoredWalletChange(listener) {
+  const onStorage = (e) => { if (e.key === null || e.key === WALLET_KEY) listener(); };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
 }
 
 /** Stored text → its positions, and whether all of it could be read. */
@@ -318,6 +326,15 @@ export function getManualPositions() {
   } catch {
     return [];
   }
+}
+
+/** What of the positions cannot be read: 'all' or 'some' of what is stored, 'earlier' for a copy made before a change, or null. */
+export function unreadablePositions() {
+  try {
+    const { positions, readable } = parseManual(localStorage.getItem(MANUAL_KEY));
+    if (!readable) return positions.length > 0 ? 'some' : 'all';
+    return hasStored(MANUAL_BACKUP_PREFIX) ? 'earlier' : null;
+  } catch { return null; }
 }
 
 /** Throws when the browser refuses. If the copy fails so does the save: unreadable text is never lost. */

@@ -6,13 +6,21 @@ import { processAllInWorker, terminateAnalysisWorker } from '../workerManager';
 const MAX_RETRIES = 2;
 const RETRY_DELAY_MS = 2000;
 
-/** The market list: loaded when the app starts and again on `refresh`. */
+const FRESH = { failures: 0, partial: false, refused: false };
+
+/**
+ * The market list: loaded when the app starts and again on `refresh`.
+ * `failures`: how many loads in a row have failed, those in the background too;
+ * `partial`: only a part of the list came last time; `refused`: the website said
+ * "too many requests" then.
+ */
 export function useMarkets() {
   const [rawMarkets, setRawMarkets] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [progress, setProgress] = useState(0);
   const [lastFetch, setLastFetch] = useState(null);
+  const [state, setState] = useState(FRESH);
   const controllerRef = useRef(null);
   const marketsRef = useRef(rawMarkets);
   marketsRef.current = rawMarkets;
@@ -46,8 +54,10 @@ export function useMarkets() {
         }
       }
       if (signal.aborted) return;
+      const refused = crawl?.rateLimited === true;
       if (!crawl?.markets.length) {
-        setError(crawl?.rateLimited
+        setState((prev) => ({ ...prev, failures: prev.failures + 1, refused }));
+        setError(refused
           ? 'Failed to fetch markets: Polymarket is limiting requests. Wait a minute, then click Refresh.'
           : 'Failed to fetch markets after multiple attempts. Click Refresh to try again.');
         return;
@@ -60,8 +70,12 @@ export function useMarkets() {
       if (signal.aborted) return;
       setRawMarkets(merged);
       setLastFetch(new Date());
+      setState({ ...FRESH, partial: !crawl.complete, refused });
     } catch (err) {
-      if (!signal.aborted) setError(err.message);
+      if (!signal.aborted) {
+        setError(err.message);
+        setState((prev) => ({ ...prev, failures: prev.failures + 1, refused: false }));
+      }
     } finally {
       if (!signal.aborted) setLoading(false);
     }
@@ -76,7 +90,12 @@ export function useMarkets() {
   }, [loadMarkets]);
 
   // A background refresh replaced the list
-  const noteRefreshed = useCallback(() => setLastFetch(new Date()), []);
+  const noteRefreshed = useCallback((complete = true) => {
+    setLastFetch(new Date());
+    setState({ ...FRESH, partial: !complete });
+    setError(null);
+  }, []);
+  const noteRefreshFailed = useCallback(() => setState((prev) => ({ ...prev, failures: prev.failures + 1 })), []);
 
-  return { rawMarkets, setRawMarkets, loading, error, progress, lastFetch, refresh: loadMarkets, noteRefreshed };
+  return { rawMarkets, setRawMarkets, loading, error, progress, lastFetch, ...state, refresh: loadMarkets, noteRefreshed, noteRefreshFailed };
 }

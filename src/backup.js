@@ -8,20 +8,20 @@
  * file is added or, when the browser is out of space, nothing.
  */
 import { PREFIX as ESTIMATE_PREFIX, BACKUP_PREFIX as ESTIMATE_COPY } from './estimates';
-import { SETTINGS_KEY, JOURNAL_KEY, JOURNAL_BACKUP_PREFIX } from './KellyEngine';
+import { SETTINGS_KEY, SETTINGS_BACKUP_PREFIX as SETTINGS_COPY, JOURNAL_KEY, JOURNAL_BACKUP_PREFIX } from './KellyEngine';
+import { AUTO_KEY, keepSetting, readSetting } from './keptSettings';
+import { whyNotStored } from './storageFailure';
 import { MANUAL_KEY, MANUAL_BACKUP_PREFIX, WALLET_KEY } from './PortfolioEngine';
 
 const APP = 'polymarket-scanner';
 const FORMAT = 1;
-const AUTO_REFRESH_KEY = 'polymarket-scanner-auto-refresh';
-const LAST_EXPORT_KEY = 'polymarket-scanner-last-export';
-const SETTINGS_COPY = 'pm_kelly_settings_unreadable:';
+export const LAST_EXPORT_KEY = 'polymarket-scanner-last-export';
 const REMIND_AFTER_MS = 7 * 86_400_000;
 
 const isOurs = (key) => /^(pm_|polymarket[-_])/.test(key) && key !== LAST_EXPORT_KEY;
-/** What the app downloads again or finds out again. The history of messages is about this browser: see messages.js and resultWatch.js. */
-const isCache = (key) => /^(pm_history|pm_watched_results|pm_leaderboard_cache|pm_wallet_hist_|pm_tradeflow_|polymarket_base_rates|polymarket-portfolio-cache)/.test(key);
-const isMain = (key) => key.startsWith(ESTIMATE_PREFIX) || [SETTINGS_KEY, JOURNAL_KEY, MANUAL_KEY, WALLET_KEY, AUTO_REFRESH_KEY].includes(key);
+/** What the app downloads again or finds out again. The history of messages is about this browser: see messages.js, resultWatch.js and marketFacts.js. */
+const isCache = (key) => /^(pm_history|pm_watched_results|pm_market_facts|pm_leaderboard_cache|pm_wallet_hist_|pm_tradeflow_|polymarket_base_rates|polymarket-portfolio-cache)/.test(key);
+const isMain = (key) => key.startsWith(ESTIMATE_PREFIX) || [SETTINGS_KEY, JOURNAL_KEY, MANUAL_KEY, WALLET_KEY, AUTO_KEY].includes(key);
 const isCopy = (key) => key.includes('unreadable:');
 
 const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -67,7 +67,7 @@ export function exportData(now = Date.now()) {
       const settings = parse(text);
       if (isObject(settings)) file.settings.sizer = settings; else file.other[SETTINGS_COPY + now] = text;
     } else if (key === WALLET_KEY) file.settings.wallet = text;
-    else if (key === AUTO_REFRESH_KEY) file.settings.autoRefresh = text;
+    else if (key === AUTO_KEY) file.settings.autoRefresh = text;
     else if (!isCache(key)) file.other[key] = text;
   }
   return JSON.stringify(file, null, 1);
@@ -197,7 +197,7 @@ function plan(file, now, store) {
     if (!isObject(here) || content(merged) !== content(here)) { store.set(SETTINGS_KEY, JSON.stringify(merged)); notes.push('added'); }
     if (Object.entries(settings.sizer).some(([k, v]) => v != null && content(v) !== content(merged[k]))) notes.push('kept');
   } else if (settings.sizer !== undefined) result.skipped++;
-  for (const [name, key] of [['wallet', WALLET_KEY], ['autoRefresh', AUTO_REFRESH_KEY]]) {
+  for (const [name, key] of [['wallet', WALLET_KEY], ['autoRefresh', AUTO_KEY]]) {
     const value = settings[name];
     if (value === undefined) continue;
     if (typeof value !== 'string' || !SETTING_IS_VALID[name](value)) result.skipped++;
@@ -226,6 +226,7 @@ export function importData(text, now = Date.now()) {
   if (file.format > FORMAT) return { ok: false, error: 'This file was made by a newer version of this app. Nothing was imported.' };
   const before = new Map();
   try {
+    const nothingWaits = firstNotExported() == null;
     const store = new Map();
     const result = plan(file, now, store);
     for (const [key, value] of store) {
@@ -233,6 +234,9 @@ export function importData(text, now = Date.now()) {
       localStorage.setItem(key, value);
       before.set(key, old);
     }
+    // Then the file is an export of all that is here now
+    const madeAt = timeOf(file.exportedAt);
+    if (nothingWaits && madeAt > (lastExport() ?? 0) && madeAt <= now) markExported(madeAt);
     window.dispatchEvent(new StorageEvent('storage', { key: null })); // every screen reads its data again
     return { ok: true, ...result };
   } catch (e) {
@@ -240,7 +244,7 @@ export function importData(text, now = Date.now()) {
     for (const [key, old] of before) if (old == null) localStorage.removeItem(key);
     for (const [key, old] of before) if (old != null) localStorage.setItem(key, old);
     console.warn('[backup] Import failed:', e.message);
-    return { ok: false, error: 'This browser refused to store the data: its storage may be full or turned off. Nothing was imported.' };
+    return { ok: false, error: `Nothing was imported. ${whyNotStored(e)}` };
   }
 }
 
@@ -264,19 +268,37 @@ export function onExported(listener) {
 }
 
 export function markExported(now = Date.now()) {
-  try { localStorage.setItem(LAST_EXPORT_KEY, new Date(now).toISOString()); } catch { /* the reminder stays */ }
+  keepSetting(LAST_EXPORT_KEY, new Date(now).toISOString());
   exportListeners.forEach((listener) => listener());
 }
 
 /** When the data was last exported (ms), or null. */
 export function lastExport() {
-  try { return Date.parse(localStorage.getItem(LAST_EXPORT_KEY)) || null; } catch { return null; }
+  return Date.parse(readSetting(LAST_EXPORT_KEY)) || null;
 }
 
-/** @returns {{ days: number|null } | null} days since the last export if that is more than 7, days: null if there was none, null if there is nothing to remind of */
+/** When the user entered each estimate, journal entry, result and position that is saved. 0 where that is not known. */
+function timesEntered() {
+  const list = (key) => { const x = parse(localStorage.getItem(key)); return Array.isArray(x) ? x.filter(isObject) : x == null && localStorage.getItem(key) == null ? [] : [{}]; };
+  return [
+    ...storedKeys().filter((key) => key.startsWith(ESTIMATE_PREFIX)).flatMap((key) => parse(localStorage.getItem(key))?.versions ?? [{}]).map((v) => timeOf(v?.at)),
+    ...storedKeys().filter(isCopy).map(() => 0),
+    ...list(JOURNAL_KEY).flatMap((e) => [timeOf(e.createdAt), ...(e.reEvaluations ?? []).map((r) => timeOf(r?.timestamp)), ...(e.resolvedAt && !e.autoResolved ? [timeOf(e.resolvedAt)] : [])]),
+    ...list(MANUAL_KEY).map((p) => Number(p.addedAt) || 0),
+  ];
+}
+
+/** When the user entered the first thing that is in no export yet (ms), or null. */
+function firstNotExported() {
+  try {
+    const last = lastExport() ?? -1;
+    const times = timesEntered().filter((at) => at > last);
+    return times.length > 0 ? times.reduce((a, b) => Math.min(a, b)) : null;
+  } catch { return null; }
+}
+
+/** Row 9. @returns {{ last: number|null } | null} the last export, if something was entered since that has waited for 7 days, else null */
 export function exportReminder(now = Date.now()) {
-  if (!hasSavedData()) return null;
-  const last = lastExport();
-  if (last == null) return { days: null };
-  return now - last > REMIND_AFTER_MS ? { days: Math.floor((now - last) / 86_400_000) } : null;
+  const first = firstNotExported();
+  return first != null && now - first >= REMIND_AFTER_MS ? { last: lastExport() } : null;
 }

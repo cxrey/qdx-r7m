@@ -13,7 +13,6 @@ export const PINK = '#ff4d6a';
 export const ROW_HEIGHT = 44;        // collapsed row (dynamic measurement via useDynamicRowHeight handles expanded)
 export const HEADER_HEIGHT = 36;     // column header bar
 export const FOOTER_HEIGHT = 32;     // results count bar
-export const BANNER_HEIGHT = 32;     // rate limit warning banner
 
 // ── Background fetch delays (ms) ────────────────────────────────
 // Sequential fetches use these delays between requests to avoid

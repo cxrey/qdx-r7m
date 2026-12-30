@@ -2,12 +2,19 @@
  * PortfolioDashboard — what you hold: wallet connection, totals, the positions
  * table and the decision journal.
  */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
+import MarketStatus from './MarketStatus';
+import { factOf } from '../marketFacts';
+import { useNow } from '../hooks/useNow';
+import { positionPriceText } from '../utils/dataStatus';
 import CalibrationTracker from './CalibrationTracker';
 import { formatPrice } from '../formatters';
 import { STALE_PRICE } from '../utils/quotePrice';
 import { daysLeftText } from '../utils/daysLeft';
 import { sideLabel } from '../estimates';
+import { wonText } from '../messageText';
+import { unreadablePositions, WALLET_KEY } from '../PortfolioEngine';
+import NotSaved from './NotSaved';
 
 const VALID_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
 const NONE = '\u2014';
@@ -144,15 +151,26 @@ function StatCard({ label, value, subtitle, className = 'text-gray-200' }) {
 }
 
 // ── Positions Table ──
+/** Row 19: how a settled holding in the wallet turned out, while it is worth something there. */
+function notCollectedText({ source, resolved, side, currentPrice, currentValue, market }) {
+  const settled = resolved || market.result;
+  if (source !== 'wallet' || !settled || !(currentValue > 0)) return null;
+  const how = currentPrice === 1 && side ? `Resolved: ${wonText(market, side)}.` : currentPrice === 0.5 ? 'Resolved with no winner.' : 'Resolved.';
+  return `${how} Not collected yet on Polymarket.`;
+}
+
+const NO_FACTS = {};
 const COLUMNS = 'grid grid-cols-[1fr_60px_60px_60px_70px_70px_60px_70px_90px_50px_60px] gap-1 px-3';
 
-function PositionRow({ pos, onRemove, note }) {
+function PositionRow({ pos, onRemove, note, fact, oldPrice }) {
   const { market } = pos;
   const change = pnl(pos);
   const pct = pnlPct(pos);
   const side = pos.side ? sideLabel(market, pos.side) : 'not known';
+  const notCollected = notCollectedText(pos);
   return (
-    <div className={`${COLUMNS} py-2 items-center text-xs border-b border-gray-800/50`}>
+    <div className="py-2 text-xs border-b border-gray-800/50">
+    <div className={`${COLUMNS} items-center`}>
       <div className="truncate text-gray-200 pr-1" title={market.question}>
         {market.question}
         {pos.source === 'manual' && <span className="ml-1 text-[9px] text-gray-600 bg-gray-800 px-1 rounded">Manual</span>}
@@ -183,10 +201,14 @@ function PositionRow({ pos, onRemove, note }) {
         )}
       </div>
     </div>
+    <MarketStatus fact={fact} className="px-3 pt-0.5" />
+    {notCollected && <div data-not-collected className="px-3 pt-0.5 text-[11px] text-emerald-300">{notCollected}</div>}
+    {oldPrice && <div data-old-price className="px-3 pt-0.5 text-[11px] text-gray-400">{oldPrice}</div>}
+    </div>
   );
 }
 
-function PositionsTable({ positions, countedInWallet, onRemove }) {
+function PositionsTable({ positions, countedInWallet, onRemove, facts, oldPrice }) {
   const [sortBy, setSortBy] = useState('value');
   const sorted = [...positions].sort(SORT_OPTIONS.find((o) => o.value === sortBy).compare);
 
@@ -221,7 +243,7 @@ function PositionsTable({ positions, countedInWallet, onRemove }) {
         </div>
 
         <div className="max-h-[400px] overflow-y-auto">
-          {sorted.map((pos, i) => <PositionRow key={i} pos={pos} onRemove={onRemove} />)}
+          {sorted.map((pos, i) => <PositionRow key={i} pos={pos} onRemove={onRemove} fact={factOf(facts, pos.market)} oldPrice={oldPrice(pos)} />)}
           {countedInWallet.map((pos, i) => (
             <PositionRow key={`wallet-${i}`} pos={pos} onRemove={onRemove} note="also in your wallet, not counted again" />
           ))}
@@ -231,19 +253,48 @@ function PositionsTable({ positions, countedInWallet, onRemove }) {
   );
 }
 
+const UNREADABLE = { all: 'Your positions', some: 'Some of your positions', earlier: 'Some positions that you had entered earlier' };
+
+const short = (address) => `${address.slice(0, 4)}…${address.slice(-2)}`;
+/** Row 35. `other`: see usePortfolio. */
+function OtherWallet({ here, other, onSwitch }) {
+  if (other === undefined) return null;
+  const [said, action] = other == null
+    ? [`Another tab has disconnected the wallet. This tab still shows ${short(here)}.`, 'Disconnect here too']
+    : here == null
+      ? [`Another tab now uses the wallet ${short(other)}.`, 'Use it here too']
+      : [`Another tab now uses a different wallet. This tab still shows ${short(here)}.`, 'Switch'];
+  return (
+    <div role="status" data-other-wallet className="text-xs text-amber-300">
+      {said} <button onClick={() => onSwitch(other)} className="underline hover:text-white">{action}</button>
+    </div>
+  );
+}
+
 // ── Main Dashboard ──
-export default function PortfolioDashboard({ portfolio }) {
+/**
+ * `facts`: what the website says about the user's markets, from useResultWatch;
+ * `listAt`: when the market list was loaded; `priceTime`: from useAutoRefresh
+ */
+export default function PortfolioDashboard({ portfolio, facts = NO_FACTS, listAt = null, priceTime = () => 0 }) {
+  const now = useNow(30_000);
   const {
-    walletAddress, connectWallet, disconnectWallet,
+    walletAddress, otherWallet, connectWallet, disconnectWallet,
     loading, error, lastRefresh, refreshPositions,
-    allPositions, countedInWallet = [], removeManualPosition,
+    manualPositions, allPositions, countedInWallet = [], removeManualPosition,
     summary, hasPortfolio,
   } = portfolio;
-  const [removeFailed, setRemoveFailed] = useState(false);
+  const [notRemoved, setNotRemoved] = useState(null); // why
+  // Read again whenever they may have changed: positions here or, with a new list, in another tab
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const unreadable = useMemo(unreadablePositions, [manualPositions]);
 
   const handleRemove = useCallback((pos) => {
     const what = `${pos.size} ${pos.side ? sideLabel(pos.market, pos.side) : ''} shares of "${pos.market.question}"`;
-    if (window.confirm(`Remove your entry of ${what}? This cannot be undone.`)) setRemoveFailed(!removeManualPosition(pos.stored));
+    if (window.confirm(`Remove your entry of ${what}? This cannot be undone.`)) {
+      setNotRemoved(null);
+      removeManualPosition(pos.stored, setNotRemoved);
+    }
   }, [removeManualPosition]);
 
   return (
@@ -274,6 +325,9 @@ export default function PortfolioDashboard({ portfolio }) {
         )}
       </div>
 
+      <NotSaved setting={WALLET_KEY} label="Wallet" />
+      <OtherWallet here={walletAddress} other={otherWallet} onSwitch={connectWallet} />
+
       {/* Loading state */}
       {loading && !hasPortfolio && (
         <div className="text-center py-8 text-gray-500 text-sm">
@@ -290,17 +344,21 @@ export default function PortfolioDashboard({ portfolio }) {
           </div>
         </div>
       )}
-      {removeFailed && <div className="text-xs text-amber-400">Not removed: this browser refused to store the change.</div>}
+      {notRemoved && <div className="text-xs text-amber-400">Not removed. {notRemoved}</div>}
+      {unreadable && <div role="status" className="text-xs text-amber-300">{UNREADABLE[unreadable]} could not be read. They are still stored, unchanged.</div>}
 
       {hasPortfolio && (
         <>
           <SummaryBar summary={summary} />
-          <PositionsTable positions={allPositions} countedInWallet={countedInWallet} onRemove={handleRemove} />
+          <PositionsTable
+            positions={allPositions} countedInWallet={countedInWallet} onRemove={handleRemove} facts={facts}
+            oldPrice={(pos) => positionPriceText(pos, { listAt, walletAt: lastRefresh?.getTime() ?? null, liveAt: priceTime, now: Math.max(now, listAt ?? 0) })}
+          />
         </>
       )}
 
       {/* Decision Journal (always visible, independent of wallet) */}
-      <CalibrationTracker />
+      <CalibrationTracker facts={facts} />
 
       {/* Empty state */}
       {!hasPortfolio && !loading && !error && (

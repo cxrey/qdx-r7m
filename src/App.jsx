@@ -1,5 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import { flushSync } from 'react-dom';
+import { OwnServerBar, PauseBar } from './components/Bars';
+import { ListStatus, OldPrices, PriceStatus } from './components/DataStatus';
 import ExportReminder from './components/ExportReminder';
 import FilterPanel from './components/FilterPanel';
 import ResultsTable from './components/ResultsTable';
@@ -7,6 +9,7 @@ import SearchStatus from './components/SearchStatus';
 import History from './components/History';
 import LeftLine, { LeftMarket } from './components/LeftLine';
 import LookupMessage from './components/LookupMessage';
+import NotSaved from './components/NotSaved';
 import PopUps from './components/PopUps';
 
 // Code-split heavy tab components
@@ -14,6 +17,7 @@ const PortfolioDashboard = lazy(() => import('./components/PortfolioDashboard'))
 const EstimatesPage = lazy(() => import('./components/EstimatesPage'));
 import { useMarkets } from './hooks/useMarkets';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
+import { AUTO_KEY } from './keptSettings';
 import { useDebounce } from './hooks/useDebounce';
 import { useDirectLookup } from './hooks/useDirectLookup';
 import { useOpenMarkets } from './hooks/useOpenMarkets';
@@ -21,7 +25,9 @@ import { usePortfolio } from './hooks/usePortfolio';
 import { useBackup } from './hooks/useBackup';
 import { useListWatch } from './hooks/useListWatch';
 import { useMessages } from './hooks/useMessages';
+import { usePauses } from './hooks/usePauses';
 import { useResultWatch } from './hooks/useResultWatch';
+import { factOf } from './marketFacts';
 import { messages } from './messages';
 import { whenText } from './formatters';
 import { PortfolioProvider } from './contexts/PortfolioContext';
@@ -36,12 +42,6 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { PRICE_THROTTLE_MS, THROTTLE_LOG_EVERY } from './uiConfig';
 import { DEFAULT_FILTERS, limitsKey, withoutLimits } from './filterDefaults';
 
-/** What the price status in the header means. */
-const PRICE_STATUS = {
-  connected: 'Prices on screen and of markets you hold update live. Beyond the first 5,000 markets, prices off screen are up to 10 minutes old, and those of markets that only a search shows are from when their list was downloaded.',
-  polling: 'No live connection: the prices on screen, of markets you hold and of the 300 markets with the most volume are read every 30 seconds, the rest every 10 minutes, except markets that only a search shows.',
-};
-
 const NO_FLASHES = {};
 const isEmpty = (obj) => Object.keys(obj).length === 0;
 const NO_MARKETS = [];
@@ -55,7 +55,8 @@ const LOOKUP_NOTES = {
 };
 
 function App() {
-  const { rawMarkets, setRawMarkets, loading, error, progress, lastFetch, refresh, noteRefreshed } = useMarkets();
+  const { rawMarkets, setRawMarkets, loading, error, progress, lastFetch, failures, partial, refused, refresh, noteRefreshed, noteRefreshFailed } = useMarkets();
+  const listAt = lastFetch?.getTime() ?? null;
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   // Search box text lives outside `filters`: only the debounced value affects
   // results, so keystrokes must not change `filters` (which would re-run
@@ -126,8 +127,9 @@ function App() {
   const {
     autoRefreshEnabled, toggleAutoRefresh, wsStatus,
     handleManualRefresh, handleHistoryPrice, watchMarkets, restoreLivePrices, noteClosed,
-    pricesDirtyRef, pendingPriceUpdatesRef,
-  } = useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed: noteRefreshed, onResolved: (id, result) => { closeEverywhere(id, result); results.resolvedLive(id, result); } });
+    pricesDirtyRef, pendingPriceUpdatesRef, dataTimes,
+  } = useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed: noteRefreshed, onRefreshFailed: noteRefreshFailed, refused, onResolved: (id, result) => { closeEverywhere(id, result); results.resolvedLive(id, result); } });
+  const pauses = usePauses();
   useEffect(() => openList.whenReplaced(restoreLivePrices), [openList, restoreLivePrices]);
 
   // Refresh renews the other markets too, if somebody is searching them
@@ -159,7 +161,7 @@ function App() {
 
   // Tells you how your markets turned out, and records it for the estimates,
   // whichever tab is open
-  const results = useResultWatch(portfolio);
+  const results = useResultWatch(portfolio, rawMarkets);
   const { popups, list: history, unread } = useMessages();
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -407,6 +409,17 @@ function App() {
   const openAnswer = gone.answers.get(openId);
   useEffect(() => { if (openAnswer?.closed) closeEverywhere(openId, openAnswer.result); }, [openAnswer, openId, closeEverywhere]);
 
+  // What else its panel says: about its result, and what the website changed
+  const openFact = openId == null ? undefined : factOf(results.facts, { id: openId });
+  const openNews = useMemo(() => ({
+    place: gone.open,
+    status: ['proposed', 'disputed'].includes(openAnswer?.status) ? openAnswer.status : null,
+    prices: openFact?.prices,
+    changes: openFact?.changes,
+  }), [gone.open, openAnswer, openFact]);
+  const { seen } = results;
+  useEffect(() => (openId == null ? undefined : () => seen(openId)), [openId, seen]);
+
   let empty;
   if (nothingFound) {
     empty = (
@@ -432,40 +445,22 @@ function App() {
   return (
     <div className="h-screen flex flex-col bg-gray-950 text-gray-100">
       {/* Top Bar */}
-      <header className="flex items-center justify-between px-4 py-3 bg-gray-900 border-b border-gray-800">
-        <div className="flex items-center gap-3">
-          <h1 className="text-lg font-bold text-emerald-400">Polymarket Scanner</h1>
-          <span className="text-xs text-gray-500">
-            {rawMarkets.length} markets loaded
-          </span>
-          {/* Live/Polling status indicator */}
-          {autoRefreshEnabled && (
-            <span className="flex items-center gap-1.5 text-xs" title={PRICE_STATUS[wsStatus]}>
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  wsStatus === 'connected' ? 'bg-emerald-400 animate-pulse' :
-                  wsStatus === 'polling' ? 'bg-yellow-400 animate-pulse' :
-                  wsStatus === 'connecting' ? 'bg-blue-400 animate-pulse' :
-                  'bg-gray-500'
-                }`}
-              />
-              <span className={
-                wsStatus === 'connected' ? 'text-emerald-400' :
-                wsStatus === 'polling' ? 'text-yellow-400' :
-                wsStatus === 'connecting' ? 'text-blue-400' :
-                'text-gray-500'
-              }>
-                {wsStatus === 'connected' ? 'Live' :
-                 wsStatus === 'polling' ? 'Polling' :
-                 wsStatus === 'connecting' ? 'Connecting...' :
-                 'Offline'}
-              </span>
+      <header className="flex flex-wrap xl:flex-nowrap gap-y-2 items-center justify-between px-4 py-3 bg-gray-900 border-b border-gray-800">
+        {/* The status has a line of its own that is as wide as the one above, so its long texts take no room from the search box */}
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-lg leading-tight font-bold text-emerald-400">Polymarket Scanner</h1>
+            <span className="text-xs text-gray-500">
+              {rawMarkets.length} markets loaded
             </span>
-          )}
+          </div>
+          <div className="flex w-0 min-w-full">
+            <PriceStatus enabled={autoRefreshEnabled} ws={wsStatus} listAt={listAt} getLive={dataTimes?.live} />
+          </div>
         </div>
 
         {/* Search Bar */}
-        <div className="flex-1 max-w-2xl mx-4 relative">
+        <div className="flex-1 min-w-64 xl:min-w-0 max-w-2xl mx-4 relative">
           <input
             type="text"
             placeholder="Search markets or paste a Polymarket link..."
@@ -485,7 +480,7 @@ function App() {
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 ml-auto">
           {/* Auto-refresh toggle */}
           <button
             onClick={toggleAutoRefresh}
@@ -539,11 +534,7 @@ function App() {
             </button>
           </div>
 
-          {lastFetch && (
-            <span className="text-xs text-gray-500">
-              Last refresh: {lastFetch.toLocaleTimeString()}
-            </span>
-          )}
+          <ListStatus listAt={listAt} failures={failures} partial={partial} enabled={autoRefreshEnabled} getNextAt={dataTimes?.nextRefreshAt} />
           <button
             onClick={refreshAll}
             disabled={loading}
@@ -555,7 +546,10 @@ function App() {
         </div>
       </header>
 
-      {error && (
+      <NotSaved setting={AUTO_KEY} label="Auto" className="shrink-0 px-4 py-1.5 text-right bg-gray-900 border-b border-gray-800" />
+      <OwnServerBar />
+      <PauseBar pauses={pauses} refused={refused} enabled={autoRefreshEnabled} getNextAt={dataTimes?.nextRefreshAt} onTry={refreshAll} trying={loading} />
+      {error && !(refused && (pauses.any || !autoRefreshEnabled)) && (
         <div className="px-4 py-2 bg-red-900/50 text-red-300 text-sm border-b border-red-800">
           Error: {error}
         </div>
@@ -589,6 +583,7 @@ function App() {
                 {!nothingFound && LOOKUP_NOTES[lookupProblem] && (
                   <div role="status" data-lookup-note className="shrink-0 px-4 py-1.5 bg-gray-900 border-b border-gray-800 text-xs text-amber-200">{LOOKUP_NOTES[lookupProblem]}</div>
                 )}
+                <OldPrices live={wsStatus === 'connected'} loaded={rawMarkets.length} filters={filters} listAt={listAt} />
                 {gone.narrow && <LeftLine left={left} onOpen={openMarket} onClose={gone.dismiss} />}
                 <ResultsTable
                   markets={filteredMarkets}
@@ -597,7 +592,7 @@ function App() {
                   filters={filters}
                   showEvents={Boolean(words)}
                   empty={empty}
-                  openNotice={gone.open}
+                  openNews={openNews}
                   onOpenChange={setOpenId}
                   leaderboardReady={leaderboardReady}
                   priceFlashes={priceFlashes}
@@ -617,7 +612,7 @@ function App() {
       ) : (
         <ErrorBoundary name="PortfolioDashboard">
           <Suspense fallback={<div className="flex-1 flex items-center justify-center text-gray-500">Loading portfolio...</div>}>
-            <PortfolioDashboard portfolio={portfolio} />
+            <PortfolioDashboard portfolio={portfolio} facts={results.facts} listAt={listAt} priceTime={dataTimes?.priceTime} />
           </Suspense>
         </ErrorBoundary>
       )}

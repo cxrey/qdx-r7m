@@ -104,8 +104,11 @@ describe('the open market in the App', () => {
     await openApp(make(0.85));
     enterEstimate(90);
     expect(await header()).toContain('no bet: The order book is loading.');
-    await act(async () => { resolve(null); });
-    expect(await header()).toContain('no bet: The order book could not be loaded, or this market has none.');
+    await act(async () => { resolve({ bids: [], asks: [], none: true }); });
+    expect(await header()).toContain('no bet: Polymarket has no order book for this market.');
+    ctl.fetchOrderBook.mockResolvedValueOnce(null);
+    await reload();
+    expect(await header()).toContain('no bet: The order book could not be loaded.');
     ctl.fetchOrderBook.mockRejectedValueOnce(new Error('offline'));
     await reload();
     expect(await header()).toContain('no bet: The order book could not be loaded.');

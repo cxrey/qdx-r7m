@@ -11,7 +11,7 @@
 import { WebSocketPriceStream } from './WebSocketPriceStream';
 import { PriceUpdateBatcher } from './PriceUpdateBatcher';
 import { fetchCatalog, fetchClosedMarkets, flattenEventsToMarkets } from './api';
-import { gammaPauseEnds, pauseGamma } from './gammaPause';
+import { gammaPauseEnds, onGammaPause, pauseGamma } from './gammaPause';
 import { CATALOG_MIN_VOLUME } from './engineConfig';
 import { processMarkets } from './processMarkets';
 import { processAllInWorker } from './workerManager';
@@ -35,7 +35,8 @@ export class RefreshManager {
    * @param {function} opts.onPriceStale      — (Map<marketId, boolean>) => void: true = the bid and
    *   offer are too far apart to give a price and no trade is known, so the last good price is out of date
    * @param {function} opts.onNewMarkets      — (processedMarkets[]) => void
-   * @param {function} opts.onFullRefresh     — (processedMarkets[]) => void
+   * @param {function} opts.onFullRefresh     — (processedMarkets[], complete) => void; complete: whether all of the catalog came
+   * @param {function} [opts.onRefreshFailed] — () => void: a full refresh brought nothing
    * @param {function} opts.onResolution      — (marketId, result) => void: 'YES', 'NO', or 'VOID' without a winner.
    *   Called again after each downloaded list, which can still have the market as open
    * @param {function} opts.onStatusChange    — ({ws, tier, message}) => void
@@ -74,6 +75,16 @@ export class RefreshManager {
     // Tier 3 abort controller
     this._tier3Controller = null;
     this._tier3Running = false;
+    this._tier3Interval = TIER3_INTERVAL;
+    this._tier3From = 0;     // the timer's last tick, or its start (ms)
+    this._tier3Due = false;  // one was refused or skipped because the website said to slow down
+    this._pauseTimer = null; // makes up for it
+    this._unsubPause = null;
+
+    // When the prices were last right: see `live` and priceTime()
+    this._live = { at: null, quoteAt: null, connection: 0 }; // of the stream that was stopped
+    this._wasLive = { at: 0, ids: new Set() };
+    this._polled = new Map(); // marketId → when it was asked for while polling (ms)
 
     // Tier 2 state
     this._tier2Running = false;
@@ -116,6 +127,7 @@ export class RefreshManager {
 
     // Subscribe to backoff multiplier changes from ApiHealthManager
     this._unsubBackoff = onBackoffChange((multiplier) => {
+      this._noteTier3Timer(TIER3_INTERVAL * multiplier);
       if (this._worker) {
         this._worker.postMessage({
           type: 'updateIntervals',
@@ -130,10 +142,12 @@ export class RefreshManager {
         }
         if (this._tier3FallbackTimer) {
           clearInterval(this._tier3FallbackTimer);
-          this._tier3FallbackTimer = setInterval(() => this._runTier3(), TIER3_INTERVAL * multiplier);
+          this._tier3FallbackTimer = setInterval(() => { this._noteTier3Timer(); this._runTier3(); }, TIER3_INTERVAL * multiplier);
         }
       }
     });
+
+    this._unsubPause = onGammaPause(() => this._waitForPauseEnd());
 
     // Listen for tab visibility
     document.addEventListener('visibilitychange', this._handleVisibility);
@@ -149,6 +163,8 @@ export class RefreshManager {
 
     // Stop WebSocket
     if (this._ws) {
+      this._live = this.live;
+      this._forgetLivePrices();
       this._ws.disconnect();
       this._ws = null;
     }
@@ -190,6 +206,10 @@ export class RefreshManager {
       clearInterval(this._tier3FallbackTimer);
       this._tier3FallbackTimer = null;
     }
+
+    clearTimeout(this._pauseTimer);
+    this._unsubPause?.();
+    this._unsubPause = null;
 
     // Unsubscribe from backoff changes
     if (this._unsubBackoff) {
@@ -255,6 +275,23 @@ export class RefreshManager {
     return this._livePrices.has(marketId);
   }
 
+  /** When the live connection last sent something, see WebSocketPriceStream; also after it was stopped. */
+  get live() {
+    return this._ws?.live.at ? this._ws.live : this._live;
+  }
+
+  /** When this market's price was last right (ms), apart from the downloaded list: now while it is live, 0 when not known. */
+  priceTime(marketId) {
+    if (this._livePrices.has(marketId)) return Date.now();
+    return Math.max(this._wasLive.ids.has(marketId) ? this._wasLive.at : 0, this._polled.get(marketId) ?? 0);
+  }
+
+  /** The stream stops: its prices were right until its last message. */
+  _forgetLivePrices() {
+    if (this._livePrices.size > 0) this._wasLive = { at: this.live.at ?? 0, ids: new Set(this._livePrices.keys()) };
+    this._livePrices.clear();
+  }
+
   /** Put the live prices and resolutions back after a downloaded market list replaced them. */
   restoreLivePrices() {
     const live = new Map([...this._livePrices, ...this._settled]);
@@ -291,13 +328,14 @@ export class RefreshManager {
     return assetIds;
   }
 
-  /** Background Gamma fetch with a timeout, cancelled by stop(). */
+  /** Background Gamma fetch with a timeout, cancelled by stop(). The time in the address gets the answer as it is now (see api.js). */
   _bgFetch(url) {
-    return fetch(url, { signal: withTimeout(this._bgController?.signal, TIMEOUT_GAMMA_PAGE) });
+    return fetch(`${url}&_=${Date.now()}`, { signal: withTimeout(this._bgController?.signal, TIMEOUT_GAMMA_PAGE) });
   }
 
   /** Called after manual refresh to reset Tier 3 timer */
   resetTier3Timer() {
+    this._noteTier3Timer();
     if (this._worker) {
       this._worker.postMessage({ type: 'resetTier3' });
     }
@@ -307,6 +345,31 @@ export class RefreshManager {
       this._tier3Controller = null;
       this._tier3Running = false;
     }
+  }
+
+  /** When the market list is refreshed again (ms), or null when that is not known. */
+  get nextRefreshAt() {
+    if (!this._enabled) return null;
+    if (this._tier3Due && Date.now() < gammaPauseEnds()) return gammaPauseEnds();
+    const next = this._tier3From + this._tier3Interval;
+    return next > Date.now() ? next : null; // the timers stood still while the computer slept
+  }
+
+  _noteTier3Timer(interval = this._tier3Interval) {
+    this._tier3Interval = interval;
+    this._tier3From = Date.now();
+  }
+
+  /** A refresh of the list was refused: make up for it when the pause ends. */
+  refreshAfterPause() {
+    this._tier3Due = true;
+  }
+
+  _waitForPauseEnd() {
+    clearTimeout(this._pauseTimer);
+    this._pauseTimer = setTimeout(() => {
+      if (this._tier3Due) this._runTier3();
+    }, gammaPauseEnds() - Date.now() + 1);
   }
 
   get wsStatus() {
@@ -364,7 +427,7 @@ export class RefreshManager {
       },
       onStatusChange: (status) => {
         this._wsStatus = status;
-        if (status !== 'connected') this._livePrices.clear();
+        if (status !== 'connected') this._forgetLivePrices();
         this._opts.onStatusChange?.({ ws: status, tier: 1, message: `WebSocket: ${status}` });
 
         if (status === 'error') {
@@ -431,6 +494,7 @@ export class RefreshManager {
 
         for (const { id, yesPrice, noPrice, priceStale } of processMarkets(data)) {
           if (yesPrice == null || noPrice == null || this._settled.has(id)) continue;
+          this._polled.set(id, Date.now());
           stale.set(id, priceStale);
           if (!priceStale) updates.set(id, { yesPrice, noPrice });
         }
@@ -448,6 +512,7 @@ export class RefreshManager {
   // ── Worker (Tier 2 & 3) ──────────────────────────────────────
 
   _startWorker() {
+    this._noteTier3Timer(TIER3_INTERVAL * getBackoffMultiplier());
     try {
       this._worker = new Worker(
         new URL('./refreshWorker.js', import.meta.url),
@@ -460,6 +525,7 @@ export class RefreshManager {
             this._runTier2();
             break;
           case 'tier3Tick':
+            this._noteTier3Timer();
             this._runTier3();
             break;
         }
@@ -478,7 +544,7 @@ export class RefreshManager {
       console.error('[RefreshManager] Worker creation failed, using setInterval fallback:', err);
       // Fallback: use main-thread timers
       this._tier2FallbackTimer = setInterval(() => this._runTier2(), TIER2_INTERVAL * getBackoffMultiplier());
-      this._tier3FallbackTimer = setInterval(() => this._runTier3(), TIER3_INTERVAL * getBackoffMultiplier());
+      this._tier3FallbackTimer = setInterval(() => { this._noteTier3Timer(); this._runTier3(); }, TIER3_INTERVAL * getBackoffMultiplier());
     }
   }
 
@@ -551,7 +617,10 @@ export class RefreshManager {
 
   async _runTier3() {
     if (!this._enabled || this._tier3Running) return;
-    if (Date.now() < gammaPauseEnds()) return; // the website said to slow down
+    if (Date.now() < gammaPauseEnds()) { // the website said to slow down
+      this._tier3Due = true;
+      return;
+    }
     this._tier3Running = true;
     // This run's own controller. resetTier3Timer()/stop() abort it and null
     // this._tier3Controller (and may start a new run) while we're awaiting;
@@ -566,12 +635,13 @@ export class RefreshManager {
     try {
       this._opts.onStatusChange?.({ ws: this.wsStatus, tier: 3, message: 'Full refresh in progress...' });
 
-      const { markets: raw, complete } = await fetchCatalog(
+      const { markets: raw, complete, rateLimited = false } = await fetchCatalog(
         null, // no progress callback for background refresh
         signal
       );
 
       if (signal.aborted) return;
+      this._tier3Due = rateLimited;
 
       // Deduplicate
       const seen = new Set();
@@ -586,6 +656,7 @@ export class RefreshManager {
       if (signal.aborted) return;
       const currentMarkets = this._opts.getCurrentMarkets?.() || [];
       // An open catalog is never empty: a server that answers that is broken
+      if (allProcessed.length === 0) this._opts.onRefreshFailed?.();
       if (allProcessed.length === 0 && currentMarkets.length > 0) {
         console.warn('[RefreshManager] Tier 3: the catalog came back empty — keeping the current markets');
         this._opts.onStatusChange?.({ ws: this.wsStatus, tier: null, message: null });
@@ -597,7 +668,7 @@ export class RefreshManager {
       // Applied even if no price moved: volumes, fees and end dates change too.
       // Removed (possibly resolved) markets drop out with the new array —
       // no per-id onResolution call needed.
-      this._opts.onFullRefresh?.(processed);
+      if (allProcessed.length > 0) this._opts.onFullRefresh?.(processed, complete);
 
       // The catalog's lastTradePrice is now newer than trades seen before the crawl
       for (const [id, trade] of this._lastTrades) if (trade.at < startedAt) this._lastTrades.delete(id);
@@ -616,6 +687,7 @@ export class RefreshManager {
     } catch (err) {
       if (err.name !== 'AbortError') {
         console.warn('[RefreshManager] Tier 3 error:', err.message);
+        this._opts.onRefreshFailed?.();
       }
     } finally {
       // A newer run may have started after this one was aborted — leave its state alone
@@ -691,7 +763,7 @@ export class RefreshManager {
   _onVisibilityChange() {
     if (document.hidden) {
       if (this._ws) this._ws.pause();
-      this._livePrices.clear(); // the stream drops quotes until the tab is back
+      this._forgetLivePrices(); // the stream drops quotes until the tab is back
     } else {
       if (this._ws) this._ws.resume();
       // If polling was active, do an immediate poll on return

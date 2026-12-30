@@ -15,9 +15,11 @@ import { formatVolume, formatPrice, formatCents } from '../formatters';
 import { computeRoundTripCostPP, computeEffectiveFeeRate, feeCents, isFeeFree, isFeeKnown } from '../feeCalculator';
 import { usePortfolioDetails } from '../contexts/PortfolioContext';
 import { STALE_PRICE } from '../utils/quotePrice';
-import { orderBookProblem, BOOK_MAX_AGE } from '../utils/orderBookStatus';
+import { orderBookProblem, BOOK_MAX_AGE, NO_BOOK } from '../utils/orderBookStatus';
+import { usePauses } from '../hooks/usePauses';
 import { endDateText, timeLeftText } from '../utils/daysLeft';
 import { closedNotice } from '../utils/listReasons';
+import { endMovedText, finalPrices, statusText } from '../messageText';
 
 // Code-split heavy components
 const KellyCalculator = lazy(() => import('./KellyCalculator'));
@@ -43,8 +45,15 @@ function useExpired(fetchedAt, maxAge) {
   return expired;
 }
 
-/** `notice`: what to say about its place in the list, or null */
-export default function MarketDetailPanel({ market, notice = null, onBookData, onFlowData, onLivePriceUpdate }) {
+const NO_NEWS = {};
+
+/**
+ * @param {object} [news] — what to say at the top:
+ *   place: a sentence about its place in the list, or null
+ *   status: 'proposed' or 'disputed' while a result is
+ *   prices, changes: from marketFacts.js, for a market of the user's
+ */
+export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, onFlowData, onLivePriceUpdate }) {
   // Full portfolio (hasPortfolio, summary) for the sizer's limits. Read from its own context: MarketRow used to
   // pass a copy with hasPortfolio stripped out, which silently disabled both.
   const portfolio = usePortfolioDetails();
@@ -78,7 +87,7 @@ export default function MarketDetailPanel({ market, notice = null, onBookData, o
   }, [side, market.id, onLivePriceUpdate]);
 
   const {
-    data: priceData, loading: priceLoading, error: priceError, refetch: loadPriceHistory,
+    data: priceData, fetchedAt: priceFetchedAt, loading: priceLoading, error: priceError, refetch: loadPriceHistory,
   } = useFetchWithCache({
     cacheKey: tokenId ? priceCacheKey(tokenId, timeframe) : null,
     cacheTtl: PRICE_CACHE_TTL,
@@ -121,6 +130,8 @@ export default function MarketDetailPanel({ market, notice = null, onBookData, o
   // possibly filled by the hover prefetch)
   const refreshBook = useCallback(() => loadOrderBook({ force: true }), [loadOrderBook]);
 
+  const bookFailed = Boolean(bookError) || (tokenId != null && bookFetchedAt != null && !bookData);
+  const booksPaused = usePauses().booksUntil > 0;
   const bookExpired = useExpired(bookFetchedAt, BOOK_MAX_AGE);
   const bookProblem = orderBookProblem({
     book: bookData, price: side === 'yes' ? market.yesPrice : market.noPrice,
@@ -137,7 +148,9 @@ export default function MarketDetailPanel({ market, notice = null, onBookData, o
   const otherNames = yesName && noName && !(/^yes$/i.test(yesName) && /^no$/i.test(noName));
 
   const sideColor = side === 'yes' ? CYAN : PINK;
-  const said = closedNotice(market) ?? notice;
+  const closed = closedNotice(market);
+  const said = closed && !market.result ? `${closed}${finalPrices(news)}` : closed ?? news.place;
+  const { rules, end, question } = news.changes ?? NO_NEWS;
 
   return (
     <div className="border-t border-[#1f2937]" style={{ background: '#0a0e17' }}>
@@ -171,6 +184,10 @@ export default function MarketDetailPanel({ market, notice = null, onBookData, o
           </a>
         </div>
         {said && <div role="status" data-panel-notice className="mt-3 px-3 py-2 rounded border border-amber-700/50 bg-amber-900/20 text-sm text-amber-200">{said}</div>}
+        {!closed && news.status && <News>{statusText(news)}</News>}
+        {question && <News>Polymarket changed the question. It was: “{question.before}”</News>}
+        {end && <News>Polymarket moved {endMovedText(end).replace(' moved', '')}.</News>}
+        {rules && <News>Polymarket changed the rules of this market. The old and the new text are under “Description & Resolution”.</News>}
       </div>
 
       {/* Two Column Layout */}
@@ -229,12 +246,8 @@ export default function MarketDetailPanel({ market, notice = null, onBookData, o
                 <div className="flex items-center justify-center h-full">
                   <Skeleton className="w-full h-full" />
                 </div>
-              ) : priceError ? (
-                <div className="flex items-center justify-center h-full">
-                  <button onClick={loadPriceHistory} className="text-xs text-gray-500 hover:text-gray-300">
-                    {priceError} — click to retry
-                  </button>
-                </div>
+              ) : priceError || (tokenId && priceFetchedAt != null && !priceData) ? (
+                <NotLoaded what="price history" onRetry={loadPriceHistory} />
               ) : (
                 <PriceChart data={history} color={sideColor} />
               )}
@@ -259,12 +272,10 @@ export default function MarketDetailPanel({ market, notice = null, onBookData, o
             <div className="px-2 pb-3" style={{ height: 200 }}>
               {bookLoading ? (
                 <Skeleton className="w-full h-full" />
-              ) : bookError ? (
-                <div className="flex items-center justify-center h-full">
-                  <button onClick={loadOrderBook} className="text-xs text-gray-500 hover:text-gray-300">
-                    {bookError} — click to retry
-                  </button>
-                </div>
+              ) : bookFailed ? (
+                <NotLoaded what="order book" onRetry={refreshBook} paused={booksPaused} />
+              ) : bookData?.none ? (
+                <div className="flex items-center justify-center h-full text-xs text-gray-500">{NO_BOOK}</div>
               ) : bookData ? (
                 <DepthChart bids={bookData.bids || []} asks={bookData.asks || []} />
               ) : (
@@ -284,8 +295,10 @@ export default function MarketDetailPanel({ market, notice = null, onBookData, o
             </div>
             {bookLoading ? (
               <div className="px-4 pb-4"><Skeleton className="w-full h-40" /></div>
-            ) : bookError ? (
-              <div className="px-4 pb-4 text-xs text-gray-500">Failed to load order book</div>
+            ) : bookFailed ? (
+              <div className="px-4 pb-4 text-xs text-gray-500">The order book could not be loaded.</div>
+            ) : bookData?.none ? (
+              <div className="px-4 pb-4 text-xs text-gray-500">{NO_BOOK}</div>
             ) : bookData ? (
               <OrderBookTable bids={bookData.bids || []} asks={bookData.asks || []} />
             ) : (
@@ -343,9 +356,14 @@ export default function MarketDetailPanel({ market, notice = null, onBookData, o
           {/* Description */}
           <div className="rounded-lg border border-[#1f2937] p-4" style={{ background: '#111827' }}>
             <div className="text-xs font-semibold text-gray-400 uppercase mb-2">Description & Resolution</div>
-            <div className="text-sm text-gray-300 max-h-52 overflow-y-auto whitespace-pre-wrap leading-relaxed">
-              <Description market={market} />
-            </div>
+            {rules ? (
+              <>
+                <RulesText label="The rules now" text={rules.now} data-rules-now />
+                <RulesText label="The rules before" text={rules.before} data-rules-before />
+              </>
+            ) : (
+              <div className={RULES}><Description market={market} /></div>
+            )}
           </div>
 
           {/* CTA */}
@@ -361,6 +379,23 @@ export default function MarketDetailPanel({ market, notice = null, onBookData, o
     </div>
   );
 }
+
+const News = ({ children }) => <div role="status" data-panel-news className="mt-2 px-3 py-2 rounded border border-gray-700 bg-gray-800/60 text-sm text-gray-200">{children}</div>;
+
+/** Row 29. `paused`: the website asked for fewer requests, and the bar at the top says when it goes on. */
+const NotLoaded = ({ what, onRetry, paused = false }) => (
+  <div role="status" className="flex items-center justify-center h-full gap-1 text-xs text-gray-400">
+    <span>The {what} could not be loaded. <button onClick={() => onRetry()} disabled={paused} className="underline text-gray-200 hover:text-white disabled:opacity-50">Try again</button></span>
+  </div>
+);
+
+const RULES = 'text-sm text-gray-300 max-h-52 overflow-y-auto whitespace-pre-wrap leading-relaxed';
+const RulesText = ({ label, text, ...rest }) => (
+  <div className="mb-3" {...rest}>
+    <div className="text-xs text-gray-500 mb-1">{label}</div>
+    <div className={RULES}>{text || 'None.'}</div>
+  </div>
+);
 
 const RULES_TTL = 10 * 60_000;
 

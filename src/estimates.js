@@ -122,32 +122,66 @@ function toIso(text) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+const notSaved = new Map(); // marketId → why its result could not be stored
+/** Row 31: the results that could not be stored, and why: a sentence for the user. */
+export const resultsNotSaved = () => ({ count: notSaved.size, reason: [...notSaved.values()].at(-1) ?? null });
+
+/** Store a record with a result. → whether it was stored */
+function writeResult(marketId, record) {
+  try {
+    write(marketId, record);
+    if (notSaved.delete(marketId)) listeners.forEach((listener) => listener());
+    return true;
+  } catch (e) {
+    console.warn('[estimates] Could not save the outcome of', marketId, e.message);
+    const isNew = !notSaved.has(marketId);
+    notSaved.set(marketId, whyNotStored(e));
+    if (isNew) listeners.forEach((listener) => listener());
+    return false;
+  }
+}
+
 /** Store how a market settled, once. Returns whether something was stored. */
 export function recordOutcome(marketId, raw, now = Date.now()) {
   const record = getEstimates(marketId);
   const result = outcomeOf(raw);
   if (!record || record.outcome || !result) return false;
   const event = raw.events?.[0];
-  try {
-    write(marketId, {
-      ...record,
-      outcome: {
-        result,
-        closedAt: toIso(raw.closedTime),
-        endDate: toIso(raw.endDate),
-        recordedAt: new Date(now).toISOString(),
-        // What estimateScoring.js needs to tell which markets are related
-        eventId: event?.id ?? null,
-        eventSlug: event?.slug ?? null,
-        gameId: event?.gameId ?? raw.gameId ?? null,
-        tags: (raw.tags ?? []).map((t) => t.slug).filter(Boolean),
-      },
-    });
-    return true;
-  } catch (e) {
-    console.warn('[estimates] Could not save the outcome of', marketId, e.message);
-    return false;
-  }
+  return writeResult(marketId, {
+    ...record,
+    outcome: {
+      result,
+      closedAt: toIso(raw.closedTime),
+      endDate: toIso(raw.endDate),
+      recordedAt: new Date(now).toISOString(),
+      // What estimateScoring.js needs to tell which markets are related
+      eventId: event?.id ?? null,
+      eventSlug: event?.slug ?? null,
+      gameId: event?.gameId ?? raw.gameId ?? null,
+      tags: (raw.tags ?? []).map((t) => t.slug).filter(Boolean),
+    },
+  });
+}
+
+/**
+ * The website changed a result later. The estimate is scored with the new one;
+ * the earlier one stays in the record, with its dates, in `outcome.earlier`.
+ */
+export function correctOutcome(marketId, raw, now = Date.now()) {
+  const record = getEstimates(marketId);
+  const result = outcomeOf(raw);
+  if (!record?.outcome || !result || record.outcome.result === result) return;
+  const { result: before, closedAt = null, recordedAt = null, earlier = [] } = record.outcome;
+  writeResult(marketId, {
+    ...record,
+    outcome: {
+      ...record.outcome,
+      result,
+      closedAt: toIso(raw.closedTime) ?? closedAt,
+      recordedAt: new Date(now).toISOString(),
+      earlier: [...earlier, { result: before, closedAt, recordedAt }],
+    },
+  });
 }
 
 /**

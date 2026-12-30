@@ -16,13 +16,18 @@ import {
   applyPortfolioConstraints,
   getKellySettings,
   saveKellySettings,
+  areKellySettingsUnreadable,
+  SETTINGS_KEY,
   onKellySettingsChange,
   saveJournalEntry,
   calculateKellyAtExecution,
 } from '../KellyEngine';
 import { allInCost } from '../executionCost';
 import { isFeeKnown } from '../feeCalculator';
-import { formatPrice } from '../formatters';
+import { formatPrice, whenText } from '../formatters';
+import { holdingsKey } from '../PortfolioEngine';
+import { useBetChange } from '../hooks/useBetChange';
+import NotSaved from './NotSaved';
 import { closedNotice } from '../utils/listReasons';
 import { STALE_PRICE, bestOffer } from '../utils/quotePrice';
 import { isLate, marketEstimate, sideLabel } from '../estimates';
@@ -213,7 +218,7 @@ function fractionText(f) {
 const fractionNote = (kelly) => `${fractionText(kelly.fractionMultiplier)} Kelly used (your setting).`;
 
 // ── Final Sizing Output ──
-function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal, recorded, journalFailed }) {
+function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal, recorded, notRecorded }) {
   if (!kelly || kelly.noEdge) return null;
 
   const betSize = constrained?.adjustedDollars || 0;
@@ -255,11 +260,7 @@ function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal
           >
             {recorded ? 'Recorded' : 'Record in Decision Journal'}
           </button>
-          {journalFailed && (
-            <div className="text-[10px] text-amber-400 mt-1">
-              Not recorded: this browser refused to store the entry. Its storage may be full or turned off.
-            </div>
-          )}
+          {notRecorded && <div className="text-[10px] text-amber-400 mt-1">Not recorded. {notRecorded}</div>}
         </>
       ) : (
         <div className="text-xs text-gray-500">
@@ -345,7 +346,7 @@ function SavedEstimate({ saved, market, side }) {
   if (saved.failed) {
     return (
       <div className="text-[10px] text-amber-400 mt-1">
-        Not saved: this browser refused to store your estimate, so it will not be scored. Its storage may be full or turned off.
+        Not saved, so it will not be scored. {saved.failed}
       </div>
     );
   }
@@ -373,8 +374,9 @@ export default function KellyCalculator(props) {
 function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProblem = null, collapsed, setCollapsed }) {
   const [showSettings, setShowSettings] = useState(false);
   const [settings, setSettings] = useState(getKellySettings);
-  useEffect(() => onKellySettingsChange(() => setSettings(getKellySettings())), []);
-  const [journal, setJournal] = useState(null); // what became of the last press: 'saved', 'failed'
+  const [unreadable, setUnreadable] = useState(areKellySettingsUnreadable);
+  useEffect(() => onKellySettingsChange(() => { setSettings(getKellySettings()); setUnreadable(areKellySettingsUnreadable()); }), []);
+  const [journal, setJournal] = useState(null); // what became of the last press: 'saved', or why not
   useEffect(() => {
     if (journal !== 'saved') return undefined;
     const timer = setTimeout(() => setJournal(null), 2000);
@@ -402,7 +404,12 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
   // The engine expects the probability of YES
   const estProb = side === 'YES' ? sideProb : (1 - sideProb);
 
+  // What the user does not see change: see useBetChange
+  const settingsText = useMemo(() => JSON.stringify(settings), [settings]);
+  const holdings = useMemo(() => holdingsKey(portfolio?.allPositions ?? []), [portfolio?.allPositions]);
+
   const handleEstimate = (e) => {
+    restart();
     const pct = parseFloat(e.target.value);
     const yes = side === 'YES' ? pct : 100 - pct;
     setYesPct(yes);
@@ -473,13 +480,21 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
     [constrained.adjustedDollars, execQuote.cost, side, estProb, settings, marketPrice]
   );
 
+  const [betChange, restart] = useBetChange({
+    bet: canBet && kelly.valid && !kelly.noEdge && constrained.effective ? Math.round(constrained.adjustedDollars) : 0,
+    cost: execQuote.cost, settings: settingsText, holdings, book, blocked: !canBet, off: Boolean(closed),
+  });
+  const betLine = betChange && <div role="status" data-bet-change className="text-xs text-amber-300">{betChange}</div>;
+
   // Handle settings save
   const handleSaveSettings = useCallback((newSettings) => {
-    if (!saveKellySettings(newSettings)) setSettings(newSettings); // storage refused: they last until the panel closes
-  }, []);
+    restart();
+    saveKellySettings(newSettings);
+  }, [restart]);
 
   // Handle journal recording
   const handleJournal = useCallback(() => {
+    let failed = null;
     const entry = saveJournalEntry({
       marketId: market.id,
       marketQuestion: market.question,
@@ -496,16 +511,19 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
       yesTokenId: market.clobTokenIds?.[0] ?? null,
       noTokenId: market.clobTokenIds?.[1] ?? null,
       endDate: market.endDateIso ?? null,
-    });
-    setJournal(entry ? 'saved' : 'failed');
+    }, (reason) => { failed = reason; });
+    setJournal(entry ? 'saved' : failed);
   }, [market, side, estProb, marketPrice, constrained, kelly, settings, execQuote]);
 
   // The estimate stays: it is now shown for the other side. Nothing new is saved.
   const { flush } = saved;
   const handleSideChange = useCallback((newSide) => {
+    restart();
     flush();
     setSide(newSide);
-  }, [flush]);
+  }, [restart, flush]);
+
+  const takeOther = () => { restart(); setYesPct(saved.use() * 100); };
 
   if (collapsed) {
     return (
@@ -530,6 +548,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
           </div>
           <span className="text-gray-600 text-xs">expand</span>
         </button>
+        {betLine && <div className="px-4 pb-3">{betLine}</div>}
       </div>
     );
   }
@@ -566,6 +585,12 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
       </div>
 
       <div className="p-4 space-y-4">
+        <NotSaved setting={SETTINGS_KEY} label="Settings" />
+        {unreadable && (
+          <div role="status" className="text-xs text-amber-300">
+            Your saved settings could not be read, so the defaults are used, with a bankroll of ${settings.bankroll.toLocaleString()}.
+          </div>
+        )}
         {/* Side toggle */}
         <div className="flex gap-2">
           <button
@@ -621,6 +646,13 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
             <span>99%</span>
           </div>
           <SavedEstimate saved={saved} market={market} side={side} />
+          {saved.elsewhere && (
+            <div role="status" data-other-tab className="text-xs text-amber-300 mt-1">
+              You entered {formatPrice(side === 'YES' ? saved.elsewhere.yes : 1 - saved.elsewhere.yes, '%').replace('.0%', '%')}
+              {side === 'NO' ? ` for ${sideName}` : ''} in another tab at {whenText(Date.parse(saved.elsewhere.at))}.{' '}
+              <button onClick={takeOther} className="underline hover:text-white">Use it</button>
+            </div>
+          )}
           {marketPrice != null && !market.priceStale && isFeeKnown(feeParams) && !execQuote.noSellers && execQuote.source !== 'quote' && (
             <div className="text-xs text-gray-400 mt-2">
               Buying {sideName} costs {(execQuote.cost * 100).toFixed(2)}c a share <span className="text-gray-500">({costParts(execQuote)})</span>.
@@ -654,10 +686,11 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
               quote={execQuote}
               onJournal={handleJournal}
               recorded={journal === 'saved'}
-              journalFailed={journal === 'failed'}
+              notRecorded={journal === 'saved' ? null : journal}
             />
           </>
         )}
+        {betLine}
 
         {/* Disclaimer */}
         <div className="text-[10px] text-gray-600 leading-relaxed">

@@ -137,7 +137,9 @@ describe('a market that the app had not loaded', () => {
     fireEvent.click(row('Fight to go the distance?').firstChild);
     await until(() => document.body.textContent.includes('The rules could not be loaded'));
     fail = false;
-    fireEvent.click(screen.getByText('Try again'));
+    // The order book and the price history of this made-up website cannot be loaded either
+    const rules = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Try again' && b.parentElement.textContent.includes('The rules'));
+    fireEvent.click(rules);
     await until(() => document.body.textContent.includes('The rules of 901.'));
   }, 20_000);
 });

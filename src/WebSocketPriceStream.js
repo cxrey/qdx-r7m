@@ -29,7 +29,11 @@ const MAX_RECONNECT_ATTEMPTS = 10;
 const RECONNECT_BASE_DELAY = 1000;
 const MAX_ASSETS_PER_SUB = 150;    // assets per subscribe message: all 10K prices arrive in ~7s
 const SUB_STAGGER_DELAY = 100;     // ms between subscribe chunks (at 20-40ms the server closes with 1013)
-const MAX_WS_ASSETS = 10_000;      // cap: top 5000 markets × 2 sides
+/** So many markets, those with the most volume, get live prices while they are not on screen. */
+export const LIVE_MARKETS = 5_000;
+const MAX_WS_ASSETS = LIVE_MARKETS * 2; // Yes and No
+
+let connections = 0; // opened since the app started
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -69,6 +73,13 @@ export class WebSocketPriceStream {
     // While paused: the latest quote and trade per asset, passed on by resume()
     this._heldQuotes = new Map();
     this._heldTrades = new Map();
+    this._connection = 0;
+    /**
+     * at: when the last message came in, by this computer's clock; quoteAt: the
+     * newest price, by the website's; connection: the number of the connection
+     * that brought the last price. Null and 0 before the first one.
+     */
+    this.live = { at: null, quoteAt: null, connection: 0 };
   }
 
   // ── Public API ────────────────────────────────────────────────
@@ -89,6 +100,7 @@ export class WebSocketPriceStream {
     this._ws.onopen = () => {
       console.log('[WS] Connected');
       this._quoteTimes.clear();
+      this._connection = ++connections;
 
       // Send handshake — custom_feature_enabled unlocks new_market /
       // market_resolved events; initial_dump: false skips unused book snapshots
@@ -306,6 +318,7 @@ export class WebSocketPriceStream {
   }
 
   _handleMessage(raw) {
+    this.live.at = Date.now();
     // PONG must be handled even while paused: the heartbeat keeps running
     // when the tab is hidden, and dropping replies trips the pong timeout,
     // forcing a reconnect + full re-subscribe every ~20s.
@@ -396,6 +409,8 @@ export class WebSocketPriceStream {
     const at = Number(timestamp);
     if (at < this._quoteTimes.get(assetId)) return; // late: a newer quote is already in
     if (at > 0) this._quoteTimes.set(assetId, at);
+    if (at > this.live.quoteAt) this.live.quoteAt = at;
+    this.live.connection = this._connection;
     const quote = { price: (bestBid + bestAsk) / 2, bestBid, bestAsk, timestamp };
     if (this._paused) this._heldQuotes.set(assetId, quote);
     else this._onPriceChange(assetId, quote);
