@@ -7,7 +7,7 @@ const FLUSH_INTERVAL = 150; // ms
 
 export class PriceUpdateBatcher {
   constructor(onFlush) {
-    this._onFlush = onFlush;       // (Map<assetId, {price, bestBid, bestAsk, timestamp}>) => void
+    this._onFlush = onFlush;       // (Map<assetId, {bestBid, bestAsk, timestamp} or {settledAt: 0|1}>) => void
     this._pending = new Map();     // assetId → latest update
     this._timer = null;
     this._running = false;

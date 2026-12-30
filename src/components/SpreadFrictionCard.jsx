@@ -6,27 +6,16 @@ import {
   calculateDepthMetrics,
 } from '../SpreadFrictionEngine';
 import { formatCents, formatPct, formatPrice, formatVolume } from '../formatters';
+import { isWideQuote } from '../utils/quotePrice';
 
 const ENTRY_SIZES = [25, 50, 100, 250, 500, 1000];
 const CYAN = '#00d4aa';
 const PINK = '#ff4d6a';
 
-/**
- * Compact cell for the table column.
- * `cachedSpread`: from the order book, if it was downloaded a short while ago.
- */
-export function SpreadCell({ market, cachedSpread }) {
-  if (cachedSpread != null) {
-    return <span title="Best offer minus best bid, from the order book">{formatPrice(cachedSpread)}</span>;
-  }
-  if (market.spread != null) {
-    return (
-      <span title={`Best offer ${formatPrice(market.bestAsk)} minus best bid ${formatPrice(market.bestBid)}, as listed by Polymarket`}>
-        {formatPrice(market.spread)}
-      </span>
-    );
-  }
-  return <span title="No bid and offer are known">&mdash;</span>;
+/** Compact cell for the table column: of the same two offers that the prices beside it are made of. */
+export function SpreadCell({ market }) {
+  if (market.closed || market.spread == null) return <span title="There is no bid, no offer, or neither">&mdash;</span>;
+  return <span title={`Best offer ${formatPrice(market.bestAsk)} minus best bid ${formatPrice(market.bestBid)}`}>{formatPrice(market.spread)}</span>;
 }
 
 /**
@@ -41,6 +30,9 @@ export default function SpreadFrictionCard({ bookData }) {
 
   const spreadData = useMemo(() => calculateSpread(normalizedBook), [normalizedBook]);
   const depthMetrics = useMemo(() => calculateDepthMetrics(normalizedBook), [normalizedBook]);
+
+  // Between offers far apart the middle is no price, and nothing to measure a cost from
+  const hasMiddle = spreadData != null && !isWideQuote(spreadData.bestBid, spreadData.bestAsk);
 
   const yesFill = useMemo(
     () => simulateFill(normalizedBook, 'BUY_YES', selectedSize),
@@ -65,7 +57,7 @@ export default function SpreadFrictionCard({ bookData }) {
             <Figure label="Best Yes bid" value={formatCents(spreadData.bestBid)} />
             <Figure label="Best Yes offer" value={formatCents(spreadData.bestAsk)} />
             <Figure label="Spread" value={formatCents(spreadData.absoluteSpread)} />
-            <Figure label="Midpoint" value={formatCents(spreadData.midpoint)} />
+            <Figure label="Midpoint" value={hasMiddle ? formatCents(spreadData.midpoint) : '\u2014'} title={hasMiddle ? undefined : 'The best bid and offer are more than 10¢ apart, so their middle is no price.'} />
           </div>
 
           {depthMetrics && (
@@ -96,8 +88,8 @@ export default function SpreadFrictionCard({ bookData }) {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <FillResult label="Buy Yes" fill={yesFill} color={CYAN} />
-            <FillResult label="Buy No" fill={noFill} color={PINK} />
+            <FillResult label="Buy Yes" fill={yesFill} color={CYAN} hasMiddle={hasMiddle} />
+            <FillResult label="Buy No" fill={noFill} color={PINK} hasMiddle={hasMiddle} />
           </div>
         </>
       )}
@@ -105,16 +97,16 @@ export default function SpreadFrictionCard({ bookData }) {
   );
 }
 
-function Figure({ label, value }) {
+function Figure({ label, value, title }) {
   return (
-    <div>
+    <div title={title}>
       <div className="text-[10px] text-gray-500 uppercase">{label}</div>
       <div className="text-sm font-semibold text-gray-300">{value}</div>
     </div>
   );
 }
 
-function FillResult({ label, fill, color }) {
+function FillResult({ label, fill, color, hasMiddle }) {
   if (!fill) {
     return (
       <div className="rounded border border-[#1f2937] p-2">
@@ -132,10 +124,12 @@ function FillResult({ label, fill, color }) {
           <span className="text-gray-500">Avg fill</span>
           <span className="text-gray-200">{formatCents(fill.averageFillPrice)}</span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-gray-500">Above the midpoint</span>
-          <span className="text-gray-400">{formatCents(fill.spreadCost)} ({formatPct(fill.frictionPct)})</span>
-        </div>
+        {hasMiddle && (
+          <div className="flex justify-between">
+            <span className="text-gray-500">Above the midpoint</span>
+            <span className="text-gray-400">{formatCents(fill.spreadCost)} ({formatPct(fill.frictionPct)})</span>
+          </div>
+        )}
         <div className="flex justify-between">
           <span className="text-gray-500">Above the best offer</span>
           <span className="text-gray-400">{formatCents(fill.slippage)}</span>

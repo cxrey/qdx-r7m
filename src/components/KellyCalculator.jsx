@@ -29,7 +29,8 @@ import { holdingsKey } from '../PortfolioEngine';
 import { useBetChange } from '../hooks/useBetChange';
 import NotSaved from './NotSaved';
 import { closedNotice } from '../utils/listReasons';
-import { STALE_PRICE, bestOffer } from '../utils/quotePrice';
+import { bestOffer } from '../utils/quotePrice';
+import { priceNow } from '../priceMemory';
 import { isLate, marketEstimate, sideLabel } from '../estimates';
 import { useSavedEstimate } from '../hooks/useSavedEstimate';
 
@@ -340,6 +341,9 @@ function costParts(quote) {
   return `${(quote.fillPrice * 100).toFixed(2)}c fill${fee}, ${SOURCE_LABEL[quote.source]}`;
 }
 
+/** What the market says about a side, on its button: " @ 12c", or ": 2¢ to 44.5¢". */
+const priceTag = (market, side) => { const { reliable, text } = priceNow(market, side); return reliable ? ` @ ${text.replace('¢', 'c')}` : `: ${text}`; };
+
 /** What happened to the estimate just entered, or the last one saved earlier. */
 function SavedEstimate({ saved, market, side }) {
   const last = saved.record?.versions.at(-1);
@@ -351,11 +355,12 @@ function SavedEstimate({ saved, market, side }) {
     );
   }
   if (!last || saved.record.marketId !== market.id) return null;
-  const forSide = (yes) => (yes == null ? 'unknown' : formatPrice(side === 'YES' ? yes : 1 - yes, '%'));
+  const forSide = (yes) => formatPrice(side === 'YES' ? yes : 1 - yes, '%');
+  const marketYes = marketEstimate(last);
   const count = saved.record.versions.length;
   return (
     <div className="text-[10px] text-gray-500 mt-1">
-      {saved.now ? 'Saved' : 'Your last saved estimate'}: {forSide(last.yes)} for {sideLabel(market, side)}, when the market said {forSide(marketEstimate(last))}
+      {saved.now ? 'Saved' : 'Your last saved estimate'}: {forSide(last.yes)} for {sideLabel(market, side)}, when the market {marketYes == null ? 'had no reliable price' : `said ${forSide(marketYes)}`}
       {' '}({new Date(last.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}{count > 1 ? `; ${count} versions kept` : ''}).
       {isLate(last, saved.record.outcome) && (
         <span className="text-amber-400"> It came after the scheduled end or after the market closed, so it will not be scored.</span>
@@ -386,17 +391,16 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
   const [side, setSide] = useState('YES');
   const sideName = sideLabel(market, side);
 
-  // Market price for selected side (null = no price: nothing is sized against it)
+  // Market price for selected side (null = no reliable one: nothing is sized against it)
   const marketPrice = (side === 'YES' ? market.yesPrice : market.noPrice) ?? null;
-  const missingInput = marketPrice == null ? 'This market has no current price.'
-    : market.priceStale ? STALE_PRICE
-      : !isFeeKnown(market.feeParams) ? "This market's fee is not known: Polymarket says there is one, but not how much."
-        : portfolio?.noBetReason ?? bookProblem;
+  const missingInput = marketPrice == null ? `This market has no reliable price now. ${sideName}: ${priceNow(market, side).text}.`
+    : !isFeeKnown(market.feeParams) ? "This market's fee is not known: Polymarket says there is one, but not how much."
+      : portfolio?.noBetReason ?? bookProblem;
 
   // Your estimate as the probability of YES, in percent; null until you enter
   // one. The slider shows it for the selected side, so switching sides converts
-  // it. Until you enter one the slider follows the market price: the app has no
-  // estimate of its own.
+  // it. Until you enter one the slider follows the market price, or is in the
+  // middle without a reliable one: the app has no estimate of its own.
   const [yesPct, setYesPct] = useState(null);
   const saved = useSavedEstimate(market.id);
   const sideProb = yesPct == null ? (marketPrice ?? 0.5) : (side === 'YES' ? yesPct : 100 - yesPct) / 100;
@@ -501,6 +505,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
       side,
       estProb,
       marketPrice, // the quoted price — the market's probability, for the calibration benchmark
+      reliablePrice: true, // without one there is no bet to record; earlier versions did not say
       allInCost: execQuote.cost, // what the suggested size would have paid per share
       betSize: constrained.adjustedDollars,
       kellyFraction: kelly.fractionalKelly,
@@ -600,7 +605,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
             }`}
             style={side === 'YES' ? { borderColor: CYAN, background: 'rgba(0,212,170,0.1)', color: CYAN } : {}}
           >
-            Buy {sideLabel(market, 'YES')} @ {market.yesPrice != null ? formatPrice(market.yesPrice, 'c') : '--'}
+            Buy {sideLabel(market, 'YES')}{priceTag(market, 'YES')}
           </button>
           <button
             onClick={() => handleSideChange('NO')}
@@ -609,7 +614,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
             }`}
             style={side === 'NO' ? { borderColor: PINK, background: 'rgba(255,77,106,0.1)', color: PINK } : {}}
           >
-            Buy {sideLabel(market, 'NO')} @ {market.noPrice != null ? formatPrice(market.noPrice, 'c') : '--'}
+            Buy {sideLabel(market, 'NO')}{priceTag(market, 'NO')}
           </button>
         </div>
 
@@ -620,7 +625,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
               Your probability estimate for <span className="text-gray-200 font-medium">{sideName.replace(/^(Yes|No)/, side)}</span>
             </label>
             <span className="flex items-baseline gap-1.5">
-              {yesPct == null && <span className="text-[10px] text-gray-500">not entered — showing the market price</span>}
+              {yesPct == null && <span className="text-[10px] text-gray-500">{marketPrice == null ? 'not entered' : 'not entered — showing the market price'}</span>}
               <span className={`text-sm font-bold ${yesPct == null ? 'text-gray-500' : ''}`} style={yesPct == null ? {} : { color: CYAN }}>
                 {yesPct == null && marketPrice == null ? '--' : `${(sideProb * 100).toFixed(1)}%`}
               </span>
@@ -642,7 +647,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
           />
           <div className="flex justify-between text-[10px] text-gray-600 mt-0.5">
             <span>1%</span>
-            <span>Market: {marketPrice != null ? formatPrice(marketPrice, '%') : '--'}</span>
+            <span>Market: {marketPrice != null ? formatPrice(marketPrice, '%') : 'no reliable price'}</span>
             <span>99%</span>
           </div>
           <SavedEstimate saved={saved} market={market} side={side} />
@@ -653,7 +658,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
               <button onClick={takeOther} className="underline hover:text-white">Use it</button>
             </div>
           )}
-          {marketPrice != null && !market.priceStale && isFeeKnown(feeParams) && !execQuote.noSellers && execQuote.source !== 'quote' && (
+          {marketPrice != null && isFeeKnown(feeParams) && !execQuote.noSellers && execQuote.source !== 'quote' && (
             <div className="text-xs text-gray-400 mt-2">
               Buying {sideName} costs {(execQuote.cost * 100).toFixed(2)}c a share <span className="text-gray-500">({costParts(execQuote)})</span>.
             </div>

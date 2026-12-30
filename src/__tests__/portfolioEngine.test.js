@@ -144,15 +144,16 @@ describe('manual positions in markets the catalog does not hold', () => {
   const mp = { marketId: 'm1', conditionId: 'c1', side: 'NO', size: 10, entryPrice: 0.6, currentPrice: 0.6, market: snapshot };
 
   it('pricesFromGammaMarket reads settled prices from the JSON string Gamma returns', () => {
-    expect(pricesFromGammaMarket({ outcomePrices: '["0", "1"]', closed: true })).toEqual({ yesPrice: 0, noPrice: 1, closed: true });
-    expect(pricesFromGammaMarket({ outcomePrices: ['0.25', '0.75'] })).toEqual({ yesPrice: 0.25, noPrice: 0.75, closed: false });
+    expect(pricesFromGammaMarket({ outcomePrices: '["0", "1"]', closed: true })).toMatchObject({ yesPrice: 0, noPrice: 1, closed: true });
+    expect(pricesFromGammaMarket({ outcomePrices: ['0.25', '0.75'], bestBid: 0.24, bestAsk: 0.26 })).toMatchObject({ yesPrice: 0.25, noPrice: 0.75, closed: false });
   });
 
-  it('pricesFromGammaMarket returns null for missing or malformed prices (e.g. placeholders)', () => {
+  it('pricesFromGammaMarket has no price without offers close together, whatever outcomePrices says', () => {
     expect(pricesFromGammaMarket(null)).toBeNull();
-    expect(pricesFromGammaMarket({})).toBeNull();
-    expect(pricesFromGammaMarket({ outcomePrices: 'not json' })).toBeNull();
-    expect(pricesFromGammaMarket({ outcomePrices: '["x", "y"]' })).toBeNull();
+    for (const outcomePrices of [undefined, 'not json', '["x", "y"]', '["0.4", "0.6"]']) {
+      expect(pricesFromGammaMarket({ outcomePrices })).toMatchObject({ yesPrice: null, noPrice: null });
+    }
+    expect(pricesFromGammaMarket({ outcomePrices: '["0.4", "0.6"]', bestBid: 0.1, bestAsk: 0.7 })).toMatchObject({ yesPrice: null, noPrice: null, bestBid: 0.1, bestAsk: 0.7 });
   });
 
   it('unloadedManualMarketIds lists each missing market once, matching by id or conditionId', () => {
@@ -161,7 +162,7 @@ describe('manual positions in markets the catalog does not hold', () => {
     expect(ids).toEqual(['m1', 'm3']);
   });
 
-  it('priceManualPosition prefers the loaded market, then the looked-up price, then the saved copy', () => {
+  it('priceManualPosition prefers the loaded market, then the looked-up price, and never uses the price of the saved copy', () => {
     const fetched = new Map([['m1', { yesPrice: 1, noPrice: 0, closed: true }]]);
 
     const fromLoaded = priceManualPosition(mp, lookup([{ id: 'm1', yesPrice: 0.3, noPrice: 0.7 }]), fetched);
@@ -173,7 +174,7 @@ describe('manual positions in markets the catalog does not hold', () => {
     expect(fromLookup.market).toMatchObject({ question: 'Q?', closed: true, noPrice: 0 });
 
     const fromCopy = priceManualPosition(mp, lookup([]), new Map());
-    expect(fromCopy.currentPrice).toBe(0.6);
+    expect(fromCopy).toMatchObject({ currentPrice: null, currentValue: null, priceUnavailable: true });
     expect(fromCopy.market).toBe(snapshot);
   });
 });

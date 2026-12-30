@@ -13,17 +13,22 @@ import {
   onManualPositionsChange,
   onStoredWalletChange,
   pricesFromGammaMarket,
+  isSettled,
+  shareLimit,
   unloadedManualMarketIds,
+  unloadedWalletConditions,
   priceManualPosition,
   findHeldMarkets,
   sameHeldMarkets,
   holdingsKey,
   repriceWalletPosition,
 } from '../PortfolioEngine';
-import { fetchMarketById } from '../api';
+import { fetchMarketById, fetchMarketsNow } from '../api';
+import { notePrice } from '../priceMemory';
 import { whyNotStored } from '../storageFailure';
 
 const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
+const MARKETS_PER_REQUEST = 50; // condition IDs are long, and so is the address
 
 export function usePortfolio(loadedMarkets) {
   const [walletAddress, setWalletAddress] = useState(getStoredWallet);
@@ -168,15 +173,27 @@ export function usePortfolio(loadedMarkets) {
     return heldLookupRef.current;
   }, [walletPositions, manualPositions, loadedMarkets]);
 
-  // Manual positions whose market isn't in the catalog (resolved, or in an
-  // event under the volume floor) would show the price saved when they were
-  // added. Look those markets up directly instead: /markets/{id} returns
-  // closed markets too. Settled prices are final, so fetched once; open
-  // markets are re-fetched on the portfolio refresh interval.
+  // Positions whose market isn't in the catalog (resolved, or in an event under
+  // the volume floor) would show the price saved when they were added, or the
+  // one in the wallet's list, which is the middle of any two offers. Look those
+  // markets up directly instead: by ID, which finds closed ones too, or for the
+  // wallet by condition ID. What a market paid is final, so it is fetched once;
+  // the others are fetched again on the portfolio refresh interval.
   const [lookedUpPrices, setLookedUpPrices] = useState(() => new Map());
   const lookedUpRef = useRef(lookedUpPrices);
   lookedUpRef.current = lookedUpPrices;
   const [lookupTick, setLookupTick] = useState(0);
+  const keepLookedUp = useCallback((found) => {
+    if (found.length === 0) return;
+    const pricedAt = Date.now();
+    const next = new Map(lookedUpRef.current);
+    for (const [id, prices] of found) {
+      next.set(id, { ...prices, pricedAt });
+      if (!prices.closed) notePrice(id, prices.yesPrice, pricedAt);
+    }
+    lookedUpRef.current = next;
+    setLookedUpPrices(next);
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setLookupTick((n) => n + 1), REFRESH_INTERVAL);
@@ -194,7 +211,7 @@ export function usePortfolio(loadedMarkets) {
   useEffect(() => {
     // Before the catalog loads, every market would look unloaded
     if (catalogSize === 0 || !unloadedIdsKey) return;
-    const ids = unloadedIdsKey.split('\n').filter((id) => !lookedUpRef.current.get(id)?.closed);
+    const ids = unloadedIdsKey.split('\n').filter((id) => !isSettled(lookedUpRef.current.get(id)));
     if (ids.length === 0) return;
 
     const ctrl = new AbortController();
@@ -204,23 +221,43 @@ export function usePortfolio(loadedMarkets) {
         const failed = results.find((r) => r.status === 'rejected');
         if (failed) console.warn('[usePortfolio] Could not look up every price:', failed.reason.message);
         const found = results.map((r, i) => [ids[i], pricesFromGammaMarket(r.value?.markets?.[0])]).filter(([, prices]) => prices);
-        if (found.length === 0) return;
-        setLookedUpPrices((prev) => {
-          const next = new Map(prev);
-          for (const [id, prices] of found) next.set(id, { ...prices, pricedAt: Date.now() });
-          return next;
-        });
+        keepLookedUp(found);
       });
     return () => ctrl.abort();
-  }, [unloadedIdsKey, catalogSize, lookupTick]);
+  }, [unloadedIdsKey, catalogSize, lookupTick, keepLookedUp]);
+
+  const unloadedConditionsKey = useMemo(
+    () => unloadedWalletConditions(walletPositions, heldLookup).join('\n'),
+    [walletPositions, heldLookup],
+  );
+
+  useEffect(() => {
+    if (catalogSize === 0 || !unloadedConditionsKey) return undefined;
+    const ctrl = new AbortController();
+    (async () => {
+      let left = unloadedConditionsKey.split('\n').filter((id) => !isSettled(lookedUpRef.current.get(id)));
+      const answered = new Set();
+      for (const closed of [false, true]) {
+        for (let i = 0; i < left.length; i += MARKETS_PER_REQUEST) {
+          const raws = await fetchMarketsNow({ conditionIds: left.slice(i, i + MARKETS_PER_REQUEST), closed }, ctrl.signal);
+          if (ctrl.signal.aborted) return;
+          const found = raws.map((raw) => [String(raw.conditionId).toLowerCase(), pricesFromGammaMarket(raw)]);
+          for (const [id] of found) answered.add(id);
+          keepLookedUp(found);
+        }
+        left = left.filter((id) => !answered.has(id));
+      }
+    })().catch((e) => { if (!ctrl.signal.aborted) console.warn('[usePortfolio] Could not look up every market of the wallet:', e.message); });
+    return () => ctrl.abort();
+  }, [unloadedConditionsKey, catalogSize, lookupTick, keepLookedUp]);
 
   // Everything held, each priced from its market's current object. One entered
   // by hand on a side the wallet holds too is the same holding: the wallet's
   // counts, and the other is only listed, so that it can be removed.
   const [allPositions, countedInWallet] = useMemo(() => {
     const sideKey = (p) => `${p.market.id}|${p.side}`;
-    const listed = (p) => ({ ...p, inList: heldLookup.byId.get(String(p.market.id))?.yesPrice != null }); // for positionPriceText
-    const wallet = walletPositions.map((p) => listed(repriceWalletPosition(p, heldLookup)));
+    const listed = (p) => ({ ...p, inList: heldLookup.byId.has(String(p.market.id)) }); // for positionPriceText
+    const wallet = walletPositions.map((p) => listed(repriceWalletPosition(p, heldLookup, lookedUpPrices)));
     const inWallet = new Set(wallet.map(sideKey));
     const byHand = manualPositions.map((mp) => ({ ...listed(priceManualPosition(mp, heldLookup, lookedUpPrices)), stored: mp }));
     return [
@@ -269,12 +306,13 @@ export function usePortfolio(loadedMarkets) {
 
   // Summary stats
   const summary = useMemo(() => {
-    // Holdings without a price are left out of value and P&L, and listed
-    // separately for the exposure limit (see applyPortfolioConstraints). One
-    // without an entry price is left out of P&L.
+    // Holdings without a reliable price are left out of value and P&L, and
+    // listed separately for the exposure limit, with what a share counts as
+    // there (see applyPortfolioConstraints). One without an entry price is left
+    // out of P&L.
     const priced = allPositions.filter((p) => !p.priceUnavailable);
     const unpriced = allPositions.filter((p) => p.priceUnavailable)
-      .map((p) => ({ question: p.market.question, shares: p.size || 0 }));
+      .map((p) => ({ question: p.market.question, shares: p.size || 0, at: shareLimit(p) }));
     const sum = (positions, field) => positions.reduce((s, p) => s + (p[field] || 0), 0);
     const withPnl = priced.filter((p) => p.entryPrice != null);
     const largestPosition = priced.reduce((a, p) => ((p.currentValue || 0) > (a?.currentValue || 0) ? p : a), null);

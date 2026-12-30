@@ -133,11 +133,12 @@ describe('the markets on screen and the rest of the list', () => {
     mgr.watchMarkets([markets[5005]]);
     const quote = () => mgr._flushPriceUpdates(new Map([['M5005-yes', { price: 0.62, bestBid: 0.61, bestAsk: 0.63 }]]));
     quote();
-    expect(mgr.hasLivePrice('M5005')).toBe(true);
+    const isLive = () => mgr._livePrices.has('M5005');
+    expect(isLive()).toBe(true);
     mgr.watchMarkets([markets[1]]);
-    expect(mgr.hasLivePrice('M5005')).toBe(false);
+    expect(isLive()).toBe(false);
     quote(); // a quote that was still on its way
-    expect(mgr.hasLivePrice('M5005')).toBe(false);
+    expect(isLive()).toBe(false);
   });
 
   it('a market opened from a link stays live when the list is refreshed or the connection returns', () => {

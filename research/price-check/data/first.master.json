@@ -1,0 +1,8592 @@
+{
+ "at": "2026-12-30T07:08:00.272Z",
+ "total": {
+  "sample": 1000,
+  "shown at least once": 1000,
+  "not opened by their link": 0,
+  "wrong when loaded": 617,
+  "wrong in any way": 617
+ },
+ "ways": {
+  "link": {
+   "markets": 1000,
+   "wrong": 615,
+   "without an explanation": 1000,
+   "cut off": 0,
+   "states": {
+    "close": "10 of 395 wrong",
+    "wide": "164 of 164 wrong",
+    "none": "75 of 75 wrong",
+    "wide, traded": "78 of 78 wrong",
+    "only sellers": "286 of 286 wrong",
+    "only buyers": "286 of 286 wrong",
+    "none, traded": "2 of 2 wrong"
+   }
+  },
+  "link, then live": {
+   "markets": 1000,
+   "wrong": 605,
+   "without an explanation": 1000,
+   "cut off": 0,
+   "states": {
+    "close": "0 of 395 wrong",
+    "wide": "164 of 164 wrong",
+    "none": "75 of 75 wrong",
+    "only sellers": "286 of 286 wrong",
+    "only buyers": "286 of 286 wrong",
+    "wide, traded": "78 of 78 wrong",
+    "none, traded": "2 of 2 wrong"
+   }
+  },
+  "table, live": {
+   "markets": 282,
+   "wrong": 117,
+   "without an explanation": 282,
+   "cut off": 0,
+   "states": {
+    "close": "0 of 165 wrong",
+    "only sellers": "74 of 74 wrong",
+    "only buyers": "74 of 74 wrong",
+    "wide, traded": "31 of 31 wrong",
+    "wide": "8 of 8 wrong",
+    "none": "4 of 4 wrong"
+   }
+  },
+  "search, live": {
+   "markets": 1000,
+   "wrong": 605,
+   "without an explanation": 1000,
+   "cut off": 0,
+   "states": {
+    "close": "0 of 395 wrong",
+    "only sellers": "286 of 286 wrong",
+    "only buyers": "286 of 286 wrong",
+    "wide, traded": "68 of 68 wrong",
+    "wide": "174 of 174 wrong",
+    "none": "77 of 77 wrong"
+   }
+  },
+  "table, list only": {
+   "markets": 282,
+   "wrong": 119,
+   "without an explanation": 282,
+   "cut off": 0,
+   "states": {
+    "close": "2 of 165 wrong",
+    "only sellers": "74 of 74 wrong",
+    "only buyers": "74 of 74 wrong",
+    "wide, traded": "31 of 31 wrong",
+    "wide": "8 of 8 wrong",
+    "none": "4 of 4 wrong"
+   }
+  },
+  "search, list only": {
+   "markets": 1000,
+   "wrong": 611,
+   "without an explanation": 1000,
+   "cut off": 0,
+   "states": {
+    "close": "6 of 395 wrong",
+    "only sellers": "282 of 282 wrong",
+    "only buyers": "282 of 282 wrong",
+    "wide, traded": "68 of 68 wrong",
+    "wide": "175 of 175 wrong",
+    "none": "80 of 80 wrong"
+   }
+  },
+  "polling": {
+   "markets": 1000,
+   "wrong": 605,
+   "without an explanation": 1000,
+   "cut off": 0,
+   "states": {
+    "close": "0 of 395 wrong",
+    "only sellers": "286 of 286 wrong",
+    "only buyers": "286 of 286 wrong",
+    "wide, traded": "68 of 68 wrong",
+    "wide": "174 of 174 wrong",
+    "none": "77 of 77 wrong"
+   }
+  }
+ },
+ "codes": {
+  "no explanation": 19128,
+  "price": 11424,
+  "removed label": 890,
+  "range on hover": 1468,
+  "last trade on hover": 1458,
+  "earlier price": 16
+ },
+ "pageErrors": [],
+ "notOpened": [],
+ "notRead": {
+  "link": [],
+  "link, then live": [],
+  "search, live": [],
+  "search, list only": [],
+  "polling": []
+ },
+ "wrongIds": [
+  "3529402",
+  "8134498",
+  "3913929",
+  "3848412",
+  "5050834",
+  "8085465",
+  "701546",
+  "8085817",
+  "7830236",
+  "8069912",
+  "8085816",
+  "8103040",
+  "1090047",
+  "8085834",
+  "2914143",
+  "4663211",
+  "8068297",
+  "8087141",
+  "7357378",
+  "8012894",
+  "8059823",
+  "8038960",
+  "8102789",
+  "8085885",
+  "8085890",
+  "7670461",
+  "8111527",
+  "7515915",
+  "8099187",
+  "8022910",
+  "8106991",
+  "5752559",
+  "3358418",
+  "8105247",
+  "8133075",
+  "8099296",
+  "8053300",
+  "8069328",
+  "8133248",
+  "8108795",
+  "8099375",
+  "8075060",
+  "8133317",
+  "7985860",
+  "8062572",
+  "8081736",
+  "6212365",
+  "8099683",
+  "6245771",
+  "8101245",
+  "8100343",
+  "7993815",
+  "8135679",
+  "8099554",
+  "8088703",
+  "7986360",
+  "7986334",
+  "8115793",
+  "5918527",
+  "8099265",
+  "8042503",
+  "8089129",
+  "5155234",
+  "4370345",
+  "8098226",
+  "1193308",
+  "3359136",
+  "7478841",
+  "7500028",
+  "8013642",
+  "5464617",
+  "7519943",
+  "8069905",
+  "1105750",
+  "2243315",
+  "1469744",
+  "7494875",
+  "2772240",
+  "1090004",
+  "2324606",
+  "5154353",
+  "7835213",
+  "3704903",
+  "5621952",
+  "6765358",
+  "7561720",
+  "8099495",
+  "8061964",
+  "7987262",
+  "8134068",
+  "8134165",
+  "8134104",
+  "8134192",
+  "8132602",
+  "8132523",
+  "8130660",
+  "8131789",
+  "8131801",
+  "8115272",
+  "8123517",
+  "8129253",
+  "8128980",
+  "8128968",
+  "8128844",
+  "8133667",
+  "8122837",
+  "8125117",
+  "8125797",
+  "8128413",
+  "8128454",
+  "8128434",
+  "8135020",
+  "8115125",
+  "8126410",
+  "8125417",
+  "8129610",
+  "8124751",
+  "8125749",
+  "8126290",
+  "8125205",
+  "8125849",
+  "8125364",
+  "8126502",
+  "8115040",
+  "8125086",
+  "8125199",
+  "8125182",
+  "8135483",
+  "8112923",
+  "8113846",
+  "8113905",
+  "8113671",
+  "8110823",
+  "8111585",
+  "6645312",
+  "8072685",
+  "8062181",
+  "8086844",
+  "4370586",
+  "4370527",
+  "5084198",
+  "4566424",
+  "2362982",
+  "7346398",
+  "3408992",
+  "5049937",
+  "3074776",
+  "1082181",
+  "5051524",
+  "3400438",
+  "5083960",
+  "5083916",
+  "3358408",
+  "5726205",
+  "5049981",
+  "3401697",
+  "1038935",
+  "5050755",
+  "8088929",
+  "8111281",
+  "8111051",
+  "8110926",
+  "8101635",
+  "8130093",
+  "8106681",
+  "8106682",
+  "8088810",
+  "8081000",
+  "8098703",
+  "8096109",
+  "8080882",
+  "8108558",
+  "8108589",
+  "8080137",
+  "8097178",
+  "8103385",
+  "8090168",
+  "8090157",
+  "8079310",
+  "8100542",
+  "8095542",
+  "8097027",
+  "8097006",
+  "8084253",
+  "8096131",
+  "8084558",
+  "8095909",
+  "8083943",
+  "8108754",
+  "8100403",
+  "8080925",
+  "8094793",
+  "8081066",
+  "8092684",
+  "8095226",
+  "8095244",
+  "8098738",
+  "8090414",
+  "8090235",
+  "8090210",
+  "8107752",
+  "8090462",
+  "8096941",
+  "8096829",
+  "8099743",
+  "8108697",
+  "8106761",
+  "8055799",
+  "8013752",
+  "7518597",
+  "8125104",
+  "8085671",
+  "7930279",
+  "8078756",
+  "7359939",
+  "4755627",
+  "8107489",
+  "8103765",
+  "8106942",
+  "8081110",
+  "8079201",
+  "8082169",
+  "8095859",
+  "8096974",
+  "8097856",
+  "8098867",
+  "8041438",
+  "8072716",
+  "8119829",
+  "8119802",
+  "8119773",
+  "8062184",
+  "8040299",
+  "8038869",
+  "8054402",
+  "8119150",
+  "8119275",
+  "8119064",
+  "8119279",
+  "8072005",
+  "8040458",
+  "8040474",
+  "8040401",
+  "8040384",
+  "8047478",
+  "8040248",
+  "8122191",
+  "8122183",
+  "8122228",
+  "8057555",
+  "8078004",
+  "8119602",
+  "8119461",
+  "8119572",
+  "8072352",
+  "8038838",
+  "8038847",
+  "6556896",
+  "4205942",
+  "8068322",
+  "8085742",
+  "7476628",
+  "7872240",
+  "8134703",
+  "8134370",
+  "8114938",
+  "8115523",
+  "8125622",
+  "8123377",
+  "5671755",
+  "5050872",
+  "3763922",
+  "5084977",
+  "5084982",
+  "4368026",
+  "4567098",
+  "4567108",
+  "3847967",
+  "6531061",
+  "5084051",
+  "8057831",
+  "8062525",
+  "8056788",
+  "8077380",
+  "8077403",
+  "8077405",
+  "8036765",
+  "8118256",
+  "8118384",
+  "8118300",
+  "8043729",
+  "8072405",
+  "8055539",
+  "8072425",
+  "8039178",
+  "8071916",
+  "8044662",
+  "8058397",
+  "8058400",
+  "8039832",
+  "8050836",
+  "8057645",
+  "8075275",
+  "8121820",
+  "8121985",
+  "8121974",
+  "8038727",
+  "8060059",
+  "8062890",
+  "8121213",
+  "8121333",
+  "8121150",
+  "8054571",
+  "8034117",
+  "8028772",
+  "8051318",
+  "8078994",
+  "8117885",
+  "8117689",
+  "8117698",
+  "8117730",
+  "8078877",
+  "8069756",
+  "8055477",
+  "4368376",
+  "3369491",
+  "3764542",
+  "3005745",
+  "5084116",
+  "3764187",
+  "3848179",
+  "6645549",
+  "8016058",
+  "4410985",
+  "8113965",
+  "8107941",
+  "8107856",
+  "8085180",
+  "8044361",
+  "8044051",
+  "8013640",
+  "7335973",
+  "7335974",
+  "7612784",
+  "7589573",
+  "6265292",
+  "8134520",
+  "3571750",
+  "8119025",
+  "8133977",
+  "7987670",
+  "7987476",
+  "7987432",
+  "7987473",
+  "7986940",
+  "8131607",
+  "8131872",
+  "7987913",
+  "8116429",
+  "8116598",
+  "7986770",
+  "7986595",
+  "7986617",
+  "7986715",
+  "7986550",
+  "8132767",
+  "8132768",
+  "7935670",
+  "8115961",
+  "8116071",
+  "8115866",
+  "7988195",
+  "7988219",
+  "7988157",
+  "8128783",
+  "7952723",
+  "8024911",
+  "8024863",
+  "8024891",
+  "7917930",
+  "8020178",
+  "8001091",
+  "8117142",
+  "8117178",
+  "8022629",
+  "7917515",
+  "8116908",
+  "8116845",
+  "5311668",
+  "3401885",
+  "3764233",
+  "4371166",
+  "3764036",
+  "3682927",
+  "3543953",
+  "7889507",
+  "8116850",
+  "8116966",
+  "7917152",
+  "8025173",
+  "8126764",
+  "7890246",
+  "7986202",
+  "8131940",
+  "7973422",
+  "7991488",
+  "8117444",
+  "8015816",
+  "8127784",
+  "8127464",
+  "8127429",
+  "8129159",
+  "3084513",
+  "3235113",
+  "3456536",
+  "3238135",
+  "3569244",
+  "3679069",
+  "3773893",
+  "3773904",
+  "3208023",
+  "5550883",
+  "6197147",
+  "6096773",
+  "6096789",
+  "4343813",
+  "4518397",
+  "4620119",
+  "6212337",
+  "4300009",
+  "4886430",
+  "4750730",
+  "4750707",
+  "4620180",
+  "4300493",
+  "8077513",
+  "6920692",
+  "3848546",
+  "8039401",
+  "8120707",
+  "8050744",
+  "8053306",
+  "8054703",
+  "8078042",
+  "8062690",
+  "8066830",
+  "8120107",
+  "8040145",
+  "8058363",
+  "8058364",
+  "8072526",
+  "8058505",
+  "8058503",
+  "8055934",
+  "8047293",
+  "8041830",
+  "8060330",
+  "8120251",
+  "8120225",
+  "8038399",
+  "8060445",
+  "8034081",
+  "8066117",
+  "8057870",
+  "8039028",
+  "8077563",
+  "8060102",
+  "8075119",
+  "8070541",
+  "8035022",
+  "8035024",
+  "8072649",
+  "8118007",
+  "8117931",
+  "8054340",
+  "8038479",
+  "8055429",
+  "8053315",
+  "8058589",
+  "8033497",
+  "8052202",
+  "8037627",
+  "8039899",
+  "3544210",
+  "8127548",
+  "8128901",
+  "8129368",
+  "8020591",
+  "8003586",
+  "7970471",
+  "8130596",
+  "7973356",
+  "8017419",
+  "8020267",
+  "7917232",
+  "7952624",
+  "7895650",
+  "8014744",
+  "8001174",
+  "7917862",
+  "3678434",
+  "3679025",
+  "1539652",
+  "3721722",
+  "4343711",
+  "4636872",
+  "5217483",
+  "3971382",
+  "8135123",
+  "8135295",
+  "8135218",
+  "8135232",
+  "8135110",
+  "8135088",
+  "8134667",
+  "8123261",
+  "8122469",
+  "8082709",
+  "8078723",
+  "8031297",
+  "8039590",
+  "8031248",
+  "7865299",
+  "7829830",
+  "7889476",
+  "7889232",
+  "7821771",
+  "6198221",
+  "5671560",
+  "8041414",
+  "7888322",
+  "7589774",
+  "7791784",
+  "7791778",
+  "7491660",
+  "7708956",
+  "7404396",
+  "7538730",
+  "6645266",
+  "6641172",
+  "7359934",
+  "7657723",
+  "7657702",
+  "7003095",
+  "6915364",
+  "4411798",
+  "5162443",
+  "4567196",
+  "4567197",
+  "4411685",
+  "5163441",
+  "5671248",
+  "4220284",
+  "5162533",
+  "4224710",
+  "5651234",
+  "6400514",
+  "5652720",
+  "4371810",
+  "5653553",
+  "3402049",
+  "5671661",
+  "4175522",
+  "4175521",
+  "5653517",
+  "3503911",
+  "3503398",
+  "3849618",
+  "3848863",
+  "3503580",
+  "3503559",
+  "3503213",
+  "3914170",
+  "3503445",
+  "3848985",
+  "3913925",
+  "3913922",
+  "3914079",
+  "3847496",
+  "3543546",
+  "3849881",
+  "3913439",
+  "3529752",
+  "3848848",
+  "3545107",
+  "2299835",
+  "3848944",
+  "8044202",
+  "8043804",
+  "8078593",
+  "7879898",
+  "8015163",
+  "6400555",
+  "4371945",
+  "5635726",
+  "4175502",
+  "5216671",
+  "4224805",
+  "3503050",
+  "3849334",
+  "3764491",
+  "3529776",
+  "3847781",
+  "3503976",
+  "3849711",
+  "3682951",
+  "3502733",
+  "3849934",
+  "3848781",
+  "8130344",
+  "8130369",
+  "8042029",
+  "3543624",
+  "8091449",
+  "4226460",
+  "5194692",
+  "8135367"
+ ],
+ "wrong": [
+  {
+   "way": "table, list only",
+   "id": "8105247",
+   "side": "Yes",
+   "where": "table",
+   "text": "89.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.91,
+    "ask": 0.92,
+    "last": 0.84,
+    "lastAt": 1798610089000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 91.5¢, shows “89.5¢”",
+    "no explanation: “Yes (Lakers)”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8105247",
+   "side": "No",
+   "where": "table",
+   "text": "10.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.91,
+    "ask": 0.92,
+    "last": 0.84,
+    "lastAt": 1798610089000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 8.5¢, shows “10.5¢”",
+    "no explanation: “No (Rockets)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8105247",
+   "side": "Yes",
+   "where": "table",
+   "text": "89.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.91,
+    "ask": 0.92,
+    "last": 0.84,
+    "lastAt": 1798610089000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 91.5¢, shows “89.5¢”",
+    "no explanation: “Yes (Lakers)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8105247",
+   "side": "No",
+   "where": "table",
+   "text": "10.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.91,
+    "ask": 0.92,
+    "last": 0.84,
+    "lastAt": 1798610089000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 8.5¢, shows “10.5¢”",
+    "no explanation: “No (Rockets)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8062181",
+   "side": "Yes",
+   "where": "table",
+   "text": "17.5¢old",
+   "state": "close",
+   "truth": {
+    "bid": 0.13,
+    "ask": 0.22,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 17.5¢, shows “17.5¢old”",
+    "removed label: “17.5¢old” / “Yes (Over)”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8085671",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.45¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.002,
+    "ask": 0.009,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798609663000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 0.55¢, shows “0.45¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8085671",
+   "side": "No",
+   "where": "table",
+   "text": "99.55¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.002,
+    "ask": 0.009,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798609663000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 99.45¢, shows “99.55¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8016058",
+   "side": "Yes",
+   "where": "table",
+   "text": "21.0¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.18,
+    "ask": 0.25,
+    "last": 0.14,
+    "lastAt": 1798576242000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 21.5¢, shows “21.0¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8016058",
+   "side": "No",
+   "where": "table",
+   "text": "79.0¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.18,
+    "ask": 0.25,
+    "last": 0.14,
+    "lastAt": 1798576242000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 78.5¢, shows “79.0¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "4410985",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.25¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.001,
+    "lastAt": 1798539039000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 0.2¢, shows “0.25¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "4410985",
+   "side": "No",
+   "where": "table",
+   "text": "99.75¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.001,
+    "lastAt": 1798539039000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 99.8¢, shows “99.75¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "7889507",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.45¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.002,
+    "ask": 0.008,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 0.5¢, shows “0.45¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "7889507",
+   "side": "No",
+   "where": "table",
+   "text": "99.55¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.002,
+    "ask": 0.008,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 99.5¢, shows “99.55¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8041414",
+   "side": "Yes",
+   "where": "table",
+   "text": "7.5¢old",
+   "state": "close",
+   "truth": {
+    "bid": 0.02,
+    "ask": 0.1,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 6¢, shows “7.5¢old”",
+    "removed label: “7.5¢old” / “Yes (Over)”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8041414",
+   "side": "No",
+   "where": "table",
+   "text": "92.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.02,
+    "ask": 0.1,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 94¢, shows “92.5¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8042029",
+   "side": "Yes",
+   "where": "table",
+   "text": "1.4¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.008,
+    "ask": 0.021,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 1.45¢, shows “1.4¢”",
+    "no explanation: “Yes (AC Monza)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8042029",
+   "side": "No",
+   "where": "table",
+   "text": "98.6¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.008,
+    "ask": 0.021,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 98.55¢, shows “98.6¢”",
+    "no explanation: “No (AC Milan)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8042029",
+   "side": "Yes",
+   "where": "table",
+   "text": "1.35¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.008,
+    "ask": 0.021,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 1.45¢, shows “1.35¢”",
+    "no explanation: “Yes (AC Monza)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8042029",
+   "side": "No",
+   "where": "table",
+   "text": "98.65¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.008,
+    "ask": 0.021,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 98.55¢, shows “98.65¢”",
+    "no explanation: “No (AC Milan)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8042029",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "1.35¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.008,
+    "ask": 0.021,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 1.45¢, shows “1.35¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8042029",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "1.35¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.008,
+    "ask": 0.021,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 1.45¢, shows “1.35¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8042029",
+   "side": "No",
+   "where": "line under the question",
+   "text": "98.65¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.008,
+    "ask": 0.021,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 98.55¢, shows “98.65¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8042029",
+   "side": "No",
+   "where": "share price card",
+   "text": "98.65¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.008,
+    "ask": 0.021,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 98.55¢, shows “98.65¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8091449",
+   "side": "Yes",
+   "where": "table",
+   "text": "6.25¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.024,
+    "ask": 0.103,
+    "last": 0.050000000000000044,
+    "lastAt": 1798574818000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 6.35¢, shows “6.25¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8091449",
+   "side": "No",
+   "where": "table",
+   "text": "93.75¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.024,
+    "ask": 0.103,
+    "last": 0.050000000000000044,
+    "lastAt": 1798574818000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 93.65¢, shows “93.75¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8091449",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "6.25¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.024,
+    "ask": 0.103,
+    "last": 0.050000000000000044,
+    "lastAt": 1798574818000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 6.35¢, shows “6.25¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8091449",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "6.25¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.024,
+    "ask": 0.103,
+    "last": 0.050000000000000044,
+    "lastAt": 1798574818000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 6.35¢, shows “6.25¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8091449",
+   "side": "No",
+   "where": "line under the question",
+   "text": "93.75¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.024,
+    "ask": 0.103,
+    "last": 0.050000000000000044,
+    "lastAt": 1798574818000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 93.65¢, shows “93.75¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8091449",
+   "side": "No",
+   "where": "share price card",
+   "text": "93.75¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.024,
+    "ask": 0.103,
+    "last": 0.050000000000000044,
+    "lastAt": 1798574818000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 93.65¢, shows “93.75¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8105247",
+   "side": "Yes",
+   "where": "table",
+   "text": "94.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.91,
+    "ask": 0.92,
+    "last": 0.84,
+    "lastAt": 1798610089000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 91.5¢, shows “94.5¢”",
+    "no explanation: “Yes (Lakers)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8105247",
+   "side": "No",
+   "where": "table",
+   "text": "5.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.91,
+    "ask": 0.92,
+    "last": 0.84,
+    "lastAt": 1798610089000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 8.5¢, shows “5.5¢”",
+    "no explanation: “No (Rockets)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8105247",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "94.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.91,
+    "ask": 0.92,
+    "last": 0.84,
+    "lastAt": 1798610089000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 91.5¢, shows “94.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8105247",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "94.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.91,
+    "ask": 0.92,
+    "last": 0.84,
+    "lastAt": 1798610089000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 91.5¢, shows “94.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8105247",
+   "side": "No",
+   "where": "line under the question",
+   "text": "5.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.91,
+    "ask": 0.92,
+    "last": 0.84,
+    "lastAt": 1798610089000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 8.5¢, shows “5.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8105247",
+   "side": "No",
+   "where": "share price card",
+   "text": "5.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.91,
+    "ask": 0.92,
+    "last": 0.84,
+    "lastAt": 1798610089000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 8.5¢, shows “5.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4410985",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.15¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.001,
+    "lastAt": 1798539039000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 0.2¢, shows “0.15¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4410985",
+   "side": "No",
+   "where": "table",
+   "text": "99.85¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.001,
+    "lastAt": 1798539039000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 99.8¢, shows “99.85¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4410985",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "0.15¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.001,
+    "lastAt": 1798539039000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 0.2¢, shows “0.15¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4410985",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "0.15¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.001,
+    "lastAt": 1798539039000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 0.2¢, shows “0.15¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4410985",
+   "side": "No",
+   "where": "line under the question",
+   "text": "99.85¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.001,
+    "lastAt": 1798539039000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 99.8¢, shows “99.85¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4410985",
+   "side": "No",
+   "where": "share price card",
+   "text": "99.85¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.001,
+    "lastAt": 1798539039000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 99.8¢, shows “99.85¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4226460",
+   "side": "Yes",
+   "where": "table",
+   "text": "3.05¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.061,
+    "last": 0.001,
+    "lastAt": 1798136436000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 3.1¢, shows “3.05¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4226460",
+   "side": "No",
+   "where": "table",
+   "text": "96.95¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.061,
+    "last": 0.001,
+    "lastAt": 1798136436000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 96.9¢, shows “96.95¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4226460",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "3.05¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.061,
+    "last": 0.001,
+    "lastAt": 1798136436000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 3.1¢, shows “3.05¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4226460",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "3.05¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.061,
+    "last": 0.001,
+    "lastAt": 1798136436000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 3.1¢, shows “3.05¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4226460",
+   "side": "No",
+   "where": "line under the question",
+   "text": "96.95¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.061,
+    "last": 0.001,
+    "lastAt": 1798136436000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 96.9¢, shows “96.95¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "4226460",
+   "side": "No",
+   "where": "share price card",
+   "text": "96.95¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.061,
+    "last": 0.001,
+    "lastAt": 1798136436000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 96.9¢, shows “96.95¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8016058",
+   "side": "Yes",
+   "where": "table",
+   "text": "22.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.18,
+    "ask": 0.25,
+    "last": 0.14,
+    "lastAt": 1798576242000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 21.5¢, shows “22.5¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8016058",
+   "side": "No",
+   "where": "table",
+   "text": "77.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.18,
+    "ask": 0.25,
+    "last": 0.14,
+    "lastAt": 1798576242000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 78.5¢, shows “77.5¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8016058",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "22.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.18,
+    "ask": 0.25,
+    "last": 0.14,
+    "lastAt": 1798576242000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 21.5¢, shows “22.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8016058",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "22.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.18,
+    "ask": 0.25,
+    "last": 0.14,
+    "lastAt": 1798576242000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 21.5¢, shows “22.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8016058",
+   "side": "No",
+   "where": "line under the question",
+   "text": "77.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.18,
+    "ask": 0.25,
+    "last": 0.14,
+    "lastAt": 1798576242000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 78.5¢, shows “77.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8016058",
+   "side": "No",
+   "where": "share price card",
+   "text": "77.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.18,
+    "ask": 0.25,
+    "last": 0.14,
+    "lastAt": 1798576242000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 78.5¢, shows “77.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8041414",
+   "side": "Yes",
+   "where": "table",
+   "text": "6.0¢old",
+   "state": "close",
+   "truth": {
+    "bid": 0.02,
+    "ask": 0.1,
+    "last": 0.010000000000000009,
+    "lastAt": 1798457887000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 6¢, shows “6.0¢old”",
+    "removed label: “6.0¢old” / “Yes (Over)”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5194692",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.3¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798517656000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 0.2¢, shows “0.3¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5194692",
+   "side": "No",
+   "where": "table",
+   "text": "99.7¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798517656000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 99.8¢, shows “99.7¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5194692",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "0.3¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798517656000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 0.2¢, shows “0.3¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5194692",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "0.3¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798517656000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 0.2¢, shows “0.3¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5194692",
+   "side": "No",
+   "where": "line under the question",
+   "text": "99.7¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798517656000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 99.8¢, shows “99.7¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5194692",
+   "side": "No",
+   "where": "share price card",
+   "text": "99.7¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.003,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798517656000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 99.8¢, shows “99.7¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8135367",
+   "side": "Yes",
+   "where": "table",
+   "text": "62.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.6,
+    "ask": 0.64,
+    "last": 0.62,
+    "lastAt": 1798610005000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 62¢, shows “62.5¢”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8135367",
+   "side": "No",
+   "where": "table",
+   "text": "37.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.6,
+    "ask": 0.64,
+    "last": 0.62,
+    "lastAt": 1798610005000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 38¢, shows “37.5¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8135367",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "62.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.6,
+    "ask": 0.64,
+    "last": 0.62,
+    "lastAt": 1798610005000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 62¢, shows “62.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8135367",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "62.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.6,
+    "ask": 0.64,
+    "last": 0.62,
+    "lastAt": 1798610005000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 62¢, shows “62.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8135367",
+   "side": "No",
+   "where": "line under the question",
+   "text": "37.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.6,
+    "ask": 0.64,
+    "last": 0.62,
+    "lastAt": 1798610005000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 38¢, shows “37.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8135367",
+   "side": "No",
+   "where": "share price card",
+   "text": "37.5¢",
+   "state": "close",
+   "truth": {
+    "bid": 0.6,
+    "ask": 0.64,
+    "last": 0.62,
+    "lastAt": 1798610005000,
+    "seen": []
+   },
+   "errors": [
+    "price: the midpoint is 38¢, shows “37.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3529402",
+   "side": "Yes",
+   "where": "table",
+   "text": "45.5¢old",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ to 90¢”, shows “45.5¢old”",
+    "removed label: “45.5¢old” / “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3529402",
+   "side": "No",
+   "where": "table",
+   "text": "54.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “10¢ to 99¢”, shows “54.5¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3529402",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "45.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ to 90¢”, shows “45.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3529402",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "45.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ to 90¢”, shows “45.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3529402",
+   "side": "No",
+   "where": "line under the question",
+   "text": "54.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “10¢ to 99¢”, shows “54.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3529402",
+   "side": "No",
+   "where": "share price card",
+   "text": "54.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “10¢ to 99¢”, shows “54.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8134498",
+   "side": "Yes",
+   "where": "table",
+   "text": "47.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “47.0¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8134498",
+   "side": "No",
+   "where": "table",
+   "text": "53.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “53.0¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8134498",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "47.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “47.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8134498",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "47.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “47.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8134498",
+   "side": "No",
+   "where": "line under the question",
+   "text": "53.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “53.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8134498",
+   "side": "No",
+   "where": "share price card",
+   "text": "53.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “53.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3913929",
+   "side": "Yes",
+   "where": "table",
+   "text": "48.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “48.5¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3913929",
+   "side": "No",
+   "where": "table",
+   "text": "51.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “51.5¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3913929",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "48.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “48.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3913929",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "48.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “48.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3913929",
+   "side": "No",
+   "where": "line under the question",
+   "text": "51.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “51.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3913929",
+   "side": "No",
+   "where": "share price card",
+   "text": "51.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “51.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3848412",
+   "side": "Yes",
+   "where": "table",
+   "text": "86.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “91¢ last trade”, shows “86.0¢”",
+    "range on hover: should have “73¢ to 99¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3848412",
+   "side": "No",
+   "where": "table",
+   "text": "14.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “9¢ last trade”, shows “14.0¢”",
+    "range on hover: should have “1¢ to 27¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3848412",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "86.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “91¢ last trade”, shows “86.0¢”",
+    "range on hover: should have “73¢ to 99¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3848412",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "86.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “91¢ last trade”, shows “86.0¢”",
+    "range on hover: should have “73¢ to 99¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3848412",
+   "side": "No",
+   "where": "line under the question",
+   "text": "14.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “9¢ last trade”, shows “14.0¢”",
+    "range on hover: should have “1¢ to 27¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3848412",
+   "side": "No",
+   "where": "share price card",
+   "text": "14.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “9¢ last trade”, shows “14.0¢”",
+    "range on hover: should have “1¢ to 27¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5050834",
+   "side": "Yes",
+   "where": "table",
+   "text": "6.65¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 13.5¢”, shows “6.65¢”",
+    "last trade on hover: should have the last trade at 0.4¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5050834",
+   "side": "No",
+   "where": "table",
+   "text": "93.35¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 86.5¢”, shows “93.35¢”",
+    "last trade on hover: should have the last trade at 99.6¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5050834",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "6.65¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 13.5¢”, shows “6.65¢”",
+    "last trade on hover: should have the last trade at 0.4¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5050834",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "6.65¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 13.5¢”, shows “6.65¢”",
+    "last trade on hover: should have the last trade at 0.4¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5050834",
+   "side": "No",
+   "where": "line under the question",
+   "text": "93.35¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 86.5¢”, shows “93.35¢”",
+    "last trade on hover: should have the last trade at 99.6¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5050834",
+   "side": "No",
+   "where": "share price card",
+   "text": "93.35¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 86.5¢”, shows “93.35¢”",
+    "last trade on hover: should have the last trade at 99.6¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3529402",
+   "side": "Yes",
+   "where": "table",
+   "text": "45.5¢old",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ to 90¢”, shows “45.5¢old”",
+    "removed label: “45.5¢old” / “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3529402",
+   "side": "No",
+   "where": "table",
+   "text": "54.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “10¢ to 99¢”, shows “54.5¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3529402",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "45.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ to 90¢”, shows “45.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3529402",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "45.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ to 90¢”, shows “45.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3529402",
+   "side": "No",
+   "where": "line under the question",
+   "text": "54.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “10¢ to 99¢”, shows “54.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3529402",
+   "side": "No",
+   "where": "share price card",
+   "text": "54.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.9,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “10¢ to 99¢”, shows “54.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8134498",
+   "side": "Yes",
+   "where": "table",
+   "text": "47.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “47.0¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8134498",
+   "side": "No",
+   "where": "table",
+   "text": "53.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “53.0¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8134498",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "47.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “47.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8134498",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "47.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “47.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8134498",
+   "side": "No",
+   "where": "line under the question",
+   "text": "53.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “53.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8134498",
+   "side": "No",
+   "where": "share price card",
+   "text": "53.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “53.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3913929",
+   "side": "Yes",
+   "where": "table",
+   "text": "48.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “48.5¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3913929",
+   "side": "No",
+   "where": "table",
+   "text": "51.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “51.5¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3913929",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "48.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “48.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3913929",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "48.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “48.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3913929",
+   "side": "No",
+   "where": "line under the question",
+   "text": "51.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “51.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3913929",
+   "side": "No",
+   "where": "share price card",
+   "text": "51.5¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “51.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8085465",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798597881000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8085465",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798597881000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "701546",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798604614000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "701546",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798604614000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8085817",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798607259000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8085817",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798607259000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "7830236",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.036,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 3.6¢, has “Yes (Southern Illinois Salukis)”",
+    "no explanation: “Yes (Southern Illinois Salukis)”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "7830236",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.036,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 96.4¢, has “No (Arizona State Sun Devils)”",
+    "no explanation: “No (Arizona State Sun Devils)”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8069912",
+   "side": "Yes",
+   "where": "table",
+   "text": "1.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.149,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ last trade”, shows “1.0¢”",
+    "range on hover: should have “1¢ to 14.9¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8069912",
+   "side": "No",
+   "where": "table",
+   "text": "99.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.149,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “99¢ last trade”, shows “99.0¢”",
+    "range on hover: should have “85.1¢ to 99¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8085816",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8085816",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8103040",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.51,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 51¢, has “Yes (Saint Mary's Gaels)”",
+    "no explanation: “Yes (Saint Mary's Gaels)”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8103040",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.51,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 49¢, has “No (Princeton Tigers)”",
+    "no explanation: “No (Princeton Tigers)”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "1090047",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "1090047",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8085834",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8085834",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "2914143",
+   "side": "Yes",
+   "where": "table",
+   "text": "13.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.11,
+    "ask": 0.22,
+    "last": 0.13,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “13¢ last trade”, shows “13.0¢”",
+    "range on hover: should have “11¢ to 22¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "2914143",
+   "side": "No",
+   "where": "table",
+   "text": "87.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.11,
+    "ask": 0.22,
+    "last": 0.13,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “87¢ last trade”, shows “87.0¢”",
+    "range on hover: should have “78¢ to 89¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "4663211",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "4663211",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8068297",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8068297",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8087141",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8087141",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "7357378",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.3¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.006,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.6¢”, shows “0.3¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "7357378",
+   "side": "No",
+   "where": "table",
+   "text": "99.7¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.006,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.4¢”, shows “99.7¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8012894",
+   "side": "Yes",
+   "where": "table",
+   "text": "29.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.2,
+    "ask": 0.31,
+    "last": 0.29,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “29¢ last trade”, shows “29.0¢”",
+    "range on hover: should have “20¢ to 31¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8012894",
+   "side": "No",
+   "where": "table",
+   "text": "71.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.2,
+    "ask": 0.31,
+    "last": 0.29,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “71¢ last trade”, shows “71.0¢”",
+    "range on hover: should have “69¢ to 80¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8059823",
+   "side": "Yes",
+   "where": "table",
+   "text": "4.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.2,
+    "last": 0.04,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “4¢ last trade”, shows “4.0¢”",
+    "range on hover: should have “1¢ to 20¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, live",
+   "id": "8059823",
+   "side": "No",
+   "where": "table",
+   "text": "96.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.2,
+    "last": 0.04,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “96¢ last trade”, shows “96.0¢”",
+    "range on hover: should have “80¢ to 99¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8038960",
+   "side": "Yes",
+   "where": "table",
+   "text": "2.55¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 5.1¢”, shows “2.55¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8038960",
+   "side": "No",
+   "where": "table",
+   "text": "97.45¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 94.9¢”, shows “97.45¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8038960",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "2.55¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 5.1¢”, shows “2.55¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8038960",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "2.55¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 5.1¢”, shows “2.55¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8038960",
+   "side": "No",
+   "where": "line under the question",
+   "text": "97.45¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 94.9¢”, shows “97.45¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8038960",
+   "side": "No",
+   "where": "share price card",
+   "text": "97.45¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 94.9¢”, shows “97.45¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8102789",
+   "side": "Yes",
+   "where": "table",
+   "text": "6.5¢old",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.12,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ to 12¢”, shows “6.5¢old”",
+    "removed label: “6.5¢old” / “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8102789",
+   "side": "No",
+   "where": "table",
+   "text": "93.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.12,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “88¢ to 99¢”, shows “93.5¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8102789",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "6.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.12,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ to 12¢”, shows “6.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8102789",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "6.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.12,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ to 12¢”, shows “6.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8102789",
+   "side": "No",
+   "where": "line under the question",
+   "text": "93.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.12,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “88¢ to 99¢”, shows “93.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8102789",
+   "side": "No",
+   "where": "share price card",
+   "text": "93.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.12,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “88¢ to 99¢”, shows “93.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "5050834",
+   "side": "Yes",
+   "where": "table",
+   "text": "6.65¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 13.5¢”, shows “6.65¢”",
+    "last trade on hover: should have the last trade at 0.4¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "5050834",
+   "side": "No",
+   "where": "table",
+   "text": "93.35¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 86.5¢”, shows “93.35¢”",
+    "last trade on hover: should have the last trade at 99.6¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "5050834",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "6.65¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 13.5¢”, shows “6.65¢”",
+    "last trade on hover: should have the last trade at 0.4¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "5050834",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "6.65¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 13.5¢”, shows “6.65¢”",
+    "last trade on hover: should have the last trade at 0.4¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "5050834",
+   "side": "No",
+   "where": "line under the question",
+   "text": "93.35¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 86.5¢”, shows “93.35¢”",
+    "last trade on hover: should have the last trade at 99.6¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "5050834",
+   "side": "No",
+   "where": "share price card",
+   "text": "93.35¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.135,
+    "last": 0.0040000000000000036,
+    "lastAt": 1798544421000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 86.5¢”, shows “93.35¢”",
+    "last trade on hover: should have the last trade at 99.6¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085465",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798597881000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085465",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798597881000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "701546",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798604614000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "701546",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798604614000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085817",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798607259000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085817",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798607259000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7830236",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.036,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 3.6¢, has “Yes (Southern Illinois Salukis)”",
+    "no explanation: “Yes (Southern Illinois Salukis)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7830236",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.036,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 96.4¢, has “No (Arizona State Sun Devils)”",
+    "no explanation: “No (Arizona State Sun Devils)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8069912",
+   "side": "Yes",
+   "where": "table",
+   "text": "1.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.149,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ last trade”, shows “1.0¢”",
+    "range on hover: should have “1¢ to 14.9¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8069912",
+   "side": "No",
+   "where": "table",
+   "text": "99.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.149,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “99¢ last trade”, shows “99.0¢”",
+    "range on hover: should have “85.1¢ to 99¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085816",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085816",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085885",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.2¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.004,
+    "last": 0.003,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.4¢”, shows “0.2¢”",
+    "last trade on hover: should have the last trade at 0.3¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085885",
+   "side": "No",
+   "where": "table",
+   "text": "99.8¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.004,
+    "last": 0.003,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.6¢”, shows “99.8¢”",
+    "last trade on hover: should have the last trade at 99.7¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8103040",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.51,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 51¢, has “Yes (Saint Mary's Gaels)”",
+    "no explanation: “Yes (Saint Mary's Gaels)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8103040",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.51,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 49¢, has “No (Princeton Tigers)”",
+    "no explanation: “No (Princeton Tigers)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "1090047",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "1090047",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085834",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085834",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "2914143",
+   "side": "Yes",
+   "where": "table",
+   "text": "13.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.11,
+    "ask": 0.22,
+    "last": 0.13,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “13¢ last trade”, shows “13.0¢”",
+    "range on hover: should have “11¢ to 22¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "2914143",
+   "side": "No",
+   "where": "table",
+   "text": "87.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.11,
+    "ask": 0.22,
+    "last": 0.13,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “87¢ last trade”, shows “87.0¢”",
+    "range on hover: should have “78¢ to 89¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085890",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.012,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 1.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8085890",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.012,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 98.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "4663211",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "4663211",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8068297",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8068297",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8087141",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8087141",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7357378",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.3¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.006,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.6¢”, shows “0.3¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7357378",
+   "side": "No",
+   "where": "table",
+   "text": "99.7¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.006,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.4¢”, shows “99.7¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8012894",
+   "side": "Yes",
+   "where": "table",
+   "text": "29.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.2,
+    "ask": 0.31,
+    "last": 0.29,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “29¢ last trade”, shows “29.0¢”",
+    "range on hover: should have “20¢ to 31¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8012894",
+   "side": "No",
+   "where": "table",
+   "text": "71.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.2,
+    "ask": 0.31,
+    "last": 0.29,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “71¢ last trade”, shows “71.0¢”",
+    "range on hover: should have “69¢ to 80¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3848412",
+   "side": "Yes",
+   "where": "table",
+   "text": "52.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “91¢ last trade”, shows “52.0¢”",
+    "range on hover: should have “73¢ to 99¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3848412",
+   "side": "No",
+   "where": "table",
+   "text": "48.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “9¢ last trade”, shows “48.0¢”",
+    "range on hover: should have “1¢ to 27¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3848412",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "52.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “91¢ last trade”, shows “52.0¢”",
+    "range on hover: should have “73¢ to 99¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3848412",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "52.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “91¢ last trade”, shows “52.0¢”",
+    "range on hover: should have “73¢ to 99¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3848412",
+   "side": "No",
+   "where": "line under the question",
+   "text": "48.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “9¢ last trade”, shows “48.0¢”",
+    "range on hover: should have “1¢ to 27¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "3848412",
+   "side": "No",
+   "where": "share price card",
+   "text": "48.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.73,
+    "ask": 0.99,
+    "last": 0.9100000072,
+    "lastAt": 1798002738000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “9¢ last trade”, shows “48.0¢”",
+    "range on hover: should have “1¢ to 27¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "7670461",
+   "side": "Yes",
+   "where": "table",
+   "text": "48.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.19,
+    "ask": 0.77,
+    "last": 0.26,
+    "lastAt": 1797018652000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “26¢ last trade”, shows “48.0¢”",
+    "range on hover: should have “19¢ to 77¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "7670461",
+   "side": "No",
+   "where": "table",
+   "text": "52.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.19,
+    "ask": 0.77,
+    "last": 0.26,
+    "lastAt": 1797018652000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “74¢ last trade”, shows “52.0¢”",
+    "range on hover: should have “23¢ to 81¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "7670461",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "48.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.19,
+    "ask": 0.77,
+    "last": 0.26,
+    "lastAt": 1797018652000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “26¢ last trade”, shows “48.0¢”",
+    "range on hover: should have “19¢ to 77¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "7670461",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "48.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.19,
+    "ask": 0.77,
+    "last": 0.26,
+    "lastAt": 1797018652000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “26¢ last trade”, shows “48.0¢”",
+    "range on hover: should have “19¢ to 77¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "7670461",
+   "side": "No",
+   "where": "line under the question",
+   "text": "52.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.19,
+    "ask": 0.77,
+    "last": 0.26,
+    "lastAt": 1797018652000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “74¢ last trade”, shows “52.0¢”",
+    "range on hover: should have “23¢ to 81¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "7670461",
+   "side": "No",
+   "where": "share price card",
+   "text": "52.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.19,
+    "ask": 0.77,
+    "last": 0.26,
+    "lastAt": 1797018652000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “74¢ last trade”, shows “52.0¢”",
+    "range on hover: should have “23¢ to 81¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8111527",
+   "side": "Yes",
+   "where": "table",
+   "text": "50.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.51,
+    "ask": 0.69,
+    "last": 0.5,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “50¢ last trade”, shows “50.0¢”",
+    "range on hover: should have “51¢ to 69¢”, has “Yes (Up)”",
+    "no explanation: “Yes (Up)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8111527",
+   "side": "No",
+   "where": "table",
+   "text": "50.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.51,
+    "ask": 0.69,
+    "last": 0.5,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “50¢ last trade”, shows “50.0¢”",
+    "range on hover: should have “31¢ to 49¢”, has “No (Down)”",
+    "no explanation: “No (Down)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8059823",
+   "side": "Yes",
+   "where": "table",
+   "text": "4.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.2,
+    "last": 0.04,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “4¢ last trade”, shows “4.0¢”",
+    "range on hover: should have “1¢ to 20¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8059823",
+   "side": "No",
+   "where": "table",
+   "text": "96.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.2,
+    "last": 0.04,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “96¢ last trade”, shows “96.0¢”",
+    "range on hover: should have “80¢ to 99¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7515915",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.9¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.014,
+    "ask": 0.125,
+    "last": 0.009,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “0.9¢ last trade”, shows “0.9¢”",
+    "range on hover: should have “1.4¢ to 12.5¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7515915",
+   "side": "No",
+   "where": "table",
+   "text": "99.1¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.014,
+    "ask": 0.125,
+    "last": 0.009,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “99.1¢ last trade”, shows “99.1¢”",
+    "range on hover: should have “87.5¢ to 98.6¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099187",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099187",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8022910",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "no explanation: “Yes (Positive)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8022910",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "no explanation: “No (Negative)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8106991",
+   "side": "Yes",
+   "where": "table",
+   "text": "96.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0.999,
+    "ask": null,
+    "last": 0.9,
+    "lastAt": null,
+    "seen": [
+     {
+      "price": 0.9695,
+      "from": 1798614106867,
+      "to": 1798614107659
+     }
+    ]
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “96.95¢”",
+    "last trade on hover: should have the last trade at 90¢, has “Yes (Up)”",
+    "earlier price: should have “was 96.95¢ at …” (2026-12-30T07:01:46.867Z to 2026-12-30T07:01:47.659Z), has “Yes (Up)”",
+    "no explanation: “Yes (Up)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8106991",
+   "side": "No",
+   "where": "table",
+   "text": "3.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0.999,
+    "ask": null,
+    "last": 0.9,
+    "lastAt": null,
+    "seen": [
+     {
+      "price": 0.9695,
+      "from": 1798614106867,
+      "to": 1798614107659
+     }
+    ]
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “3.05¢”",
+    "last trade on hover: should have the last trade at 10¢, has “No (Down)”",
+    "earlier price: should have “was 3.05¢ at …” (2026-12-30T07:01:46.867Z to 2026-12-30T07:01:47.659Z), has “No (Down)”",
+    "no explanation: “No (Down)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5752559",
+   "side": "Yes",
+   "where": "table",
+   "text": "50.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “50.0¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5752559",
+   "side": "No",
+   "where": "table",
+   "text": "50.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “50.0¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5752559",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "50.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “50.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5752559",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "50.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “50.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5752559",
+   "side": "No",
+   "where": "line under the question",
+   "text": "50.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “50.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5752559",
+   "side": "No",
+   "where": "share price card",
+   "text": "50.0¢",
+   "state": "none",
+   "truth": {
+    "bid": null,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “no price”, shows “50.0¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3358418",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.2¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.004,
+    "last": 0.0020000000000000018,
+    "lastAt": 1797526770000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.4¢”, shows “0.2¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3358418",
+   "side": "No",
+   "where": "table",
+   "text": "99.8¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.004,
+    "last": 0.0020000000000000018,
+    "lastAt": 1797526770000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.6¢”, shows “99.8¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3358418",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "0.2¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.004,
+    "last": 0.0020000000000000018,
+    "lastAt": 1797526770000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.4¢”, shows “0.2¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3358418",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "0.2¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.004,
+    "last": 0.0020000000000000018,
+    "lastAt": 1797526770000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.4¢”, shows “0.2¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3358418",
+   "side": "No",
+   "where": "line under the question",
+   "text": "99.8¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.004,
+    "last": 0.0020000000000000018,
+    "lastAt": 1797526770000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.6¢”, shows “99.8¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "3358418",
+   "side": "No",
+   "where": "share price card",
+   "text": "99.8¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.004,
+    "last": 0.0020000000000000018,
+    "lastAt": 1797526770000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.6¢”, shows “99.8¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8085465",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798597881000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8085465",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798597881000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "701546",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798604614000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "701546",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798604614000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8085817",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798607259000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8085817",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798607259000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "7830236",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.036,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 3.6¢, has “Yes (Southern Illinois Salukis)”",
+    "no explanation: “Yes (Southern Illinois Salukis)”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "7830236",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.036,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 96.4¢, has “No (Arizona State Sun Devils)”",
+    "no explanation: “No (Arizona State Sun Devils)”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8069912",
+   "side": "Yes",
+   "where": "table",
+   "text": "7.95¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.149,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ last trade”, shows “7.95¢”",
+    "range on hover: should have “1¢ to 14.9¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8069912",
+   "side": "No",
+   "where": "table",
+   "text": "92.05¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.149,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “99¢ last trade”, shows “92.05¢”",
+    "range on hover: should have “85.1¢ to 99¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8085816",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8085816",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8103040",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.51,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 51¢, has “Yes (Saint Mary's Gaels)”",
+    "no explanation: “Yes (Saint Mary's Gaels)”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8103040",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.51,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 49¢, has “No (Princeton Tigers)”",
+    "no explanation: “No (Princeton Tigers)”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "1090047",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.002,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "1090047",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.002,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8085834",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8085834",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "2914143",
+   "side": "Yes",
+   "where": "table",
+   "text": "16.5¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.11,
+    "ask": 0.22,
+    "last": 0.13,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “13¢ last trade”, shows “16.5¢”",
+    "range on hover: should have “11¢ to 22¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "2914143",
+   "side": "No",
+   "where": "table",
+   "text": "83.5¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.11,
+    "ask": 0.22,
+    "last": 0.13,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “87¢ last trade”, shows “83.5¢”",
+    "range on hover: should have “78¢ to 89¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "4663211",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.002,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "4663211",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.002,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8068297",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8068297",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8087141",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8087141",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "7357378",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.3¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.006,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.6¢”, shows “0.3¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "7357378",
+   "side": "No",
+   "where": "table",
+   "text": "99.7¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.006,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.4¢”, shows “99.7¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8012894",
+   "side": "Yes",
+   "where": "table",
+   "text": "26.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.2,
+    "ask": 0.32,
+    "last": 0.29,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “29¢ last trade”, shows “26.0¢”",
+    "range on hover: should have “20¢ to 32¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8012894",
+   "side": "No",
+   "where": "table",
+   "text": "74.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.2,
+    "ask": 0.32,
+    "last": 0.29,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “71¢ last trade”, shows “74.0¢”",
+    "range on hover: should have “68¢ to 80¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8059823",
+   "side": "Yes",
+   "where": "table",
+   "text": "16.5¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.32,
+    "last": 0.04,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “4¢ last trade”, shows “16.5¢”",
+    "range on hover: should have “1¢ to 32¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "table, list only",
+   "id": "8059823",
+   "side": "No",
+   "where": "table",
+   "text": "83.5¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.32,
+    "last": 0.04,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “96¢ last trade”, shows “83.5¢”",
+    "range on hover: should have “68¢ to 99¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8133075",
+   "side": "Yes",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0.999,
+    "ask": null,
+    "last": 0.969,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 96.9¢, has “Yes (Over)”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8133075",
+   "side": "No",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0.999,
+    "ask": null,
+    "last": 0.969,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 3.1¢, has “No (Under)”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099296",
+   "side": "Yes",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0.999,
+    "ask": null,
+    "last": 0.989,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 98.9¢, has “Yes (Over)”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099296",
+   "side": "No",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0.999,
+    "ask": null,
+    "last": 0.989,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 1.1¢, has “No (Under)”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8053300",
+   "side": "Yes",
+   "where": "table",
+   "text": "37.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.29,
+    "ask": 0.48,
+    "last": 0.37,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “37¢ last trade”, shows “37.0¢”",
+    "range on hover: should have “29¢ to 48¢”, has “Yes (Over)”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8053300",
+   "side": "No",
+   "where": "table",
+   "text": "63.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.29,
+    "ask": 0.48,
+    "last": 0.37,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “63¢ last trade”, shows “63.0¢”",
+    "range on hover: should have “52¢ to 71¢”, has “No (Under)”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8069328",
+   "side": "Yes",
+   "where": "table",
+   "text": "96.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.1,
+    "ask": 0.9,
+    "last": 0.96,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “96¢ last trade”, shows “96.0¢”",
+    "range on hover: should have “10¢ to 90¢”, has “Yes (Rei Miyamoto)”",
+    "no explanation: “Yes (Rei Miyamoto)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8069328",
+   "side": "No",
+   "where": "table",
+   "text": "4.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.1,
+    "ask": 0.9,
+    "last": 0.96,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “4¢ last trade”, shows “4.0¢”",
+    "range on hover: should have “10¢ to 90¢”, has “No (Yuna Sugiyama)”",
+    "no explanation: “No (Yuna Sugiyama)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8133248",
+   "side": "Yes",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0.999,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8133248",
+   "side": "No",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0.999,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8108795",
+   "side": "Yes",
+   "where": "table",
+   "text": "9.5¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.19,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 19¢”, shows “9.5¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8108795",
+   "side": "No",
+   "where": "table",
+   "text": "90.5¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.19,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 81¢”, shows “90.5¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099375",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "no explanation: “Yes (Air Force Falcons)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099375",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "no explanation: “No (Utah Utes)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8075060",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "no explanation: “Yes (UCLA Bruins)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8075060",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "no explanation: “No (San Diego State Aztecs)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8133317",
+   "side": "Yes",
+   "where": "table",
+   "text": "9.0¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.18,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 18¢”, shows “9.0¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8133317",
+   "side": "No",
+   "where": "table",
+   "text": "91.0¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.18,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 82¢”, shows “91.0¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7985860",
+   "side": "Yes",
+   "where": "table",
+   "text": "86.0¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0.72,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 72¢”, shows “86.0¢”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7985860",
+   "side": "No",
+   "where": "table",
+   "text": "14.0¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0.72,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 28¢”, shows “14.0¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8062572",
+   "side": "Yes",
+   "where": "table",
+   "text": "4.5¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.09,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 9¢”, shows “4.5¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8062572",
+   "side": "No",
+   "where": "table",
+   "text": "95.5¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.09,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 91¢”, shows “95.5¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8081736",
+   "side": "Yes",
+   "where": "table",
+   "text": "1.8¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.036,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 3.6¢”, shows “1.8¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8081736",
+   "side": "No",
+   "where": "table",
+   "text": "98.2¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.036,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 96.4¢”, shows “98.2¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "6212365",
+   "side": "Yes",
+   "where": "table",
+   "text": "5.55¢old",
+   "state": "wide",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.11,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “0.1¢ to 11¢”, shows “5.55¢old”",
+    "removed label: “5.55¢old” / “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "6212365",
+   "side": "No",
+   "where": "table",
+   "text": "94.45¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.11,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “89¢ to 99.9¢”, shows “94.45¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099683",
+   "side": "Yes",
+   "where": "table",
+   "text": "15.5¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.31,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 31¢”, shows “15.5¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099683",
+   "side": "No",
+   "where": "table",
+   "text": "84.5¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.31,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 69¢”, shows “84.5¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "6245771",
+   "side": "Yes",
+   "where": "table",
+   "text": "73.0¢old",
+   "state": "wide",
+   "truth": {
+    "bid": 0.49,
+    "ask": 0.97,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “49¢ to 97¢”, shows “73.0¢old”",
+    "removed label: “73.0¢old” / “Yes (Over)”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "6245771",
+   "side": "No",
+   "where": "table",
+   "text": "27.0¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.49,
+    "ask": 0.97,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “3¢ to 51¢”, shows “27.0¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8101245",
+   "side": "Yes",
+   "where": "table",
+   "text": "1.8¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.036,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 3.6¢”, shows “1.8¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8101245",
+   "side": "No",
+   "where": "table",
+   "text": "98.2¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.036,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 96.4¢”, shows “98.2¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8100343",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8100343",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7993815",
+   "side": "Yes",
+   "where": "table",
+   "text": "2.4¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.048,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 4.8¢”, shows “2.4¢”",
+    "no explanation: “Yes (Chelsea FC)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7993815",
+   "side": "No",
+   "where": "table",
+   "text": "97.6¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.048,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 95.2¢”, shows “97.6¢”",
+    "no explanation: “No (Ipswich Town FC)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8135679",
+   "side": "Yes",
+   "where": "table",
+   "text": "50.0¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.36,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 36¢”, shows “50.0¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8135679",
+   "side": "No",
+   "where": "table",
+   "text": "50.0¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.36,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 64¢”, shows “50.0¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099554",
+   "side": "Yes",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0.999,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099554",
+   "side": "No",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0.999,
+    "ask": null,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8088703",
+   "side": "Yes",
+   "where": "table",
+   "text": "50.0¢old",
+   "state": "wide",
+   "truth": {
+    "bid": 0.03,
+    "ask": 0.97,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “3¢ to 97¢”, shows “50.0¢old”",
+    "removed label: “50.0¢old” / “Yes (Over)”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8088703",
+   "side": "No",
+   "where": "table",
+   "text": "50.0¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.03,
+    "ask": 0.97,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “3¢ to 97¢”, shows “50.0¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7986360",
+   "side": "Yes",
+   "where": "table",
+   "text": "25.0¢old",
+   "state": "wide",
+   "truth": {
+    "bid": 0.03,
+    "ask": 0.47,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “3¢ to 47¢”, shows “25.0¢old”",
+    "removed label: “25.0¢old” / “Yes (Chiefs)”",
+    "no explanation: “Yes (Chiefs)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7986360",
+   "side": "No",
+   "where": "table",
+   "text": "75.0¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.03,
+    "ask": 0.47,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “53¢ to 97¢”, shows “75.0¢”",
+    "no explanation: “No (Chargers)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7986334",
+   "side": "Yes",
+   "where": "table",
+   "text": "45.5¢old",
+   "state": "wide",
+   "truth": {
+    "bid": 0.4,
+    "ask": 0.51,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “40¢ to 51¢”, shows “45.5¢old”",
+    "removed label: “45.5¢old” / “Yes (Chiefs)”",
+    "no explanation: “Yes (Chiefs)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "7986334",
+   "side": "No",
+   "where": "table",
+   "text": "54.5¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.4,
+    "ask": 0.51,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “49¢ to 60¢”, shows “54.5¢”",
+    "no explanation: “No (Chargers)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8115793",
+   "side": "Yes",
+   "where": "table",
+   "text": "64.0¢old",
+   "state": "wide",
+   "truth": {
+    "bid": 0.43,
+    "ask": 0.65,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “43¢ to 65¢”, shows “64.0¢old”",
+    "removed label: “64.0¢old” / “Yes (Over)”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8115793",
+   "side": "No",
+   "where": "table",
+   "text": "36.0¢",
+   "state": "wide",
+   "truth": {
+    "bid": 0.43,
+    "ask": 0.65,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “35¢ to 57¢”, shows “36.0¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "5918527",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.723,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “0.1¢ last trade”, shows “0.1¢”",
+    "range on hover: should have “0.1¢ to 72.3¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "5918527",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.001,
+    "ask": 0.723,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “99.9¢ last trade”, shows “99.9¢”",
+    "range on hover: should have “27.7¢ to 99.9¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099265",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "no explanation: “Yes (Alabama Crimson Tide)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8099265",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "no explanation: “No (Samford Bulldogs)”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8042503",
+   "side": "Yes",
+   "where": "table",
+   "text": "4.5¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.09,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 9¢”, shows “4.5¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, live",
+   "id": "8042503",
+   "side": "No",
+   "where": "table",
+   "text": "95.5¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.09,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 91¢”, shows “95.5¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8089129",
+   "side": "Yes",
+   "where": "table",
+   "text": "49.5¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.99,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 99¢”, shows “49.5¢”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8089129",
+   "side": "No",
+   "where": "table",
+   "text": "50.5¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.99,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 1¢”, shows “50.5¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8089129",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "49.5¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.99,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 99¢”, shows “49.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8089129",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "49.5¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.99,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 99¢”, shows “49.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8089129",
+   "side": "No",
+   "where": "line under the question",
+   "text": "50.5¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.99,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 1¢”, shows “50.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "8089129",
+   "side": "No",
+   "where": "share price card",
+   "text": "50.5¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.99,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 1¢”, shows “50.5¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5155234",
+   "side": "Yes",
+   "where": "table",
+   "text": "7.35¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.137,
+    "last": 0.01100000000000001,
+    "lastAt": 1794513361000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1.1¢ last trade”, shows “7.35¢”",
+    "range on hover: should have “1¢ to 13.7¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5155234",
+   "side": "No",
+   "where": "table",
+   "text": "92.65¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.137,
+    "last": 0.01100000000000001,
+    "lastAt": 1794513361000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “98.9¢ last trade”, shows “92.65¢”",
+    "range on hover: should have “86.3¢ to 99¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5155234",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "7.35¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.137,
+    "last": 0.01100000000000001,
+    "lastAt": 1794513361000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1.1¢ last trade”, shows “7.35¢”",
+    "range on hover: should have “1¢ to 13.7¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5155234",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "7.35¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.137,
+    "last": 0.01100000000000001,
+    "lastAt": 1794513361000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1.1¢ last trade”, shows “7.35¢”",
+    "range on hover: should have “1¢ to 13.7¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5155234",
+   "side": "No",
+   "where": "line under the question",
+   "text": "92.65¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.137,
+    "last": 0.01100000000000001,
+    "lastAt": 1794513361000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “98.9¢ last trade”, shows “92.65¢”",
+    "range on hover: should have “86.3¢ to 99¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link",
+   "id": "5155234",
+   "side": "No",
+   "where": "share price card",
+   "text": "92.65¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.137,
+    "last": 0.01100000000000001,
+    "lastAt": 1794513361000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “98.9¢ last trade”, shows “92.65¢”",
+    "range on hover: should have “86.3¢ to 99¢”, has “”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085465",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798597881000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085465",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798597881000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "701546",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798604614000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "701546",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798604614000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085817",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798607259000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085817",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798607259000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "7830236",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.036,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 3.6¢, has “Yes (Southern Illinois Salukis)”",
+    "no explanation: “Yes (Southern Illinois Salukis)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "7830236",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.036,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 96.4¢, has “No (Arizona State Sun Devils)”",
+    "no explanation: “No (Arizona State Sun Devils)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8069912",
+   "side": "Yes",
+   "where": "table",
+   "text": "7.95¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.149,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ last trade”, shows “7.95¢”",
+    "range on hover: should have “1¢ to 14.9¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8069912",
+   "side": "No",
+   "where": "table",
+   "text": "92.05¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.149,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “99¢ last trade”, shows “92.05¢”",
+    "range on hover: should have “85.1¢ to 99¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085816",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085816",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085885",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.2¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.004,
+    "last": 0.003,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.4¢”, shows “0.2¢”",
+    "last trade on hover: should have the last trade at 0.3¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085885",
+   "side": "No",
+   "where": "table",
+   "text": "99.8¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.004,
+    "last": 0.003,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.6¢”, shows “99.8¢”",
+    "last trade on hover: should have the last trade at 99.7¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8103040",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.51,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 51¢, has “Yes (Saint Mary's Gaels)”",
+    "no explanation: “Yes (Saint Mary's Gaels)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8103040",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.51,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 49¢, has “No (Princeton Tigers)”",
+    "no explanation: “No (Princeton Tigers)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "1090047",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.002,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "1090047",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.002,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085834",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085834",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085890",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.012,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 1.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8085890",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.012,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 98.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "4663211",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.002,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "4663211",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.002,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8068297",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8068297",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8087141",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8087141",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8111527",
+   "side": "Yes",
+   "where": "table",
+   "text": "60.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.51,
+    "ask": 0.69,
+    "last": 0.5,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “50¢ last trade”, shows “60.0¢”",
+    "range on hover: should have “51¢ to 69¢”, has “Yes (Up)”",
+    "no explanation: “Yes (Up)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8111527",
+   "side": "No",
+   "where": "table",
+   "text": "40.0¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.51,
+    "ask": 0.69,
+    "last": 0.5,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “50¢ last trade”, shows “40.0¢”",
+    "range on hover: should have “31¢ to 49¢”, has “No (Down)”",
+    "no explanation: “No (Down)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8059823",
+   "side": "Yes",
+   "where": "table",
+   "text": "16.5¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.32,
+    "last": 0.04,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “4¢ last trade”, shows “16.5¢”",
+    "range on hover: should have “1¢ to 32¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8059823",
+   "side": "No",
+   "where": "table",
+   "text": "83.5¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.32,
+    "last": 0.04,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “96¢ last trade”, shows “83.5¢”",
+    "range on hover: should have “68¢ to 99¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "7515915",
+   "side": "Yes",
+   "where": "table",
+   "text": "6.9¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.014,
+    "ask": 0.124,
+    "last": 0.009,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “0.9¢ last trade”, shows “6.9¢”",
+    "range on hover: should have “1.4¢ to 12.4¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "7515915",
+   "side": "No",
+   "where": "table",
+   "text": "93.1¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.014,
+    "ask": 0.124,
+    "last": 0.009,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “99.1¢ last trade”, shows “93.1¢”",
+    "range on hover: should have “87.6¢ to 98.6¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8099187",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "no explanation: “Yes (Over)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8099187",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "no explanation: “No (Under)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8022910",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "no explanation: “Yes (Positive)”"
+   ]
+  },
+  {
+   "way": "search, list only",
+   "id": "8022910",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": 0,
+    "ask": 0.001,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "no explanation: “No (Negative)”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8038960",
+   "side": "Yes",
+   "where": "table",
+   "text": "2.55¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 5.1¢”, shows “2.55¢”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8038960",
+   "side": "No",
+   "where": "table",
+   "text": "97.45¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 94.9¢”, shows “97.45¢”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8038960",
+   "side": "Yes",
+   "where": "line under the question",
+   "text": "2.55¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 5.1¢”, shows “2.55¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8038960",
+   "side": "Yes",
+   "where": "share price card",
+   "text": "2.55¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 5.1¢”, shows “2.55¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8038960",
+   "side": "No",
+   "where": "line under the question",
+   "text": "97.45¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 94.9¢”, shows “97.45¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "link, then live",
+   "id": "8038960",
+   "side": "No",
+   "where": "share price card",
+   "text": "97.45¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.051,
+    "last": 0,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 94.9¢”, shows “97.45¢”",
+    "no explanation: “”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8085465",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798597881000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8085465",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798597881000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "701546",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798604614000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "701546",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.0020000000000000018,
+    "lastAt": 1798604614000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8085817",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798607259000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8085817",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798607259000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "7830236",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798600048000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes (Southern Illinois Salukis)”",
+    "no explanation: “Yes (Southern Illinois Salukis)”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "7830236",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.0010000000000000009,
+    "lastAt": 1798600048000,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No (Arizona State Sun Devils)”",
+    "no explanation: “No (Arizona State Sun Devils)”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8069912",
+   "side": "Yes",
+   "where": "table",
+   "text": "7.95¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.149,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “1¢ last trade”, shows “7.95¢”",
+    "range on hover: should have “1¢ to 14.9¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8069912",
+   "side": "No",
+   "where": "table",
+   "text": "92.05¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.01,
+    "ask": 0.149,
+    "last": 0.01,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “99¢ last trade”, shows “92.05¢”",
+    "range on hover: should have “85.1¢ to 99¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8085816",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8085816",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8103040",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.51,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 51¢, has “Yes (Saint Mary's Gaels)”",
+    "no explanation: “Yes (Saint Mary's Gaels)”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8103040",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.51,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 49¢, has “No (Princeton Tigers)”",
+    "no explanation: “No (Princeton Tigers)”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "1090047",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.2¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "1090047",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.002,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.8¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8085834",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8085834",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "2914143",
+   "side": "Yes",
+   "where": "table",
+   "text": "16.5¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.11,
+    "ask": 0.22,
+    "last": 0.13,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “13¢ last trade”, shows “16.5¢”",
+    "range on hover: should have “11¢ to 22¢”, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "2914143",
+   "side": "No",
+   "where": "table",
+   "text": "83.5¢",
+   "state": "wide, traded",
+   "truth": {
+    "bid": 0.11,
+    "ask": 0.22,
+    "last": 0.13,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “87¢ last trade”, shows “83.5¢”",
+    "range on hover: should have “78¢ to 89¢”, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "4663211",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.1¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.2¢”, shows “0.1¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "4663211",
+   "side": "No",
+   "where": "table",
+   "text": "99.9¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.002,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.8¢”, shows “99.9¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8068297",
+   "side": "Yes",
+   "where": "table",
+   "text": "0.05¢",
+   "state": "only sellers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “below 0.1¢”, shows “0.05¢”",
+    "last trade on hover: should have the last trade at 0.1¢, has “Yes”",
+    "no explanation: “Yes”"
+   ]
+  },
+  {
+   "way": "polling",
+   "id": "8068297",
+   "side": "No",
+   "where": "table",
+   "text": "99.95¢",
+   "state": "only buyers",
+   "truth": {
+    "bid": null,
+    "ask": 0.001,
+    "last": 0.001,
+    "lastAt": null,
+    "seen": []
+   },
+   "errors": [
+    "price: should be “above 99.9¢”, shows “99.95¢”",
+    "last trade on hover: should have the last trade at 99.9¢, has “No”",
+    "no explanation: “No”"
+   ]
+  }
+ ]
+}

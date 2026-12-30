@@ -5,7 +5,8 @@
  */
 
 import { dataApiGet, toV1Row } from './dataApi';
-import { outcomeNames, yesFirst } from './utils/outcomes';
+import { processMarket } from './processMarket';
+import { lowestAsk } from './utils/quotePrice';
 import { keepSetting, readSetting } from './keptSettings';
 import { hasStored } from './storageFailure';
 
@@ -68,7 +69,8 @@ export function normalizePosition(raw) {
     unrealizedPnl: 0,
     market: null, // attached after matching
     source: 'wallet', // 'wallet' or 'manual'
-    // As Polymarket reported them, for a market the catalog doesn't hold
+    // As Polymarket reported them. The price is what a share pays once the market has resolved.
+    // Before that it is the middle of any two offers, however far apart, and is not used
     reportedPrice: reportedPrice(raw),
     resolved: hasResolved(raw),
     reportedSide: reportedSide(raw),
@@ -86,14 +88,10 @@ function reportedSide(raw) {
 /** Whether the market has resolved: its winning shares can be collected. */
 const hasResolved = (raw) => raw.redeemable === true || raw.status === 'REDEEMABLE';
 
-/**
- * The price in a wallet row: the settlement value once the market has
- * resolved (0 and 1 included). An open market can't trade at 0 or 1, so there
- * those mean "no price".
- */
+/** The price in a wallet row, 0 and 1 included, or null. */
 function reportedPrice(raw) {
   const price = parseFloat(raw.curPrice ?? raw.current_price);
-  return (hasResolved(raw) ? price >= 0 && price <= 1 : price > 0 && price < 1) ? price : null;
+  return price >= 0 && price <= 1 ? price : null;
 }
 
 /** The price of `side` in a market, or null when the side is not known. */
@@ -101,10 +99,16 @@ function sidePrice(side, market) {
   return side === 'YES' ? market?.yesPrice : side === 'NO' ? market?.noPrice : null;
 }
 
-/** Price, value and P&L at `price`. Without a price they are unknown, not $0. */
-function valuedAt(pos, price) {
+/**
+ * Price, value and P&L of a position. Without a reliable price they are unknown, not $0.
+ * @param {object|null} market — what is known now of its market, as processed; null: nothing.
+ *   `quoted` says which: with offers but without a price, the range of the price can be shown
+ */
+function valuedAt(pos, market) {
+  const price = sidePrice(pos.side, market) ?? (pos.resolved ? pos.reportedPrice : null);
+  const quoted = Boolean(market);
   if (!Number.isFinite(price)) {
-    return { currentPrice: null, currentValue: null, unrealizedPnl: null, priceUnavailable: true };
+    return { currentPrice: null, currentValue: null, unrealizedPnl: null, priceUnavailable: true, quoted };
   }
   const size = pos.size || 0;
   return {
@@ -112,7 +116,13 @@ function valuedAt(pos, price) {
     currentValue: size * price,
     unrealizedPnl: pos.entryPrice != null ? (price - pos.entryPrice) * size : 0,
     priceUnavailable: false,
+    quoted,
   };
+}
+
+/** The most that a share without a reliable price counts as in a limit: its lowest offer to sell, or $1 when there is none. */
+export function shareLimit(pos) {
+  return (pos.quoted && pos.side && pos.market ? lowestAsk(pos.market, pos.side) : null) ?? 1;
 }
 
 /**
@@ -153,15 +163,15 @@ export function matchPositionsToMarkets(positions, loadedMarkets) {
 
     if (market) {
       // The token says which side it is; failing that, the wallet reply does. If
-      // neither does, the side stays unknown and only a reported price counts.
+      // neither does, the side stays unknown and only what it paid out counts.
       const isYes = market.clobTokenIds?.[0] && String(market.clobTokenIds[0]) === String(pos.tokenId);
       const isNo = market.clobTokenIds?.[1] && String(market.clobTokenIds[1]) === String(pos.tokenId);
       pos.side = isYes ? 'YES' : isNo ? 'NO' : pos.side ?? pos.reportedSide ?? null;
-      Object.assign(pos, valuedAt(pos, sidePrice(pos.side, market) ?? pos.reportedPrice));
+      Object.assign(pos, valuedAt(pos, market));
       pos.market = market;
     } else {
       pos.side = pos.reportedSide ?? pos.side;
-      Object.assign(pos, valuedAt(pos, pos.reportedPrice));
+      Object.assign(pos, valuedAt(pos, null));
       pos.market = { id: pos.marketId ?? pos.tokenId, conditionId: pos.conditionId, question: pos.title || 'Unknown market' };
     }
 
@@ -169,28 +179,26 @@ export function matchPositionsToMarkets(positions, loadedMarkets) {
   });
 }
 
-// ── Manual positions in markets the catalog doesn't hold ──
+// ── Positions in markets the catalog doesn't hold ──
 // A manual position saves a copy of its market when added. If that market
 // later leaves the loaded catalog (it resolved, or its event is under the
-// volume floor), the copy's price is frozen at the day it was added. These
+// volume floor), the copy's price is frozen at the day it was added. The
+// wallet's own list has the middle of any two offers as the price. These
 // helpers let the portfolio look such markets up directly and price from that.
 
 /**
- * Prices from a raw Gamma market (as /markets/{id} returns it — closed
- * markets included, with their settled 0/1 prices).
- * @returns {{ yesPrice: number, noPrice: number, closed: boolean } | null}
+ * What a raw Gamma market says about its prices, as a processed market has it:
+ * the best offers and the last trade, and the prices if they are reliable, or
+ * what a share paid once the market has resolved.
  */
 export function pricesFromGammaMarket(raw) {
   if (!raw) return null;
-  let prices = raw.outcomePrices;
-  if (typeof prices === 'string') {
-    try { prices = JSON.parse(prices); } catch { return null; }
-  }
-  if (!Array.isArray(prices) || prices.length < 2) return null;
-  const [yesPrice, noPrice] = yesFirst(outcomeNames(raw), prices).map(parseFloat);
-  if (!Number.isFinite(yesPrice) || !Number.isFinite(noPrice)) return null;
-  return { yesPrice, noPrice, closed: raw.closed === true };
+  const { yesPrice, noPrice, bestBid, bestAsk, spread, lastTradePrice, outcomes, result } = processMarket(raw);
+  return { yesPrice, noPrice, bestBid, bestAsk, spread, lastTradePrice, outcomes, result, closed: raw.closed === true };
 }
+
+/** Whether nothing can change in what was looked up. */
+export const isSettled = (prices) => prices?.closed === true && prices.result != null;
 
 function findLoadedMarket(mp, marketLookup) {
   return marketLookup.byId.get(String(mp.marketId))
@@ -254,12 +262,21 @@ export function holdingsKey(positions) {
 /**
  * Re-price a wallet position from the current object of its market. Wallet
  * positions are matched to markets once per wallet refresh (5 min); this
- * keeps them on live prices in between, without a request.
+ * keeps them on live prices in between, without a request. One whose market is
+ * not loaded is priced from what was looked up (`lookedUp`: ID or condition ID
+ * → pricesFromGammaMarket result).
  */
-export function repriceWalletPosition(pos, heldLookup) {
+export function repriceWalletPosition(pos, heldLookup, lookedUp) {
   const market = pos.market && heldLookup.byId.get(String(pos.market.id));
+  const fetched = !market && !pos.resolved ? lookedUp?.get(pos.conditionId?.toLowerCase()) : null;
+  if (fetched) return { ...pos, market: { ...pos.market, ...fetched }, ...valuedAt(pos, fetched), pricedAt: fetched.pricedAt };
   if (!market || market === pos.market) return pos;
-  return { ...pos, market, ...valuedAt(pos, sidePrice(pos.side, market) ?? pos.reportedPrice) };
+  return { ...pos, market, ...valuedAt(pos, market) };
+}
+
+/** Condition IDs of wallet positions whose market isn't in the loaded catalog, and still open as far as the wallet's list says. */
+export function unloadedWalletConditions(walletPositions, heldLookup) {
+  return [...new Set(walletPositions.filter((p) => p.conditionId && !p.resolved && !heldLookup.byId.has(String(p.market?.id))).map((p) => p.conditionId.toLowerCase()))];
 }
 
 /** Market IDs of manual positions whose market isn't in the loaded catalog. */
@@ -276,7 +293,7 @@ export function unloadedManualMarketIds(manualPositions, marketLookup) {
  * loaded market, then prices looked up for a market the catalog doesn't hold
  * (`lookedUp`: marketId → pricesFromGammaMarket result). The saved copy's
  * price dates from the day the position was added, so a position with nothing
- * newer keeps it for reference but is marked as having no price.
+ * newer is marked as having no price.
  */
 export function priceManualPosition(mp, marketLookup, lookedUp) {
   const loaded = findLoadedMarket(mp, marketLookup);
@@ -284,10 +301,7 @@ export function priceManualPosition(mp, marketLookup, lookedUp) {
   const saved = mp.market ?? { id: mp.marketId, question: 'Unknown market' };
   const market = loaded || (fetched ? { ...saved, ...fetched } : saved);
 
-  const value = valuedAt(mp, sidePrice(mp.side, loaded || fetched));
-  if (value.priceUnavailable) value.currentPrice = sidePrice(mp.side, market) ?? mp.currentPrice;
-
-  return { ...mp, market, ...value, source: 'manual', pricedAt: fetched?.pricedAt };
+  return { ...mp, market, ...valuedAt(mp, loaded || fetched || null), source: 'manual', pricedAt: fetched?.pricedAt };
 }
 
 // ── Manual Position Storage ──

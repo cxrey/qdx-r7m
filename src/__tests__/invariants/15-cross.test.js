@@ -147,9 +147,9 @@ describe('order book into cost figures', () => {
   });
 
   tested('X-06', 'the estimated cost is at least the best offer the catalog already lists', () => {
-    // A wide market whose listed price is the last trade, not the midpoint
-    const m = make('wide', 0.3, { bestBid: 0.2, bestAsk: 0.6 });
-    given(m.bestAsk === 0.6 && Math.abs(m.spread - 0.4) < 1e-9, 'the offer and spread were read');
+    // As far apart as they can be while there is a price
+    const m = make('wide', 0.55, { bestBid: 0.5, bestAsk: 0.6 });
+    given(m.bestAsk === 0.6 && Math.abs(m.spread - 0.1) < 1e-9 && m.yesPrice === 0.55, 'the offer and spread were read');
     expect(allInCost({ side: 'YES', dollars: 50, price: m.yesPrice, ask: bestOffer(m, 'YES') }).fillPrice).toBeGreaterThanOrEqual(0.6);
   });
 

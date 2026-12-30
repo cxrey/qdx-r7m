@@ -11,6 +11,7 @@
 import { fetchOrderBook } from './api';
 import { isClobRateLimited } from './clobRateLimit';
 import { handleClobError } from './clobErrorHandler';
+import { reportBook } from './priceReports';
 import { isDataApiRateLimited } from './dataApi';
 import { cacheGet, cacheSet } from './hooks/useFetchWithCache';
 import {
@@ -82,6 +83,7 @@ export function createHoverPrefetcher(opts = {}) {
               if (signal.aborted) return;
             }
             const data = await fetchOrderBook(yesTokenId);
+            reportBook(market, 'YES', data);
             if (data) cacheSet(bookKey, data, PREFETCHED_BOOK_TTL);
           } catch (err) {
             if (err?.name !== 'AbortError') onError(err);

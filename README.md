@@ -32,6 +32,31 @@ With your first search, the app also downloads the list of all other open market
 
 **The top of a slider means no limit.** At the top, the volume filter says `$50.0M+` and the days-left filter says `365+`. Larger volumes and later dates are included.
 
+### What the prices mean
+
+In each market, people offer to buy shares at one price and to sell them at another. The app's price is the middle of the best offer to buy and the best offer to sell. That is a fair price only when both exist and are close together. If the best offers are 2¢ and 95¢, nobody trades near 48.5¢.
+
+So the app shows a price only when the two are no more than 10¢ apart. Otherwise it shows what is known:
+
+| You see | What it means |
+| --- | --- |
+| `12.5¢` | A **reliable price**: the middle of two offers that are no more than 10¢ apart. |
+| `2¢ last trade 14:05` | The offers are more than 10¢ apart. This is what the last trade was made at, and when, if that is known. |
+| `2¢ to 44.5¢` | The offers are more than 10¢ apart, and no trade is known. The price can be anywhere between them. |
+| `below 25¢` | People only offer to sell, and 25¢ is the lowest offer. Nobody offers to buy. |
+| `above 78¢` | People only offer to buy, and 78¢ is the highest offer. Nobody offers to sell. |
+| `no price` | Nobody offers anything, and no trade is known. |
+
+Hold the mouse on a price to see the reason in one sentence, the offers, and the last trade. If the price was reliable earlier while the app was open, you also see that price and its time, such as "was 12¢ at 14:05".
+
+The app calculates only with reliable prices:
+
+- **Price filters** keep a market only if every price it can have is inside your limits. With a limit of 10¢, `0¢ to 5¢` stays and `2¢ to 95¢` goes. If only a part of its range is inside, the line above the table counts it, and a button shows it.
+- **Sorting by price** puts markets without a reliable price last.
+- **The Portfolio** shows the range in place of a value for such a holding. The totals and the profit leave it out and say how many they left out. For the exposure limit, its shares count at the lowest offer to sell, or at $1 if nobody sells.
+- **The bet sizer** suggests nothing while there is no reliable price, and an estimate that you save then is not compared with one.
+- **The price chart** comes from the website's own history. That contains the middle of any two offers, however far apart, and does not say which points these are. The panel says so beside the chart.
+
 ### Bet sizer
 
 The bet sizer is in each market's panel. It is called **Position Sizer (Kelly)**.
@@ -49,7 +74,8 @@ The app has no probability of its own. The bet size is only as good as the numbe
 ### My Estimates
 
 - The app saves every probability you enter in the bet sizer, together with the market's price at that moment.
-- When a market is settled, the app compares your estimate and that price with what happened.
+- When a market is settled, the app compares your estimate and that price with what happened. If the market had no reliable price when you entered your last estimate, the estimate is not scored.
+- Estimates from before the app checked prices are not changed. They are marked **price not checked**, and the page says how many there are.
 - The page shows whether you or the market was more accurate. It says "Not enough data" until the difference is unlikely to be luck. That can take hundreds or thousands of markets.
 
 [![The My Estimates tab: a "Not enough data" result, five empty score boxes, and three made-up estimates that wait for an outcome. The Export and Import buttons are at the bottom.](docs/images/my-estimates.png)](docs/images/my-estimates.png)
@@ -929,10 +955,11 @@ APIs of the market website
 3. **Live prices.** `src/WebSocketPriceStream.js` connects the browser directly to the live price feed of the market website. It follows the 5,000 markets with the most volume, the markets on screen, and the markets that you hold.
 4. **Refresh.** `src/RefreshManager.js` looks for new markets every minute and reads the whole list again every 10 minutes. If the live connection keeps failing, it asks for prices every 30 seconds.
 5. **Market panel.** Order books come from the CLOB API. Price history, trades, holders, and wallet positions come from the Data API (`src/dataApi.js`).
-6. **Bet size.** `src/KellyEngine.js` takes the user's estimate. It gets the cost from the order book plus the fee (`src/executionCost.js`, `src/feeCalculator.js`), and then applies the limits from Settings. It suggests no bet if a price, a fee, or the order book is missing or out of date.
-7. **Messages.** `src/resultWatch.js` finds out when one of the user's markets is settled, from the live feed, the wallet's list, or a request every 5 minutes, and reports it once. `src/marketFacts.js` asks at the same times what else the website says about these markets, compares it with what was saved last time, and asks for 30 days whether a result has changed. `src/messages.js` holds a message back for 10 seconds, combines those that come together, and keeps the history. With several tabs open, only one shows a message. `src/ListWatch.js` follows the markets that leave a short list.
-8. **How current the data is.** `src/priceStatus.js` decides what the top says about the prices, and `src/utils/dataStatus.js` what is said about the market list, about waiting times, and about old prices.
-9. **Saved data.** Everything that the user enters goes to `localStorage`. `src/keptSettings.js` keeps a setting that could not be stored until the app is closed. `src/backup.js` exports and imports the data.
+6. **What counts as a price.** `src/utils/quotePrice.js` decides from the best offers whether a market has a reliable price, and what is shown when it has none. `src/priceMemory.js` remembers the last reliable one until the app is closed.
+7. **Bet size.** `src/KellyEngine.js` takes the user's estimate. It gets the cost from the order book plus the fee (`src/executionCost.js`, `src/feeCalculator.js`), and then applies the limits from Settings. It suggests no bet if a price, a fee, or the order book is missing or out of date.
+8. **Messages.** `src/resultWatch.js` finds out when one of the user's markets is settled, from the live feed, the wallet's list, or a request every 5 minutes, and reports it once. `src/marketFacts.js` asks at the same times what else the website says about these markets, compares it with what was saved last time, and asks for 30 days whether a result has changed. `src/messages.js` holds a message back for 10 seconds, combines those that come together, and keeps the history. With several tabs open, only one shows a message. `src/ListWatch.js` follows the markets that leave a short list.
+9. **How current the data is.** `src/priceStatus.js` decides what the top says about the prices, and `src/utils/dataStatus.js` what is said about the market list, about waiting times, and about old prices.
+10. **Saved data.** Everything that the user enters goes to `localStorage`. `src/keptSettings.js` keeps a setting that could not be stored until the app is closed. `src/backup.js` exports and imports the data.
 
 All requests only read data. No code signs or sends an order.
 
@@ -947,6 +974,7 @@ All requests only read data. No code signs or sends an order.
 
 - [Do the app's default estimates beat the market's own prices?](research/default-estimate-vs-market/REPORT.md) An earlier version of the app adjusted the market's price to make its own estimate. The study tested this on 34,828 prices from April to December 2026. **There is not enough data to tell.** The adjusted estimates were as accurate as the market's prices, as far as the test can see. Their error was slightly worse, by 0.3 per 10,000, with a 95% interval from 1.9 worse to 1.3 better. The report concludes that nothing in it supports treating the default estimate as an edge. The app no longer uses it.
 - [Is every open market found by the search?](research/search-coverage/REPORT.md) The study typed a search for each of 500 open markets, picked at random, into the running app. All 500 were found: 19 at once, and 481 after a click on **Show them**, because the filters hid them.
+- [Does the app show prices that nobody could trade near?](research/price-check/REPORT.md) A separate program read every price in the running app for 1,000 open markets picked at random, and compared it with the website's own offers and trades. Before the change, the app showed a wrong price for more than 600 of them. Afterwards it showed none. The report also has the result for a second 1,000, which were looked at only once the change was finished.
 - [Does a refresh use up the memory of the browser tab?](research/refresh-memory/REPORT.md) It did when the app was started with `npm run dev`. In the worst case the tab grew from 1.4 to 7.1 GB in 8 refreshes. Now it stays below 2.3 GB, like the production build.
 - [The interval on the My Estimates tab](research/my-estimates-interval/REPORT.md) tests the method behind the "Not enough data" message. The method allows a wrong verdict at most 5% of the time, no matter how often you look. In simulations it was wrong at most 3.0% of the time.
 

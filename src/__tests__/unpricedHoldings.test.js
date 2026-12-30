@@ -8,11 +8,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { render, renderHook, waitFor, act, cleanup, fireEvent } from '@testing-library/react';
 
-vi.mock('../api', () => ({ fetchMarketById: vi.fn() }));
+vi.mock('../api', () => ({ fetchMarketById: vi.fn(), fetchMarketsNow: vi.fn() }));
 vi.mock('../dataApi', async (importOriginal) => ({ ...(await importOriginal()), dataApiGet: vi.fn() }));
 vi.mock('../components/CalibrationTracker', () => ({ default: () => null }));
 
-import { fetchMarketById } from '../api';
+import { fetchMarketById, fetchMarketsNow } from '../api';
 import { dataApiGet } from '../dataApi';
 import { usePortfolio } from '../hooks/usePortfolio';
 import { applyPortfolioConstraints } from '../KellyEngine';
@@ -56,6 +56,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('pm_kelly_settings', JSON.stringify(settings));
   fetchMarketById.mockReset().mockResolvedValue(null);
+  fetchMarketsNow.mockReset().mockResolvedValue([]);
   dataApiGet.mockReset();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -91,7 +92,7 @@ describe('a holding without a price', () => {
     const text = render(h(PortfolioDashboard, { portfolio: result.current })).container.textContent;
     expect(text).toContain('Market thin?');
     expect(text).toContain('price unavailable');
-    expect(text).toContain('excludes 1 without a price');
+    expect(text).toContain('excludes 1 without a reliable price');
     expect(text).not.toContain('$500');
   });
 
@@ -104,7 +105,7 @@ describe('a holding without a price', () => {
 
   it('a listed market without a price is treated the same way', async () => {
     const result = await load([row('a')], [market('a', null)]);
-    expect(result.current.summary.unpriced).toEqual([{ question: 'Market a?', shares: 100 }]);
+    expect(result.current.summary.unpriced).toEqual([{ question: 'Market a?', shares: 100, at: 1 }]);
   });
 
   it('a manual position with only its day-one price is one too, until a lookup succeeds', async () => {
@@ -132,9 +133,18 @@ describe('a holding in a market the catalog does not hold', () => {
     expect(result.current.summary).toMatchObject({ totalValue: 100, unpriced: [] });
   });
 
-  it('uses the price in the wallet reply while it is open, on the side it is held', async () => {
+  it('does not use the price in the wallet reply while it is open: it can be the middle of two offers far apart', async () => {
     const result = await load([row('thin', { token_id: 'thin-no', outcome: 'No', outcome_index: 1, current_price: 0.05 })]);
-    expect(result.current.allPositions[0]).toMatchObject({ side: 'NO', currentPrice: 0.05, currentValue: 5, priceUnavailable: false });
+    expect(result.current.allPositions[0]).toMatchObject({ side: 'NO', currentPrice: null, currentValue: null, priceUnavailable: true });
+  });
+
+  it('is priced from its own offers once they are looked up, on the side it is held', async () => {
+    fetchMarketsNow.mockImplementation(async ({ closed }) => (closed ? [] : [
+      { id: '7', conditionId: 'c-thin', question: 'Market thin?', outcomes: '["Yes","No"]', outcomePrices: '["0.95","0.05"]', bestBid: 0.94, bestAsk: 0.96 },
+    ]));
+    const result = await load([row('thin', { token_id: 'thin-no', outcome: 'No', outcome_index: 1, current_price: 0.4 })]);
+    await waitFor(() => expect(result.current.allPositions[0].currentPrice).toBeCloseTo(0.05));
+    expect(result.current.summary.unpriced).toEqual([]);
   });
 
   it('a reported price of 0 on an open market means no price, not $0', async () => {

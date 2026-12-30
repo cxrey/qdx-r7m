@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * A bid and offer more than 10c apart don't set a price: the last trade does,
- * or else the last good price stays and is marked as out of date.
+ * Offers more than 10c apart, or only on one side, give no price: neither
+ * their middle, nor the last trade, nor an earlier price takes its place.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createElement as h } from 'react';
@@ -13,8 +13,9 @@ vi.mock('../workerManager', () => ({ processAllInWorker: vi.fn(async (raw) => ra
 import { fetchCatalog } from '../api';
 import { RefreshManager } from '../RefreshManager';
 import { mergePendingPrice } from '../utils/pendingPrices';
-import { diffPriceSnapshot, staleMarkChanged } from '../utils/priceSnapshot';
-import { isWideQuote, tradedPrice } from '../utils/quotePrice';
+import { applyPrices } from '../utils/priceSnapshot';
+import { describePrice, isWideQuote, tradedPrice } from '../utils/quotePrice';
+import { keepPrices, reportTrades } from '../priceReports';
 import { processMarket } from '../processMarket';
 import KellyCalculator from '../components/KellyCalculator';
 
@@ -25,7 +26,7 @@ class FakeSocket {
   close() {}
 }
 
-const market = (over = {}) => ({ id: 'm', question: 'm?', yesPrice: 0.05, noPrice: 0.95, clobTokenIds: ['y', 'n'], ...over });
+const market = (over = {}) => ({ id: 'm', question: 'm?', bestBid: 0.04, bestAsk: 0.06, yesPrice: 0.05, noPrice: 0.95, clobTokenIds: ['y', 'n'], ...over });
 
 /** A live manager whose updates reach `state.market` through App's own helpers. */
 function live(m) {
@@ -35,7 +36,6 @@ function live(m) {
     getCurrentMarkets: () => [state.market],
     onFullRefresh: ([next]) => { state.market = next; },
     onPriceUpdate: (u) => { for (const [id, p] of u) mergePendingPrice(pending, id, p); },
-    onPriceStale: (s) => { for (const [id, priceStale] of s) mergePendingPrice(pending, id, { priceStale }); },
   });
   mgr.rebuildAssetIndex([m]);
   mgr._enabled = true;
@@ -43,23 +43,14 @@ function live(m) {
   mgr._batcher = { enqueue: (id, u) => mgr._flushPriceUpdates(new Map([[id, u]])) };
   const send = (evt) => mgr._ws._handleMessage(JSON.stringify(evt));
   const settle = () => {
-    const update = pending.get('m') ?? {};
-    const { priceChanged } = diffPriceSnapshot([state.market], pending, 1);
+    [state.market] = applyPrices([state.market], pending);
     pending.clear();
-    if (priceChanged) {
-      state.market = {
-        ...state.market,
-        yesPrice: update.yesPrice ?? state.market.yesPrice,
-        noPrice: update.noPrice ?? state.market.noPrice,
-        priceStale: staleMarkChanged(state.market, update) ? update.priceStale : state.market.priceStale,
-      };
-    }
     return state.market;
   };
   return {
     mgr,
     quote: (bid, ask, asset = 'y') => { send({ event_type: 'best_bid_ask', asset_id: asset, best_bid: String(bid), best_ask: String(ask), timestamp: '1' }); return settle(); },
-    trade: (price, asset = 'y') => { send({ event_type: 'last_trade_price', asset_id: asset, price: String(price), size: '10', side: 'BUY', timestamp: '1' }); return settle(); },
+    trade: (price, asset = 'y', at = 1) => { send({ event_type: 'last_trade_price', asset_id: asset, price: String(price), size: '10', side: 'BUY', timestamp: String(at) }); return settle(); },
     settle,
   };
 }
@@ -78,66 +69,105 @@ describe('live quotes', () => {
     expect(live(market()).quote(0.25, 0.35).yesPrice).toBeCloseTo(0.3);
   });
 
-  it('without a known trade, the last good price stays and is marked', () => {
+  it('a wide quote takes the price away, and a close one brings it back', () => {
     const { quote } = live(market());
-    expect(quote(0.01, 0.99)).toMatchObject({ yesPrice: 0.05, noPrice: 0.95, priceStale: true });
-    expect(quote(0.04, 0.08)).toMatchObject({ yesPrice: 0.06, priceStale: false });
+    expect(quote(0.01, 0.99)).toMatchObject({ yesPrice: null, noPrice: null, bestBid: 0.01, bestAsk: 0.99 });
+    expect(quote(0.04, 0.08)).toMatchObject({ yesPrice: 0.06, noPrice: 0.94 });
   });
 
-  it("the catalog's last trade is used when it has one", () => {
-    const { quote } = live(market({ lastTradePrice: 0.07 }));
-    const { yesPrice, noPrice, priceStale } = quote(0.01, 0.99);
-    expect(yesPrice).toBe(0.07);
-    expect(noPrice).toBeCloseTo(0.93);
-    expect(priceStale ?? false).toBe(false);
+  it('a quote with one side does too', () => {
+    const { quote } = live(market());
+    expect(quote(0, 0.25)).toMatchObject({ yesPrice: null, noPrice: null, bestBid: null, bestAsk: 0.25 });
+    expect(quote(0.78, 1)).toMatchObject({ yesPrice: null, noPrice: null, bestBid: 0.78, bestAsk: null });
+    expect(quote(0, 1)).toMatchObject({ yesPrice: null, noPrice: null, bestBid: null, bestAsk: null });
   });
 
-  it('a trade on either token sets the price while the quote is wide, and clears the mark', () => {
+  it("the list's last trade is said, and is not a price", () => {
+    const m = live(market({ lastTradePrice: 0.07 })).quote(0.01, 0.99);
+    expect(m.yesPrice).toBeNull();
+    expect(describePrice(m, 'YES')).toMatchObject({ reliable: false, text: '7¢ last trade' });
+    expect(describePrice(m, 'NO')).toMatchObject({ reliable: false, text: '93¢ last trade' });
+  });
+
+  it('a trade on either token is the last trade of both, and is not a price', () => {
     const { quote, trade } = live(market({ lastTradePrice: 0.07 }));
     quote(0.01, 0.99);
-    expect(trade(0.09).yesPrice).toBeCloseTo(0.09);
-    expect(trade(0.88, 'n').yesPrice).toBeCloseTo(0.12);
-    const unknown = live(market());
-    expect(unknown.quote(0.01, 0.99).priceStale).toBe(true);
-    expect(unknown.trade(0.06)).toMatchObject({ yesPrice: 0.06, priceStale: false });
+    expect(trade(0.09, 'y', 1000)).toMatchObject({ yesPrice: null, lastTradePrice: 0.09, lastTradeAt: 1000 });
+    expect(trade(0.88, 'n', 2000)).toMatchObject({ yesPrice: null, lastTradePrice: 0.12, lastTradeAt: 2000 });
   });
 
   it('a trade does not move a price that has a usable quote', () => {
     const { quote, trade } = live(market());
     quote(0.04, 0.06);
     expect(trade(0.2).yesPrice).toBeCloseTo(0.05);
-    expect(quote(0.01, 0.99).yesPrice).toBeCloseTo(0.2); // but it is known once the quote widens
+    expect(quote(0.01, 0.99)).toMatchObject({ yesPrice: null, lastTradePrice: 0.2 }); // but it is known once the quote widens
   });
 
   it('a wide quote on the NO token is treated the same way', () => {
-    expect(live(market()).quote(0.01, 0.99, 'n')).toMatchObject({ yesPrice: 0.05, priceStale: true });
+    expect(live(market()).quote(0.01, 0.9, 'n')).toMatchObject({ yesPrice: null, noPrice: null, bestBid: 0.1, bestAsk: 0.99 });
   });
 
   it('a price of 0 or 1 is not a trade price', () => {
     for (const raw of [0, 1, null, undefined, 'n/a']) expect(tradedPrice(raw)).toBeNull();
-    expect(live(market({ lastTradePrice: 0 })).quote(0.01, 0.99).priceStale).toBe(true);
+    expect(describePrice(live(market({ lastTradePrice: 0 })).quote(0.01, 0.99), 'YES').text).toBe('1¢ to 99¢');
   });
 
-  it("a full refresh replaces older live trades with the catalog's last trade", async () => {
+  describe('the list has only the last trade of Yes, without its time', () => {
+    const trades = (...rows) => rows.map(([outcome, price, timestamp]) => ({ token_id: outcome === 'Yes' ? 'y' : 'n', outcome, price, timestamp }));
+    const poll = async ({ mgr, settle }, lastTradePrice) => {
+      vi.stubGlobal('fetch', vi.fn(async (url) => new Response(JSON.stringify(url.includes('offset=0') ? [{ id: 'm', question: 'm?', bestAsk: 0.3, lastTradePrice, clobTokenIds: '["y","n"]' }] : []))));
+      await mgr._pollPrices();
+      const { lastTradePrice: price, lastTradeAt: at } = settle();
+      return [price, at];
+    };
+
+    it.each([
+      ['in a market whose trade had a time before', { lastTradePrice: 0.001, lastTradeAt: 500 }],
+      ['in a market as it came from the list', { lastTradePrice: 0.002, lastTradeAt: null }],
+      ['in a market that came from an older list', { lastTradePrice: 0.05, lastTradeAt: null }],
+    ])('so it does not replace a newer trade of No, %s', async (_, over) => {
+      const m = market(over);
+      const app = live(m);
+      const stop = keepPrices(app.mgr);
+      reportTrades(m, trades(['No', 0.999, 20], ['No', 0.99, 15], ['Yes', 0.002, 10]));
+      stop();
+      expect(await poll(app, 0.002)).toEqual([0.001, 20_000]);
+      expect(await poll(app, 0.002)).toEqual([0.001, 20_000]);
+      expect(await poll(app, 0.004)).toEqual([0.004, null]); // somebody traded Yes since
+    });
+
+    it('nor one that came live, once the connection is lost', async () => {
+      const app = live(market({ lastTradePrice: 0.1 }));
+      app.trade(0.12, 'y', 1000); app.trade(0.7, 'n', 2000);
+      app.mgr._forgetLivePrices();
+      expect(await poll(app, 0.1)).toEqual([0.3, 2000]); // the list can be older too
+      expect(await poll(app, 0.12)).toEqual([0.3, 2000]);
+      expect(await poll(app, 0.1)).toEqual([0.1, null]); // it had caught up, so this is a new one
+    });
+  });
+
+  it("a full refresh replaces older live trades with the list's last trade, if that has changed", async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: 1000 });
-    const { mgr, quote, trade, settle } = live(market());
-    trade(0.2);
+    const { mgr, trade, settle } = live(market({ lastTradePrice: 0.1 }));
+    trade(0.2, 'y', 900);
+    mgr._forgetLivePrices(); // the connection was lost: a newer trade can have been missed
     vi.setSystemTime(2000);
-    fetchCatalog.mockResolvedValue({ markets: [market({ yesPrice: 0.3, noPrice: 0.7, lastTradePrice: 0.3 })], complete: true });
-    await mgr._runTier3();
-    settle();
-    expect(quote(0.01, 0.99).yesPrice).toBeCloseTo(0.3);
+    for (const [listed, said] of [[0.1, 0.2], [0.3, 0.3]]) {
+      fetchCatalog.mockResolvedValue({ markets: [market({ yesPrice: null, noPrice: null, lastTradePrice: listed })], complete: true });
+      await mgr._runTier3();
+      expect(settle().lastTradePrice).toBe(said);
+    }
   });
 });
 
 describe('prices from the server', () => {
   const raw = (over) => ({ id: 'm', question: 'm?', outcomePrices: '["0.5","0.5"]', clobTokenIds: '["y","n"]', volume: '1', bestBid: 0.01, bestAsk: 0.99, ...over });
 
-  it('a listed market with a wide quote and no trade is marked', () => {
-    expect(processMarket(raw()).priceStale).toBe(true);
-    expect(processMarket(raw({ lastTradePrice: 0.5 })).priceStale).toBe(false);
-    expect(processMarket(raw({ bestBid: 0.49, bestAsk: 0.51 })).priceStale).toBe(false);
-    expect(processMarket(raw({ bestBid: undefined, bestAsk: undefined })).priceStale).toBe(false);
+  it('a listed market has a price only with offers close together, whatever the website lists as its price', () => {
+    expect(processMarket(raw({ bestBid: 0.49, bestAsk: 0.51 })).yesPrice).toBe(0.5);
+    for (const over of [{}, { lastTradePrice: 0.5 }, { bestBid: 0, bestAsk: 0.51 }, { bestBid: 0.49, bestAsk: 1 }, { bestBid: undefined, bestAsk: undefined }]) {
+      expect(processMarket(raw(over))).toMatchObject({ yesPrice: null, noPrice: null });
+    }
   });
 
   it('polling follows the same rule', async () => {
@@ -145,10 +175,10 @@ describe('prices from the server', () => {
     const reply = (m) => vi.stubGlobal('fetch', vi.fn(async (url) => new Response(JSON.stringify(url.includes('offset=0') ? [m] : []))));
     reply(raw());
     await mgr._pollPrices();
-    expect(settle()).toMatchObject({ yesPrice: 0.05, priceStale: true });
+    expect(settle()).toMatchObject({ yesPrice: null, bestBid: 0.01, bestAsk: 0.99 });
     reply(raw({ bestBid: 0.05, bestAsk: 0.07, outcomePrices: '["0.06","0.94"]' }));
     await mgr._pollPrices();
-    expect(settle()).toMatchObject({ yesPrice: 0.06, priceStale: false });
+    expect(settle()).toMatchObject({ yesPrice: 0.06, noPrice: 0.94 });
   });
 });
 
@@ -163,9 +193,9 @@ describe('the sizer', () => {
     return view.container.textContent;
   };
 
-  it('suggests nothing while the price is marked out of date, and says why', () => {
-    expect(sizer({ priceStale: true })).toContain('no bet: This price is out of date');
+  it('suggests nothing without a reliable price, and says why', () => {
+    expect(sizer({ yesPrice: null, noPrice: null, bestBid: 0.01, bestAsk: 0.99, lastTradePrice: 0.4 })).toContain('no bet: This market has no reliable price now.');
     cleanup();
-    expect(sizer({ priceStale: false })).toContain('suggested');
+    expect(sizer()).toContain('suggested');
   });
 });

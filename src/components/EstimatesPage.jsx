@@ -3,7 +3,7 @@
  * saved at the same moments.
  */
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { isLate, listEstimates, marketEstimate, onEstimatesChange, resultsNotSaved, sideLabel } from '../estimates';
+import { isLate, isUnchecked, listEstimates, marketEstimate, onEstimatesChange, resultsNotSaved, sideLabel } from '../estimates';
 import { compareWithMarket } from '../estimateScoring';
 import { dayText, formatPrice } from '../formatters';
 import { factOf } from '../marketFacts';
@@ -43,6 +43,32 @@ function Tile({ label, value, detail }) {
   );
 }
 
+/** The market's price that was saved with a version, for Yes. */
+function MarketSaid({ version }) {
+  const yes = marketEstimate(version);
+  return (
+    <span className="whitespace-nowrap">
+      {yes == null ? 'no reliable price' : pct(yes)}
+      {isUnchecked(version) && <span data-unchecked className="ml-1 text-[10px] text-amber-300" title="An earlier version of the app saved this price without checking it. It can be the middle of two offers far apart, which nobody could trade near.">price not checked</span>}
+    </span>
+  );
+}
+
+/** How many versions were saved before the app checked whether the market's price was reliable. */
+function UncheckedPrices({ records }) {
+  const total = records.reduce((n, r) => n + r.versions.length, 0);
+  const counts = records.map((r) => r.versions.filter(isUnchecked).length).filter(Boolean);
+  const unchecked = counts.reduce((a, b) => a + b, 0);
+  if (unchecked === 0) return null;
+  return (
+    <p data-unchecked-prices className="text-xs text-amber-300 max-w-3xl">
+      {unchecked.toLocaleString()} of your {plural(total, 'saved estimate')}, in {plural(counts.length, 'market')}, {unchecked === 1 ? 'was' : 'were'} saved before
+      the app checked whether the market’s price was reliable. The price saved with {unchecked === 1 ? 'it' : 'them'} can be the middle of two offers far apart,
+      which nobody could trade near. {unchecked === 1 ? 'It is' : 'They are'} unchanged, count as before, and {unchecked === 1 ? 'is' : 'are'} marked “price not checked”.
+    </p>
+  );
+}
+
 function Versions({ record }) {
   return (
     <table className="text-xs text-gray-400 my-1">
@@ -57,7 +83,7 @@ function Versions({ record }) {
             <td className="pr-6 py-0.5">{when(v.at)}</td>
             <td className="pr-6">{sideLabel(record, v.side)}</td>
             <td className="pr-6 text-gray-200">{pct(v.yes)}</td>
-            <td className="pr-6">{pct(marketEstimate(v))}</td>
+            <td className="pr-6"><MarketSaid version={v} /></td>
             <td>{isLate(v, record.outcome) ? 'too late to score' : ''}</td>
           </tr>
         ))}
@@ -179,7 +205,8 @@ export default function EstimatesPage({ outcomes, backup }) {
           <p className="text-xs text-gray-400 mt-1 max-w-3xl">
             Each estimate you enter in the position sizer is saved with the market price at that moment. When a market
             settles, your last estimate before its scheduled end and that price are both scored by squared error:
-            0 is perfect, 1 is certain and wrong, and always saying 50% scores 0.25.
+            0 is perfect, 1 is certain and wrong, and always saying 50% scores 0.25. An estimate entered while the market
+            had no reliable price is saved without one, and is not scored.
           </p>
         </div>
         <button
@@ -198,6 +225,8 @@ export default function EstimatesPage({ outcomes, backup }) {
           {plural(saved.unreadable, 'saved record')} could not be read. {saved.unreadable === 1 ? 'It is' : 'They are'} still in this browser's storage, unchanged, but not shown here.
         </p>
       )}
+
+      <UncheckedPrices records={saved.records} />
 
       <div className={`${CARD} p-4`}>
         <div className={`text-xl font-bold ${verdict.cls}`}>{verdict.text}</div>
@@ -238,7 +267,7 @@ export default function EstimatesPage({ outcomes, backup }) {
             headers={['Estimate entered', 'You', 'Market', 'Outcome', 'Your error', 'Market\'s error', 'Difference', 'In the figures above']}
             rows={scoredRows}
             cells={(s) => [
-              when(s.version.at), pct(s.version.yes), pct(s.marketYes), <>{sideLabel(s.record, s.record.outcome.result)}<Corrected record={s.record} /></>,
+              when(s.version.at), pct(s.version.yes), <MarketSaid version={s.version} />, <>{sideLabel(s.record, s.record.outcome.result)}<Corrected record={s.record} /></>,
               error(s.mine), error(s.market), signed(s.difference), countedText(s, now),
             ]}
           />
@@ -256,7 +285,7 @@ export default function EstimatesPage({ outcomes, backup }) {
             }}
             cells={(row) => {
               const last = row.record.versions.at(-1);
-              return [when(last.at), pct(last.yes), pct(marketEstimate(last)), when(endOf(row))];
+              return [when(last.at), pct(last.yes), <MarketSaid version={last} />, when(endOf(row))];
             }}
           />
         </Section>

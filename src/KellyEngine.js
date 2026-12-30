@@ -2,7 +2,9 @@ import { computeEffectiveFeeRate, computeFeePerShare, isFeeKnown } from './feeCa
 import { allInCost, offersFor } from './executionCost';
 import { KELLY_DEFAULT_BANKROLL, KELLY_DEFAULT_MAX_POSITION_PCT, KELLY_DEFAULT_FRACTION, MS_PER_DAY } from './engineConfig';
 import { keepSetting, readSetting } from './keptSettings';
+import { plainPrice } from './formatters';
 import { hasStored, whyNotStored } from './storageFailure';
+import { lowestAsk } from './utils/quotePrice';
 import { outcomeNames, yesFirst } from './utils/outcomes';
 
 /**
@@ -379,11 +381,13 @@ export function calculateScenarios(betSize, marketPrice, side, estProb, settings
 
 // ─── Portfolio Constraints ──────────────────────────────────────────
 
-/** Names the holdings without a price, largest first. */
+/** What a holding without a reliable price counts as in dollars: each share at its lowest offer to sell, or $1 (`at`). */
+const limitValue = (h) => h.shares * (h.at ?? 1);
+/** Names the holdings without a reliable price, largest first. */
 function unpricedNote(unpriced) {
-  const named = unpriced.slice(0, 3).map((h) => `${h.shares.toFixed(0)} shares of "${h.question.slice(0, 60)}"`).join(', ');
+  const named = unpriced.slice(0, 3).map((h) => `${h.shares.toFixed(0)} shares of "${h.question.slice(0, 60)}" at ${(h.at ?? 1) === 1 ? '$1' : plainPrice(h.at)}`).join(', ');
   const more = unpriced.length > 3 ? ` and ${unpriced.length - 3} more` : '';
-  return `${named}${more} at $1 a share because no price is available`;
+  return `${named}${more}. They have no reliable price, so each share counts as its lowest offer to sell, or $1 without one`;
 }
 
 /**
@@ -401,14 +405,14 @@ export function applyPortfolioConstraints(rawDollars, market, portfolio = null, 
   const s = settings || getKellySettings();
   const constraints = [];
   let adjustedDollars = rawDollars;
-  let noBetReason = null; // set when a holding without a price rules out any bet
+  let noBetReason = null; // set when a holding without a reliable price rules out any bet
 
   // 1. Max position size, counting what is already held on this side. A share
-  // without a price counts as $1, as below.
+  // without a reliable price counts as below.
   const maxPosition = s.bankroll * (s.maxPositionPct / 100);
   const shares = portfolio?.hasPortfolio ? portfolio.heldShares?.(market) : null;
-  const held = (side !== 'NO' ? (shares?.yes ?? 0) * (market.yesPrice ?? 1) : 0)
-    + (side !== 'YES' ? (shares?.no ?? 0) * (market.noPrice ?? 1) : 0);
+  const held = (side !== 'NO' ? (shares?.yes ?? 0) * (market.yesPrice ?? lowestAsk(market, 'YES') ?? 1) : 0)
+    + (side !== 'YES' ? (shares?.no ?? 0) * (market.noPrice ?? lowestAsk(market, 'NO') ?? 1) : 0);
   const room = Math.max(0, maxPosition - held);
   if (adjustedDollars > room) {
     constraints.push({
@@ -420,12 +424,13 @@ export function applyPortfolioConstraints(rawDollars, market, portfolio = null, 
     adjustedDollars = room;
   }
 
-  // 2. Max total exposure. A share without a price counts as $1 here (the
-  // most it can be worth) and only here, never in the value or P&L shown.
+  // 2. Max total exposure. A share without a reliable price counts as its
+  // lowest offer to sell here, or $1 (the most it can be worth) when nobody
+  // sells, and only here, never in the value or P&L shown.
   const summary = portfolio?.hasPortfolio ? portfolio.summary : null;
   const pricedExposure = summary?.totalValue || 0;
-  const unpriced = [...(summary?.unpriced ?? [])].sort((a, b) => b.shares - a.shares);
-  const unpricedExposure = unpriced.reduce((sum, h) => sum + h.shares, 0);
+  const unpriced = [...(summary?.unpriced ?? [])].sort((a, b) => limitValue(b) - limitValue(a));
+  const unpricedExposure = unpriced.reduce((sum, h) => sum + limitValue(h), 0);
   const currentExposure = pricedExposure + unpricedExposure;
   const maxExposure = s.bankroll * (s.maxTotalExposure / 100);
   const remaining = Math.max(0, maxExposure - currentExposure);

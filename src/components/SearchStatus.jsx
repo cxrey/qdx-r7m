@@ -30,6 +30,26 @@ export function DownloadAgain({ open: { state, until }, onRetry }) {
 }
 
 /**
+ * How many markets the price limits leave out only because it is not known
+ * where in their possible range the price is.
+ * @param {number} count
+ * @param {boolean} shown — whether those are shown all the same
+ */
+export function PartlyInside({ count: n, shown, onShow }) {
+  if (n === 0) return null;
+  return (
+    <div role="status" data-partly-inside className="shrink-0 flex flex-wrap items-center gap-2 px-4 py-1.5 bg-gray-900 border-b border-gray-800 text-xs text-amber-200">
+      <span title="These markets have no reliable price. Their offers to buy and to sell say only between which prices it can be.">
+        {shown
+          ? `${count(n)} of the markets below ${n === 1 ? 'is' : 'are'} only partly inside your price limits: ${n === 1 ? 'its' : 'their'} price can be outside.`
+          : `${count(n)} market${n === 1 ? ' is' : 's are'} hidden because only a part of ${n === 1 ? 'its' : 'their'} possible price range is inside your price limits.`}
+      </span>{' '}
+      <Button onClick={() => onShow(!shown)}>{shown ? `Hide ${n === 1 ? 'it' : 'them'}` : `Show ${n === 1 ? 'it' : 'them'}`}</Button>
+    </div>
+  );
+}
+
+/**
  * @param {string} words — what is searched for
  * @param {object} open — OpenMarketList's `current`
  * @param {number} searched — how many markets were searched

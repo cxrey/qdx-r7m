@@ -28,7 +28,7 @@ describe('saving an estimate', () => {
     const record = getEstimates('101');
     expect(record).toMatchObject({ marketId: '101', question: 'Will A win?', slug: 'a-vs-b', conditionId: '0xc', outcomes: ['Yes', 'No'], outcome: null });
     expect(record.versions).toEqual([{
-      at: '2026-06-01T10:00:00.000Z', side: 'YES', yes: 0.55, yesPrice: 0.4, noPrice: 0.6, priceStale: false, endDate: END, closed: false,
+      at: '2026-06-01T10:00:00.000Z', side: 'YES', yes: 0.55, yesPrice: 0.4, noPrice: 0.6, reliablePrice: true, endDate: END, closed: false,
     }]);
   });
 
@@ -155,7 +155,7 @@ describe('the version that is scored', () => {
       [() => enter(0.3, '2026-06-11T10:00:00Z'), settled(), /after/],
       [() => enter(0.3, '2026-06-01T10:00:00Z', { yesPrice: null, noPrice: null }), settled(), /price/],
       // Only the last one counts, so an earlier one with a price does not replace it
-      [() => { enter(0.3, '2026-06-01T10:00:00Z'); enter(0.4, '2026-06-02T10:00:00Z', { priceStale: true }); }, settled(), /price/],
+      [() => { enter(0.3, '2026-06-01T10:00:00Z'); enter(0.4, '2026-06-02T10:00:00Z', { yesPrice: null, noPrice: null, bestBid: 0.02, bestAsk: 0.95 }); }, settled(), /reliable market price/],
     ];
     for (const [enterThem, raw, reason] of cases) {
       localStorage.clear();

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { RefreshManager } from '../RefreshManager';
 import { gammaPauseEnds } from '../gammaPause';
+import { keepPrices } from '../priceReports';
 import { AUTO_KEY, keepSetting, readSetting } from '../keptSettings';
 import { mergePendingPrice } from '../utils/pendingPrices';
 import { closeMarket } from '../utils/priceSnapshot';
@@ -49,13 +50,6 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
         pricesDirtyRef.current = true;
       },
 
-      onPriceStale: (stale) => {
-        for (const [marketId, priceStale] of stale) {
-          mergePendingPrice(pendingPriceUpdatesRef.current, marketId, { priceStale });
-        }
-        pricesDirtyRef.current = true;
-      },
-
       onNewMarkets: (newMarkets) => {
         const prev = marketsRef.current;
         const existingIds = new Set(prev.map((m) => m.id));
@@ -90,8 +84,10 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     });
 
     managerRef.current = manager;
+    const stopKeeping = keepPrices(manager);
 
     return () => {
+      stopKeeping();
       manager.destroy();
       managerRef.current = null;
     };
@@ -143,6 +139,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     if (managerRef.current && enabled) {
       managerRef.current.resetTier3Timer();
     }
+    managerRef.current?.noteListStart();
     await refresh();
     managerRef.current?.restoreLivePrices();
   }, [refresh, enabled]);
@@ -158,18 +155,10 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
   const watchMarkets = useCallback((markets) => managerRef.current?.watchMarkets(markets), []);
 
   // Other downloaded copies of the markets on screen came in: their live prices are newer
-  const restoreLivePrices = useCallback(() => managerRef.current?.restoreLivePrices(), []);
+  const restoreLivePrices = useCallback(() => managerRef.current?.restoreLivePrices(Date.now()), []);
 
   // A market was found closed in another way than through the live connection
   const noteClosed = useCallback((marketId, result) => managerRef.current?.noteClosed(marketId, result), []);
-
-  // Newest price of a downloaded chart history. It can be minutes old, so it
-  // only counts for a market without a live price.
-  const handleHistoryPrice = useCallback((marketId, yesPrice, noPrice) => {
-    if (managerRef.current?.hasLivePrice(marketId)) return;
-    mergePendingPrice(pendingPriceUpdatesRef.current, marketId, { yesPrice, noPrice });
-    pricesDirtyRef.current = true;
-  }, []);
 
   return {
     autoRefreshEnabled: enabled,
@@ -177,7 +166,6 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
     wsStatus,
     dataTimes,
     handleManualRefresh,
-    handleHistoryPrice,
     watchMarkets,
     restoreLivePrices,
     noteClosed,

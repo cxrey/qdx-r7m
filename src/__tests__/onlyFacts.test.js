@@ -93,7 +93,7 @@ describe('what does not follow the rule is deleted, not hidden', () => {
   it('a processed market holds only what Polymarket sent', () => {
     expect(Object.keys(make('a')).sort()).toEqual([
       'active', 'bestAsk', 'bestBid', 'categories', 'clobTokenIds', 'closed', 'conditionId', 'description', 'endDateIso', 'eventTitle', 'feeParams',
-      'id', 'lastTradePrice', 'marketSlug', 'noPrice', 'outcomes', 'priceStale', 'question', 'result', 'slug', 'spread', 'version', 'volume', 'volume24hr', 'yesPrice',
+      'id', 'lastTradeAt', 'lastTradePrice', 'marketSlug', 'noPrice', 'outcomes', 'question', 'result', 'slug', 'spread', 'version', 'volume', 'volume24hr', 'yesPrice',
     ]);
   });
 });
@@ -117,7 +117,7 @@ describe('facts instead of guesses', () => {
   it('the spread is the best ask minus the best bid, and unknown without both', () => {
     const spread = (over) => processMarket(makeMarket({ outcomePrices: '["0.5","0.48"]', ...over })).spread;
     expect(spread({ bestBid: 0.49, bestAsk: 0.52 })).toBeCloseTo(0.03, 12);
-    for (const over of [{}, { bestBid: 0.49 }, { bestAsk: 0.52 }, { bestBid: 0, bestAsk: 0.52 }, { bestBid: 0.52, bestAsk: 0.49 }]) expect(spread(over)).toBeNull();
+    for (const over of [{ bestBid: undefined, bestAsk: undefined }, { bestBid: 0.49 }, { bestAsk: 0.52 }, { bestBid: 0, bestAsk: 0.52 }, { bestBid: 0.52, bestAsk: 0.49 }]) expect(spread(over)).toBeNull();
   });
 
   it('a fee Polymarket did not state is unknown: shown as a dash, and no bet is suggested', async () => {
@@ -204,7 +204,8 @@ describe('the market panel', () => {
     cleanup();
     fetchOrderBook.mockResolvedValue({ bids: [], asks: [] });
     await open(make('b', 0.4, { bestBid: null, bestAsk: null }));
-    expect(text()).toMatch(/Total Cost of buying and selling again—/);
+    expect(text()).not.toContain('Total Cost');
+    expect(text()).toContain('There is no reliable price now that the costs could be calculated from.');
   });
 
   it('says what Yes and No stand for when the outcomes have other names', async () => {
@@ -265,8 +266,8 @@ describe('the journal', () => {
     render(h(CalibrationTracker)); // 8 wins of 12
     expect(text()).toMatch(/Won8 of 12 \(66\.7%\)/);
     expect(text()).toMatch(/12 resolved bets/);
-    // (the Brier score is an exact calculation from outcomes, with a name of its own)
-    expect(text().replaceAll('Brier score', '')).not.toMatch(PROMISES);
+    // (the Brier score is an exact calculation from outcomes, with a name of its own; “reliable price” is said of a market's price)
+    expect(text().replaceAll('Brier score', '').replaceAll(/reliable (market )?price|price was reliable/g, '')).not.toMatch(PROMISES);
     expect(text()).not.toMatch(/beat the price|behind the price|well.calibrated|\btip\b/i);
   });
 });

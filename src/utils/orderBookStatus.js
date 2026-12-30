@@ -27,7 +27,7 @@ export function orderBookProblem({ book, price, loading, error, fetchedAt, expir
   const { bids, asks } = normalizeOrderBook(book);
   const bestBid = bids[0]?.price ?? 0;
   const bestAsk = asks[0]?.price ?? 1;
-  if (price < bestBid - BOOK_PRICE_TOLERANCE || price > bestAsk + BOOK_PRICE_TOLERANCE) {
+  if (price != null && (price < bestBid - BOOK_PRICE_TOLERANCE || price > bestAsk + BOOK_PRICE_TOLERANCE)) {
     return `The order book is out of date: the price is ${formatPrice(price)}, but its best bid and offer are `
       + `${bids.length ? formatPrice(bestBid) : 'none'} and ${asks.length ? formatPrice(bestAsk) : 'none'}. ${RELOAD}`;
   }

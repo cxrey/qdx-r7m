@@ -5,7 +5,7 @@ import { ListStatus, OldPrices, PriceStatus } from './components/DataStatus';
 import ExportReminder from './components/ExportReminder';
 import FilterPanel from './components/FilterPanel';
 import ResultsTable from './components/ResultsTable';
-import SearchStatus from './components/SearchStatus';
+import SearchStatus, { PartlyInside } from './components/SearchStatus';
 import History from './components/History';
 import LeftLine, { LeftMarket } from './components/LeftLine';
 import LookupMessage from './components/LookupMessage';
@@ -34,7 +34,8 @@ import { PortfolioProvider } from './contexts/PortfolioContext';
 import { ALL_CATEGORIES } from './processMarket';
 import { applyPrices, buildIndexMap, closeMarket, diffPriceSnapshot, shouldRefilter } from './utils/priceSnapshot';
 import { fetchLeaderboard, buildLeaderboardIndex, pruneWalletHistories } from './TradeFlowEngine';
-import { filterAndSort, makeFilter, sortMarkets } from './utils/filterAndSort';
+import { isPartlyInside, makeFilter, sortMarkets, splitAndSort } from './utils/filterAndSort';
+import { notePrices } from './priceMemory';
 import { searchMarkets } from './utils/marketSearch';
 import { noMatchText } from './utils/noMatchText';
 import { detectMarketLink } from './utils/detectMarketLink';
@@ -53,6 +54,12 @@ const LOOKUP_NOTES = {
   limited: 'This number could not be looked up as an ID: Polymarket asked for fewer requests. It is searched for as a word.',
   failed: 'This number could not be looked up as an ID. It is searched for as a word.',
 };
+
+/** Remember the reliable prices in a list of markets. */
+function useNotedPrices(markets) {
+  const noted = useRef(NO_MARKETS);
+  useEffect(() => { notePrices(markets, noted.current); noted.current = markets; }, [markets]);
+}
 
 function App() {
   const { rawMarkets, setRawMarkets, loading, error, progress, lastFetch, failures, partial, refused, refresh, noteRefreshed, noteRefreshFailed } = useMarkets();
@@ -126,11 +133,18 @@ function App() {
   // Auto-refresh system
   const {
     autoRefreshEnabled, toggleAutoRefresh, wsStatus,
-    handleManualRefresh, handleHistoryPrice, watchMarkets, restoreLivePrices, noteClosed,
+    handleManualRefresh, watchMarkets, restoreLivePrices, noteClosed,
     pricesDirtyRef, pendingPriceUpdatesRef, dataTimes,
   } = useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed: noteRefreshed, onRefreshFailed: noteRefreshFailed, refused, onResolved: (id, result) => { closeEverywhere(id, result); results.resolvedLive(id, result); } });
   const pauses = usePauses();
   useEffect(() => openList.whenReplaced(restoreLivePrices), [openList, restoreLivePrices]);
+
+  useEffect(() => { if (fetchedMarkets.length > 0) restoreLivePrices?.(); }, [fetchedMarkets, restoreLivePrices]);
+
+  // For "was 12¢ at 14:05" once a market has no reliable price any more
+  useNotedPrices(rawMarkets);
+  useNotedPrices(linked.markets);
+  useNotedPrices(open.markets);
 
   // Refresh renews the other markets too, if somebody is searching them
   const wordsRef = useRef(words);
@@ -359,27 +373,37 @@ function App() {
   const [shownDespite, setShownDespite] = useState(null); // the filters it was clicked for
   if (shownDespite != null && (!words || shownDespite !== limits)) setShownDespite(null);
   const showHidden = shownDespite != null;
+  // The same for those that are only partly inside the price limits
+  const [partlyFor, setPartlyFor] = useState(null);
+  if (partlyFor != null && partlyFor !== limits) setPartlyFor(null);
+  const showPartly = partlyFor != null;
 
   // First the search, then the filters: what they hide is counted
   const unloaded = words ? open.markets : NO_MARKETS;
   // The same as long as the user changes nothing
-  const listKey = JSON.stringify([limits, words, showHidden, detection?.extracted, detection?.marketSlug]);
-  const { filteredMarkets, passing, kept, hidden, filteredAt, madeOf } = useMemo(() => {
+  const listKey = JSON.stringify([limits, words, showHidden, showPartly, detection?.extracted, detection?.marketSlug]);
+  const { filteredMarkets, passing, kept, hidden, partly, filteredAt, madeOf } = useMemo(() => {
     const loaded = rawMarketsRef.current;
     const now = Date.now();
     lastFilteredSourceRef.current = loaded;
-    if (nothingFound) return { filteredMarkets: NO_MARKETS, passing: NO_MARKETS, kept: null, hidden: 0, filteredAt: now, madeOf: loaded.length };
+    if (nothingFound) return { filteredMarkets: NO_MARKETS, passing: NO_MARKETS, kept: null, hidden: 0, partly: 0, filteredAt: now, madeOf: loaded.length };
     const matching = words ? [...searchMarkets(loaded, words), ...searchMarkets(unloaded, words)] : loaded;
-    const pass = (by) => filterAndSort({
+    const pass = (by) => splitAndSort({
       markets: matching,
       filters: by,
       lookupState: { isLookupActive, fetchedMarkets: linked.markets, foundInLoadedId, foundIds },
       portfolio,
       now,
+      showPartly,
     });
-    let passing = pass(filters);
-    let count = words ? matching.length - passing.length : 0;
-    if (showHidden && count > 0) passing = pass(withoutLimits(filters));
+    let { passing, partly } = pass(filters);
+    // Those partly inside the price limits are counted apart, unless all are shown
+    let count = words ? matching.length - passing.length - (showHidden || showPartly ? 0 : partly.length) : 0;
+    if (showHidden) {
+      partly = NO_MARKETS;
+      if (count > 0) ({ passing } = pass(withoutLimits(filters)));
+    }
+    let partlyCount = partly.length;
 
     // The open market stays, wherever the order puts it
     let kept = null;
@@ -390,19 +414,21 @@ function App() {
     else {
       kept = loaded.find(isOpen) ?? unloaded.find(isOpen) ?? openRef.current.market;
       openRef.current = { ...openRef.current, market: kept };
-      if (matching.some(isOpen) && !showHidden) count--;
+      if (partly.some(isOpen)) partlyCount--;
+      else if (matching.some(isOpen) && !showHidden) count--;
     }
-    return { filteredMarkets: kept ? sortMarkets([...passing, kept], filters, { isLookupActive, foundInLoadedId, foundIds }, now) : passing, passing, kept, hidden: Math.max(0, count), filteredAt: now, madeOf: loaded.length };
+    return { filteredMarkets: kept ? sortMarkets([...passing, kept], filters, { isLookupActive, foundInLoadedId, foundIds }, now) : passing, passing, kept, hidden: Math.max(0, count), partly: partlyCount, filteredAt: now, madeOf: loaded.length };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [marketsVersion, words, unloaded, showHidden, filters, nothingFound, isLookupActive, linked.markets, foundInLoadedId, foundIds, openId, listKey, portfolio.hasPortfolio, portfolio.isMarketHeld]);
+  }, [marketsVersion, words, unloaded, showHidden, showPartly, filters, nothingFound, isLookupActive, linked.markets, foundInLoadedId, foundIds, openId, listKey, portfolio.hasPortfolio, portfolio.isMarketHeld]);
 
   // What left the list by itself, and why
   const watched = madeOf > 0 && !nothingFound && fetchedMarkets.length === 0;
   const limitsNow = showHidden ? withoutLimits(filters) : filters;
+  const limitOn = (m) => { const code = makeFilter(limitsNow, portfolio, filteredAt)(m); return showPartly && isPartlyInside(code) ? null : code; };
   const gone = useListWatch({ key: watched ? listKey : null, markets: passing, open: kept }, {
     openId,
     find: (id) => lastFilteredSourceRef.current.find((m) => m.id === id) ?? unloaded.find((m) => m.id === id),
-    keptOutBy: (m) => makeFilter(limitsNow, portfolio, filteredAt)(m) ?? (words && searchMarkets([m], words).length === 0 ? 'words' : null),
+    keptOutBy: (m) => limitOn(m) ?? (words && searchMarkets([m], words).length === 0 ? 'words' : null),
     filters: limitsNow,
   });
   useEffect(() => { awayRef.current = gone.away; keepLive(onScreenRef.current); }, [gone.away, keepLive]);
@@ -433,7 +459,7 @@ function App() {
     );
   } else if (gone.last) {
     empty = <>No markets match your filters any more. The last one left at {whenText(gone.last.at)}: <LeftMarket market={gone.last} onOpen={openMarket} /></>;
-  } else if (words) empty = noMatchText({ open, hidden });
+  } else if (words) empty = noMatchText({ open, hidden: hidden + (showPartly ? 0 : partly) });
   else if (madeOf === 0) empty = loading || rawMarkets.length > 0 ? 'Loading markets…' : 'No markets are loaded.';
   // With only one gone, the empty table says all there is to say
   const left = gone.last && gone.left.length === 1 ? NO_MARKETS : gone.left;
@@ -580,6 +606,7 @@ function App() {
                     onRetry={() => openList.retry()}
                   />
                 )}
+                <PartlyInside count={partly} shown={showPartly} onShow={(show) => setPartlyFor(show ? limits : null)} />
                 {!nothingFound && LOOKUP_NOTES[lookupProblem] && (
                   <div role="status" data-lookup-note className="shrink-0 px-4 py-1.5 bg-gray-900 border-b border-gray-800 text-xs text-amber-200">{LOOKUP_NOTES[lookupProblem]}</div>
                 )}
@@ -596,7 +623,6 @@ function App() {
                   onOpenChange={setOpenId}
                   leaderboardReady={leaderboardReady}
                   priceFlashes={priceFlashes}
-                  onLivePriceUpdate={handleHistoryPrice}
                   onVisibleMarkets={keepLive}
                 />
               </div>

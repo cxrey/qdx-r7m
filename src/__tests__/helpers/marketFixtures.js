@@ -12,17 +12,30 @@
 let _counter = 0;
 
 /**
+ * The best offers around a raw market's `outcomePrices`, 1c above and below, as
+ * the website sends them: only they give a price. None for prices of 0 and 1.
+ */
+export function offersAround(outcomePrices) {
+  const [first] = (typeof outcomePrices === 'string' ? JSON.parse(outcomePrices) : outcomePrices).map(Number);
+  const tidy = (price) => Math.round(price * 1e6) / 1e6;
+  return first > 0.01 && first < 0.99 ? { bestBid: tidy(first - 0.01), bestAsk: tidy(first + 0.01) } : {};
+}
+
+/**
  * makeMarket(overrides) — returns a realistic raw API market object.
  */
 export function makeMarket(overrides = {}) {
   const i = _counter++;
+  const outcomePrices = overrides.outcomePrices ?? JSON.stringify([0.55, 0.45]);
+  const withOffers = !('bestBid' in overrides) && !('bestAsk' in overrides);
   return {
     id: `market-${i}`,
     question: `Will event ${i} happen?`,
     slug: `will-event-${i}-happen`,
     clobTokenIds: [`token-yes-${i}`, `token-no-${i}`],
     conditionId: `cond-${i}`,
-    outcomePrices: JSON.stringify([0.55, 0.45]),
+    outcomePrices,
+    ...(withOffers && offersAround(outcomePrices)),
     volume: 50000 + i * 1000,
     volume24hr: 5000 + i * 100,
     endDate: new Date(Date.now() + 7 * 86400000).toISOString(),
@@ -63,7 +76,6 @@ export function makeProcessedMarket({ daysLeft = 30, category, ...overrides } = 
     volume24hr: 500,
     yesPrice: 0.55,
     noPrice: 0.45,
-    priceStale: false,
     bestBid: null,
     bestAsk: null,
     spread: null,

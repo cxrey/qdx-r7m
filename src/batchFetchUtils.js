@@ -18,6 +18,7 @@ import {
 } from './TradeFlowEngine';
 import { isClobRateLimited } from './clobRateLimit';
 import { handleClobError } from './clobErrorHandler';
+import { reportBook, reportTrades } from './priceReports';
 import { isDataApiRateLimited } from './dataApi';
 import { CACHE_TTL_5M } from './engineConfig';
 import { SPREAD_FETCH_DELAY, FLOW_FETCH_DELAY } from './uiConfig';
@@ -45,17 +46,12 @@ function isRecentlyEmpty(map, id) {
 }
 
 // ── Age of the spreads found ─────────────────────────────────────
-// Looked up again after a minute. Until that worked, an older one is shown for
-// one more minute, and then no longer.
+// Looked up again after a minute.
 const SPREAD_TTL = 60_000;
-const SPREAD_MAX_AGE = 2 * SPREAD_TTL;
 const spreadFoundAt = new Map(); // marketId → ms
 
 /** Note that a spread for this market was just taken from an order book. */
 export function noteSpreadFound(marketId) { spreadFoundAt.set(marketId, Date.now()); }
-
-/** Whether the last spread found for a market is recent enough to show. */
-export function isSpreadCurrent(marketId) { return Date.now() - spreadFoundAt.get(marketId) <= SPREAD_MAX_AGE; }
 
 /** Whether a market still needs its order-book spread fetched. */
 export function needsSpread(market, spreadHas) {
@@ -89,6 +85,7 @@ const isDataApiLimitError = (err) => err?.status === 429 || err?.status === 403;
 
 async function fetchFlowTrades(market) {
   const trades = await fetchMarketTrades(market.conditionId);
+  reportTrades(market, trades);
   if (trades && trades.length === 0) markEmpty(emptyFlows, market.id, EMPTY_FLOW_TTL);
   // A cut-short window (a later page failed) would be cached for 5 min as the
   // market's 24h flow: treat it as a failure and retry on a later pass
@@ -96,6 +93,7 @@ async function fetchFlowTrades(market) {
 }
 
 function storeSpread(cache, market, book) {
+  reportBook(market, 'YES', book);
   const spread = calculateSpread(book);
   if (spread) { noteSpreadFound(market.id); cache.set(market.id, spread.absoluteSpread); return true; }
   markEmpty(emptyBooks, market.id, EMPTY_BOOK_TTL); // one-sided or empty book

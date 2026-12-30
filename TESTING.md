@@ -81,6 +81,18 @@ default sort is 24-hour volume. **A new number on screen needs a reason under th
 - `processMarket`: prices, outcomes, categories from Polymarket's tags, trading IDs, spread from the best bid and offer
 - The fee from the market's own schedule, unknown when Polymarket does not state it
 
+### Prices (`pricesOnScreen.test.js`, `pricesUsed.test.js`, `wideQuotes.test.js`, `livePriceWins.test.js`)
+
+The goal: no price on screen or in a calculation that nobody could trade near.
+
+**What's covered:**
+- `pricesOnScreen`: the text and the explanation of each of the six cases, for Yes and No, in the real App: when loading, after a live update, while polling, in a search, and from a pasted link. `helpers/priceCases.js` has the cases
+- `pricesUsed`: filters and the count of markets that are only partly inside, sorting, holdings and totals, the exposure limit, the bet sizer, saved estimates, messages, and "Show why"
+- `wideQuotes`: which offers give a price, from the live connection, the list and polling
+- `livePriceWins`: a downloaded list never replaces a newer live price
+
+These tests use made-up markets. [`research/price-check`](research/price-check/REPORT.md) checks 1,000 real ones in a real browser, with a checker that shares no code with the app.
+
 ### Your Estimates (`estimates.test.js`, `estimateScoring.test.js`, `confidenceSequence.test.js`, `ownEstimate.test.js`, `estimatesPage.test.js`, `correctionTable.test.js`)
 
 Tests the estimates you enter: how they are saved, how they are scored, and that nothing else sets them.

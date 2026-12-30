@@ -16,6 +16,7 @@ function makeRawMarket(overrides = {}) {
     question: 'Will Bitcoin hit $200K?',
     description: 'Resolves yes if BTC >= $200K.',
     outcomePrices: JSON.stringify([0.50, 0.50]),
+    bestBid: 0.49, bestAsk: 0.51,
     clobTokenIds: JSON.stringify(['tok-a', 'tok-b']),
     volume: '2000000',
     volume24hr: '50000',

@@ -9,7 +9,7 @@ import { useNow } from '../hooks/useNow';
 import { positionPriceText } from '../utils/dataStatus';
 import CalibrationTracker from './CalibrationTracker';
 import { formatPrice } from '../formatters';
-import { STALE_PRICE } from '../utils/quotePrice';
+import { priceNow } from '../priceMemory';
 import { daysLeftText } from '../utils/daysLeft';
 import { sideLabel } from '../estimates';
 import { wonText } from '../messageText';
@@ -121,7 +121,7 @@ function SummaryBar({ summary }) {
   const { totalPositions, totalValue, yesValue, noValue, totalPnl, withPnl, inProfit, largestPosition } = summary;
   const unpriced = summary.unpriced.length;
   const nonePriced = unpriced === totalPositions;
-  const excluded = unpriced > 0 ? `excludes ${unpriced} without a price` : undefined;
+  const excluded = unpriced > 0 ? `excludes ${unpriced} without a reliable price` : undefined;
   const noEntry = totalPositions - unpriced - withPnl;
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -134,7 +134,7 @@ function SummaryBar({ summary }) {
         subtitle={[excluded, noEntry > 0 && `${excluded ? 'and' : 'excludes'} ${noEntry} without an entry price`].filter(Boolean).join(' ') || undefined}
         className={withPnl === 0 ? undefined : colorOf(totalPnl)}
       />
-      <StatCard label="In profit now" value={`${inProfit} of ${withPnl}`} subtitle="positions, at current prices" />
+      <StatCard label="In profit now" value={`${inProfit} of ${withPnl}`} subtitle={`positions, at current prices${unpriced > 0 ? `. ${excluded}` : ''}`} />
       <StatCard label="Largest Position" value={largestPosition ? formatValue(largestPosition.currentValue) : NONE} subtitle={largestPosition?.market.question} />
     </div>
   );
@@ -151,6 +151,13 @@ function StatCard({ label, value, subtitle, className = 'text-gray-200' }) {
 }
 
 // ── Positions Table ──
+/** In place of price, profit and value: where the price of a share can be, as far as the offers say. */
+function NoPrice({ pos: { quoted, market, side } }) {
+  if (!quoted || !side) return <div className="col-span-4 text-amber-400" title="Polymarket has not said what is offered in this market, so the app has no price for it.">price unavailable</div>;
+  const { range, hover } = priceNow(market, side);
+  return <div className="col-span-4 text-gray-300" title={hover}>{range} <span className="text-gray-500">{/\d/.test(range) ? 'a share, ' : ''}not in the totals</span></div>;
+}
+
 /** Row 19: how a settled holding in the wallet turned out, while it is worth something there. */
 function notCollectedText({ source, resolved, side, currentPrice, currentValue, market }) {
   const settled = resolved || market.result;
@@ -179,12 +186,11 @@ function PositionRow({ pos, onRemove, note, fact, oldPrice }) {
       <div className="text-gray-400">{pos.size?.toFixed(1) ?? NONE}</div>
       <div className="text-gray-400">{formatPrice(pos.entryPrice)}</div>
       {note ? <div className="col-span-4 text-gray-400">{note}</div> : pos.priceUnavailable ? (
-        <div className="col-span-4 text-amber-400">price unavailable</div>
+        <NoPrice pos={pos} />
       ) : (
         <>
           <div className="text-gray-300">
             {formatPrice(pos.currentPrice)}
-            {market.priceStale && <span className="ml-1 text-[9px] text-amber-400" title={STALE_PRICE}>old</span>}
           </div>
           <div className={colorOf(change)}>{change == null ? NONE : formatChange(change)}</div>
           <div className={colorOf(pct)}>{pct == null ? NONE : `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`}</div>
@@ -352,7 +358,7 @@ export default function PortfolioDashboard({ portfolio, facts = NO_FACTS, listAt
           <SummaryBar summary={summary} />
           <PositionsTable
             positions={allPositions} countedInWallet={countedInWallet} onRemove={handleRemove} facts={facts}
-            oldPrice={(pos) => positionPriceText(pos, { listAt, walletAt: lastRefresh?.getTime() ?? null, liveAt: priceTime, now: Math.max(now, listAt ?? 0) })}
+            oldPrice={(pos) => positionPriceText(pos, { listAt, liveAt: priceTime, now: Math.max(now, listAt ?? 0) })}
           />
         </>
       )}

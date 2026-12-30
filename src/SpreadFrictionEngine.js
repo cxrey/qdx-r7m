@@ -31,6 +31,14 @@ export function normalizeOrderBook(orderBook) {
   return { bids, asks, _normalized: true };
 }
 
+// --- Best Prices ---
+
+/** The best bid and offer of a raw or normalized order book; null for a side without offers. */
+export function bestOf(orderBook) {
+  const { bids, asks } = normalizeOrderBook(orderBook);
+  return { bestBid: bids[0]?.price ?? null, bestAsk: asks[0]?.price ?? null };
+}
+
 // --- Core Spread ---
 
 /**
