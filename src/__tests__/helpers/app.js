@@ -50,11 +50,14 @@ class FakeSocket {
   close() { this.readyState = 3; }
 }
 
+/** The website lets the browser, and servers on the way, keep an answer this long: `max-age=300`. */
+const KEPT_MS = 300_000;
+
 /** Before each test. */
 export function setUp() {
   localStorage.clear();
   Object.assign(ctl, { markets: [], loading: false, refresh: vi.fn(async () => {}) });
-  site = { events: [], closed: new Map(), answer: null, requests: [], socket: null, hidden: false };
+  site = { events: [], closed: new Map(), answer: null, requests: [], kept: new Map(), socket: null, hidden: false };
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.stubGlobal('WebSocket', FakeSocket);
   vi.stubGlobal('fetch', vi.fn(async (input) => {
@@ -62,7 +65,13 @@ export function setUp() {
     site.requests.push(url);
     const own = await site.answer?.(url);
     if (own) return own;
-    const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
+    const kept = site.kept.get(url);
+    if (kept && Date.now() - kept.at < KEPT_MS) return new Response(kept.body);
+    const json = (body, status = 200) => {
+      const text = JSON.stringify(body);
+      if (url.includes('gamma') && status === 200) site.kept.set(url, { at: Date.now(), body: text });
+      return new Response(text, { status });
+    };
     const query = new URL(url, 'http://x').searchParams;
     if (/\/markets\?.*closed=true/.test(url)) {
       return json([...site.closed.values()].filter((m) => query.getAll('id').includes(m.id) || query.getAll('condition_ids').includes(m.conditionId) || query.get('slug') === m.slug));

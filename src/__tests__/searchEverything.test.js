@@ -238,7 +238,7 @@ describe('links and numbers', () => {
     await wait(800);
     expect(rows()).toEqual(['Will it rain?', 'Will Ana win?']);
     // Only whether the market that is now open has closed
-    expect(site.requests.filter((u) => u.includes('gamma'))).toEqual(['/gamma-api/markets?closed=true&include_tag=true&limit=100&id=2']);
+    expect(site.requests.filter((u) => u.includes('gamma'))).toEqual([expect.stringMatching(/^\/gamma-api\/markets\?closed=true&include_tag=true&limit=100&id=2&_=\d+$/)]);
   }, 20_000);
 
   it('a link to a page of many events says that it names none', async () => {

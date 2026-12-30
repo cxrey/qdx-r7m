@@ -273,6 +273,7 @@ describe('row 18: the open market resolves or closes', () => {
     await run(many(5));
     await openMarket(1001);
     await until(() => sizer());
+    await wait(1_000);
     closeOnSite(1001, '["1","0"]');
     await ctl.setMarkets(many(5).slice(1));
     await wait(3_000);
