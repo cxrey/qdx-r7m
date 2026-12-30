@@ -16,8 +16,8 @@ a real browser with live data, and writes down whether the market is in the tabl
 | Sports and esports | 1 of 371 | 7 of 371 | 371 of 371 |
 | Other | 1 of 129 | 5 of 129 | 129 of 129 |
 
-Of the 500, the new version showed 19 at once. The filters hid the other 481, nearly always because the Volume filter
-starts at $15,000. The app said so, and one click on **Show them** showed them.
+Of the 500, the new version showed 19 at once. The filters hid the other 481: each of them had less than $15,000 of
+volume itself, where the Volume filter starts. The app said so, and one click on **Show them** showed them.
 
 No market was missed. If the true share were below 99.4%, a result of 500 out of 500 would be less than 5% likely.
 
