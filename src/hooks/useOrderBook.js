@@ -42,9 +42,11 @@ export function useOrderBook(market, side, onBook) {
   });
   const book = none ? MISSING_BOOK : data;
 
-  // The first one of this side. One that did not exist may be kept as missing
+  // The first one of this side: a book that is kept from before, or a download.
+  // Before look() below, which then sees whether the kept one is too old. One
+  // that did not exist may be kept as missing.
   const hadNoneRef = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (token && !none && !document.hidden) refetch({ force: hadNoneRef.current }); // in a hidden tab, on return
     hadNoneRef.current = none;
   }, [refetch, token, none]);
@@ -68,15 +70,19 @@ export function useOrderBook(market, side, onBook) {
 
   const [expired, setExpired] = useState(false);
   const outsideAtRef = useRef(0); // the last reload for that reason
+  const cameRef = useRef(null); // the book on screen, when it came, and the price on screen then
 
   const look = useEffectEvent(() => {
     const now = Date.now();
     setExpired(fetchedAt != null && passed(fetchedAt, BOOK_MAX_AGE, now));
+    if (cameRef.current?.book !== book) cameRef.current = { book, at: now, price };
     if (state === 'reloading') return;
-    if (outside && state !== 'reload failed' && passed(outsideAtRef.current, OUTSIDE_MS, now)) {
+    // The price on screen can still be the one from before this book
+    const left = outside && (price !== cameRef.current.price || passed(cameRef.current.at, SETTLE_MS, now));
+    if (left && state !== 'reload failed' && passed(outsideAtRef.current, OUTSIDE_MS, now)) {
       outsideAtRef.current = now;
       reloadIfSeen();
-    } else if ([fetchedAt, triedAt].some((at) => at != null) && [fetchedAt, triedAt].every((at) => at == null || passed(at, RELOAD_MS, now))) reloadIfSeen();
+    } else if ([fetchedAt, triedAt].every((at) => at == null || passed(at, RELOAD_MS, now))) reloadIfSeen();
   });
   useLayoutEffect(() => { look(); }, [token, price, fetchedAt]);
   useEffect(() => {
@@ -96,6 +102,6 @@ export function useOrderBook(market, side, onBook) {
     };
   }, []);
 
-  const problem = orderBookProblem({ book, failed: state === 'failed', price: disagree ? price : null, expired });
+  const problem = orderBookProblem({ book, token, failed: state === 'failed', price: disagree ? price : null, expired });
   return { book, state, fetchedAt, problem, reload };
 }

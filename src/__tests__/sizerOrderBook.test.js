@@ -138,7 +138,7 @@ describe('the open market in the App', () => {
 });
 
 describe('orderBookProblem', () => {
-  const check = (over) => orderBookProblem({ book: around(0.5), price: 0.5, failed: false, expired: false, ...over });
+  const check = (over) => orderBookProblem({ book: around(0.5), token: '1', price: 0.5, failed: false, expired: false, ...over });
 
   it('accepts a price up to 1c outside the best bid and offer', () => {
     const book = { bids: [{ price: 0.4, size: 1 }], asks: [{ price: 0.42, size: 1 }] };

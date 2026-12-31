@@ -61,6 +61,7 @@ function startBatch({ abortRef, queueRef, toFetch, batchFn, cacheAdapter, startD
       signal: controller.signal,
       cancelled: () => cancelled,
       acquireSlot: acquireClobSlot,
+      isRateLimited,
       maxItems: toFetch.length,
     });
     if (result.fetched > 0 && !cancelled) onFetched();

@@ -67,7 +67,7 @@ The app has no probability of its own. The bet size is only as good as the numbe
 
 The order book in the panel renews itself every 20 seconds, and the suggested bet with it. You do not have to do anything. The app also gets a new one when you come back to the tab, when your connection comes back, and when the price moves outside the book. While the tab is hidden, it gets none.
 
-Beside **Market Depth** you see how old the book is, and **↻** gets a new one at once. If that fails, the book stays, "last reload failed" appears beside its age, and the app tries again. From a book that is more than 60 seconds old, or that does not fit the price, the app suggests no bet.
+Beside **Market Depth** you see how old the book is, and **↻** gets a new one at once. If that fails, the book stays, "last reload failed" appears beside its age, and the app tries again. From a book that is more than 60 seconds old, the app suggests no bet. The same holds when the price is outside the book for more than 2 seconds: a new book normally arrives before that.
 
 ### Portfolio
 

@@ -17,7 +17,7 @@ import '../components/MarketDetailPanel';
 import '../components/KellyCalculator';
 import { cacheSet } from '../hooks/useFetchWithCache';
 import { bookCacheKey } from '../detailPanelData';
-import { clearClobRateLimit, resetBackoff, triggerClobRateLimit } from '../ApiHealthManager';
+import { clearClobRateLimit, onClobRateLimitChange, resetBackoff, triggerClobRateLimit } from '../ApiHealthManager';
 import { site, ctl, setUp, loaded, wait, openMarket, price, setHidden, sayLive, closeOnSite, resolveLive } from './helpers/app';
 
 const T = 60_000;
@@ -115,6 +115,25 @@ describe('while the market is open and the tab is visible', () => {
     expect(tableSize()).toBe('1.0K');
     expect(downloads.at(-1).at - keptAt).toBeLessThan(22_000); // and not 20 seconds after it was opened
   }, T);
+
+  it.each([[5_000, 0], [25_000, 1]])('opened with a book that is %i ms old: %i download at once, and the next after 20 seconds', async (old, now) => {
+    id += 10;
+    ctl.markets = [loaded(id)];
+    render(h(App));
+    await wait(3000);
+    cacheSet(bookCacheKey(`${id}1`), { bids: [{ price: 0.39, size: 777 }], asks: [{ price: 0.41, size: 777 }] }, 30_000);
+    await wait(old);
+    expect(await count(async () => { fireEvent.click(document.querySelector('.market-row').firstChild); await wait(5_000); })).toBe(now);
+    expect(tableSize()).toBe(now ? '1.0K' : '777');
+  }, T);
+
+  it('switching back to a side whose book is 25 seconds old downloads it once', async () => {
+    await open();
+    const side = (name) => act(async () => { fireEvent.click(screen.getAllByRole('button', { name })[0]); });
+    await side('No');
+    await wait(25_000);
+    expect(await count(async () => { await side('Yes'); await wait(5_000); })).toBe(1);
+  }, T);
 });
 
 describe('at once', () => {
@@ -146,6 +165,28 @@ describe('at once', () => {
     await until(() => downloads.length - from === 2);
     expect(downloads.at(-1).at - first).toBeGreaterThanOrEqual(5000);
     expect(downloads.at(-1).at - first).toBeLessThan(7000);
+  }, T);
+
+  it('also the price of No, when that is the side on screen', async () => {
+    await open();
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'No' })[0]); });
+    await until(() => downloads.at(-1).side === 'NO');
+    await wait(6000);
+    expect(await count(() => wait(12_000))).toBe(0); // No 60¢ is inside its book, and Yes 40¢ would not be
+    shop.bid = 0.29; shop.ask = 0.31;
+    expect(await count(() => price(id, 0.3))).toBe(1);
+    expect(downloads.at(-1).side).toBe('NO');
+  }, T);
+
+  it('not a second time because the price on screen is still that of the book before', async () => {
+    await open();
+    await wait(6000);
+    shop.bid = 0.44; shop.ask = 0.46; // and the live connection says nothing
+    const from = downloads.length;
+    await until(() => downloads.length > from);
+    await wait(6000);
+    expect(downloads.length - from).toBe(1);
+    expect(page()).toContain('45.0¢');
   }, T);
 
   it('not when the price moves inside it', async () => {
@@ -233,9 +274,9 @@ describe('a reload that fails', () => {
     await until(() => suggested());
     const good = downloads.at(-1).at;
     shop.ok = 500;
-    while (Date.now() - good < 58_000) await wait(500);
+    while (Date.now() - good < 59_500) await wait(100);
     expect(suggested()).not.toBeNull();
-    while (Date.now() - good < 62_500) await wait(500);
+    while (Date.now() - good <= 60_100) await wait(100);
     expect(suggested()).toBeNull();
     expect(page()).toContain('The order book is out of date: it is more than 60 seconds old.');
     expect(tableSize()).toBe('1.0K');
@@ -253,6 +294,17 @@ describe('a reload that fails', () => {
     const first = downloads.at(-1).at;
     await until(() => downloads.length - from === 2);
     expect(downloads.at(-1).at - first).toBeGreaterThanOrEqual(19_900);
+  }, T);
+
+  it('because the website wants fewer requests is said until the pause is over, and then a new one comes at once', async () => {
+    await open();
+    await wait(1000);
+    shop.ok = 429;
+    await act(async () => { fireEvent.click(screen.getByTitle('Refresh')); });
+    shop.ok = true;
+    for (let s = 0; s < 55; s++) { await wait(1000); expect(page()).toContain('last reload failed'); }
+    expect(await count(() => wait(7000))).toBe(1);
+    expect(page()).not.toContain('last reload failed');
   }, T);
 
   it('that no book ever came is said, and tried again after 20 seconds too', async () => {
@@ -290,6 +342,31 @@ describe('no download', () => {
     await setHidden(true);
     expect(await count(() => wait(90_000))).toBe(0);
     expect(await count(async () => { await setHidden(false); await wait(1000); })).toBe(1);
+  }, T);
+
+  it('while the tab is hidden, also when the panel opens then, and one when it returns', async () => {
+    id += 10;
+    ctl.markets = [loaded(id)];
+    render(h(App));
+    await wait(3000);
+    await setHidden(true);
+    await wait(35_000); // the one for the Spread column is no longer kept
+    expect(await count(async () => { fireEvent.click(document.querySelector('.market-row').firstChild); await wait(30_000); })).toBe(0);
+    expect(await count(async () => { await setHidden(false); await wait(1000); })).toBe(1);
+    expect(tableSize()).toBe('1.0K');
+  }, T);
+
+  it('while the tab is hidden, also not for the rest of the rows that the Spread column was asking for', async () => {
+    id += 100;
+    ctl.markets = Array.from({ length: 10 }, (_, i) => loaded(id + i));
+    render(h(App));
+    await until(() => downloads.length >= 2);
+    await setHidden(true);
+    await wait(500); // the one that is on its way
+    expect(await count(() => wait(30_000))).toBe(0);
+    await setHidden(false);
+    await until(() => new Set(downloads.map(({ token }) => token)).size === 10);
+    id += 100;
   }, T);
 
   it('while the tab is hidden, also not for the Spread column', async () => {
@@ -336,6 +413,55 @@ describe('no download', () => {
     expect(tableSize()).toBe('1.0K');
     expect(page()).not.toContain('last reload failed'); // none was tried
     expect(await count(() => wait(6000))).toBe(1);
+  }, T);
+
+  it.each(['opened in a hidden tab', 'whose list of markets was loaded again in a hidden tab'])('while the website asks for fewer requests, in a panel %s, and one when that is over', async (how) => {
+    id += 10;
+    ctl.markets = [loaded(id)];
+    shop.none = how.startsWith('whose');
+    render(h(App));
+    await wait(3000);
+    if (shop.none) {
+      await openMarket(id);
+      expect(page()).toContain('has no order book');
+    }
+    await setHidden(true);
+    await wait(35_000);
+    if (shop.none) { shop.none = false; await ctl.setMarkets([loaded(id)]); } else fireEvent.click(document.querySelector('.market-row').firstChild);
+    await wait(500);
+    await act(async () => { triggerClobRateLimit(429); });
+    expect(await count(async () => { await setHidden(false); await wait(50_000); })).toBe(0);
+    expect(await count(() => wait(12_000))).toBe(1);
+    expect(tableSize()).toBe('1.0K');
+  }, T);
+
+  it.each(['a panel that was opened', 'the button that was pressed'])('that %s during the pause asked for is made up for as soon as it is over', async (what) => {
+    await open();
+    await wait(1000);
+    if (what.startsWith('a panel')) {
+      fireEvent.click(document.querySelector('.market-row').firstChild); // closed
+      await wait(35_000);
+    }
+    let over = null;
+    const stop = onClobRateLimitChange((limited) => { if (!limited) over = Date.now(); });
+    await act(async () => { triggerClobRateLimit(429); });
+    const from = downloads.length;
+    await wait(52_000);
+    if (what.startsWith('a panel')) fireEvent.click(document.querySelector('.market-row').firstChild);
+    else await act(async () => { fireEvent.click(screen.getByTitle('Refresh')); });
+    await wait(500);
+    expect(page()).not.toContain('last reload failed'); // none was tried
+    await until(() => downloads.length > from);
+    expect(over).not.toBeNull();
+    expect(downloads.at(-1).at - over).toBeLessThanOrEqual(1100);
+    stop();
+  }, T);
+
+  it('is left out because the clock of the computer was put back: the age of the book is not known then', async () => {
+    await open();
+    await wait(3000);
+    expect(await count(async () => { vi.setSystemTime(Date.now() - 3_600_000); await wait(1500); })).toBe(1);
+    expect(age()).toMatch(/^[0-2] s old$/);
   }, T);
 });
 
@@ -404,6 +530,15 @@ describe('an answer that comes too late', () => {
 });
 
 describe('beside the reload button', () => {
+  it('the age counts from when the book was asked for, as nobody knows when on the way it was true', async () => {
+    await open();
+    shop.hold = true;
+    await until(() => shop.running === 1);
+    await wait(4000);
+    await release();
+    expect(age()).toMatch(/^[3-5] s old$/);
+  }, T);
+
   it('is the age of the book, and the button downloads it at once', async () => {
     await open();
     await until(() => /^1[0-2] s old$/.test(age()));
@@ -425,6 +560,28 @@ describe('a price that has left the book', () => {
     expect(page()).toContain('The order book is out of date: the price is 50.0¢');
   }, T);
 
+  it('and was outside for longer once does not make the bet flash the next time', async () => {
+    await open();
+    await estimate();
+    await until(() => suggested());
+    await wait(6000);
+    const sayNewer = (bid, ask, later) => sayLive({ event_type: 'best_bid_ask', asset_id: `${id}1`, best_bid: bid, best_ask: ask, timestamp: String(Date.now() + later) }); // than any book
+    await sayNewer('0.49', '0.51', 60_000);
+    await wait(2500);
+    expect(suggested()).toBeNull();
+    await sayNewer('0.39', '0.41', 70_000);
+    await until(() => suggested());
+    await wait(6000);
+    shop.hold = true;
+    let gone = 0;
+    const watch = new MutationObserver(() => { if (suggested() == null) gone++; });
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true });
+    await sayNewer('0.42', '0.44', 80_000);
+    watch.disconnect();
+    expect(gone).toBe(0);
+    await release();
+  }, T);
+
   it('and is inside the new book at once does not make the bet flash', async () => {
     await open();
     await estimate();
@@ -444,3 +601,17 @@ describe('a price that has left the book', () => {
     expect(page()).toContain('43.0¢');
   }, T);
 });
+
+it('a market without token IDs has no order book to load, and nothing says that one is loading', async () => {
+  id += 10;
+  ctl.markets = [{ ...loaded(id), clobTokenIds: [] }];
+  render(h(App));
+  await wait(3000);
+  await openMarket(id);
+  await until(() => screen.queryByText('expand'));
+  fireEvent.click(screen.getByText('expand'));
+  await wait(1000);
+  expect(page()).not.toMatch(/order book is loading|Loading\.\.\./);
+  expect(page()).toContain('The app cannot load an order book for this market.');
+  expect(downloads).toEqual([]);
+}, T);

@@ -19,8 +19,9 @@ function cacheGet(key) {
   return cacheEntry(key)?.data ?? null;
 }
 
-function cacheSet(key, data, ttl) {
-  cache.set(key, { data, ts: Date.now(), ttl });
+/** `ts`: when it was asked for. */
+function cacheSet(key, data, ttl, ts = Date.now()) {
+  cache.set(key, { data, ts, ttl });
 }
 
 // Export for tests / external use
@@ -41,8 +42,8 @@ export { cacheGet, cacheSet };
  * @returns {{ state, data, fetchedAt, triedAt, error, refetch }}
  *   state: without data 'loading' (nothing to show yet) or 'failed',
  *     with data 'shown', 'reloading' (while newer data loads) or 'reload failed'
- *   fetchedAt: when `data` was downloaded (Date.now()), null without data
- *   triedAt: when the last download for this key was begun or held back, null before the first
+ *   fetchedAt: when the download of `data` began (Date.now()), null without data: it is at least as current as that
+ *   triedAt: when the last download for this key began, null before the first, and if the breaker kept it from being made
  *   error: why the last one failed, or null
  *   refetch({ force: true }) skips the cache (e.g. a Refresh button); plain refetch() serves a fresh cache entry
  */
@@ -54,12 +55,12 @@ export function useFetchWithCache({
   // returned as the new key's: the new key's cache entry is shown at once if
   // there is one, otherwise it is loading.
   const [entry, setEntry] = useState(() => ({ key: cacheKey, ...(cacheKey ? cacheEntry(cacheKey) : null) }));
-  const [request, setRequest] = useState(null); // the last one: { key, at, running, error }
+  const [request, setRequest] = useState(null); // the last one: { key, at, running, error }. `at`: null if it was not made
   const current = entry.key === cacheKey ? entry : (cacheKey ? cacheEntry(cacheKey) : null);
   const last = request?.key === cacheKey ? request : null;
   const data = current?.data ?? null;
   const state = data == null ? (last?.error ? 'failed' : 'loading')
-    : last?.running ? 'reloading' : last?.error ? 'reload failed' : 'shown';
+    : last?.running ? 'reloading' : last?.error && last.at != null ? 'reload failed' : 'shown';
   const mountedRef = useRef(true);
   // Only the latest refetch may update state: a slow response for an earlier
   // key (e.g. a 1Y history after the user switched to 7D) must not land on top.
@@ -75,7 +76,7 @@ export function useFetchWithCache({
     const key = cacheKey;
     const at = Date.now();
     const isLatest = () => mountedRef.current && seq === seqRef.current;
-    const failed = (error) => setRequest({ key, at, running: false, error });
+    const failed = (error, tried = at) => setRequest({ key, at: tried, running: false, error });
 
     // Check cache first, unless forced. (`opts` may be a click event when
     // refetch is used directly as a handler — only an explicit force counts.)
@@ -92,7 +93,7 @@ export function useFetchWithCache({
 
     // Rate limit guard
     if (clobProtected && isClobRateLimited()) {
-      failed('CLOB API rate limited — try again later');
+      failed('CLOB API rate limited — try again later', null);
       return;
     }
 
@@ -100,10 +101,10 @@ export function useFetchWithCache({
     try {
       const result = await fetcher();
       // A result is valid for the key it was fetched for, even if it's no longer current
-      if (result && key) cacheSet(key, result, cacheTtl);
+      if (result && key) cacheSet(key, result, cacheTtl, at);
       if (!isLatest()) return;
       if (!result) { failed('Request failed'); return; }
-      setEntry({ key, data: result, ts: Date.now() });
+      setEntry({ key, data: result, ts: at });
       setRequest({ key, at, running: false, error: null });
       onSuccess?.(result, { cached: false });
     } catch (err) {

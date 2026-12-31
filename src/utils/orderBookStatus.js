@@ -20,11 +20,13 @@ export function isOutside(book, price) {
  * Why no bet can be sized from this order book, or null if it can.
  *
  * @param {object|null} book — as downloaded ({ bids, asks }), of one token; null: not there; `none`: the website has none
+ * @param {string|undefined} token — its ID, without which nothing can be asked for
  * @param {boolean} failed — without a book: whether that is because a download failed
  * @param {number|null} price — that token's current price
  * @param {boolean} expired — it is older than BOOK_MAX_AGE
  */
-export function orderBookProblem({ book, failed, price, expired }) {
+export function orderBookProblem({ book, token, failed, price, expired }) {
+  if (!token) return 'The app cannot load an order book for this market.';
   if (book?.none) return NO_BOOK;
   if (!book) return failed ? 'The order book could not be loaded. The app keeps trying.' : 'The order book is loading.';
   if (expired) return `The order book is out of date: it is more than 60 seconds old. ${RELOAD}`;
