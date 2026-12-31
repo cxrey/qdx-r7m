@@ -41,8 +41,8 @@ SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-07"
 | RAT-09 | After a pause, up to 12 requests run in parallel, more than the 8 before it |
 | CAC-03 | An order book that arrives after the user has scrolled on is thrown away, and asked for again later |
 | CAC-05 | Moving off a row does not stop the download of its order book |
-| CAC-06 | Opening a row whose order book is on its way asks for it a second time |
 | CAC-07 | What the panel has loaded is removed only when the same thing is read again, so memory grows with each opened market |
+| CAC-12 | Opening a row whose price chart is on its way asks for the chart a second time |
 | PRO-05 | The correction in `src/FLBEngine.js` never reaches its highest level. Only the study in `research/` uses it |
 | DEV-05 | The made-up website of the fetch benchmark does not answer the requests that the app makes |
 | DEV-06 | `npm run bench:compare` has no baseline to compare with |
@@ -85,7 +85,10 @@ SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-07"
 | The age of a price is taken from this computer's clock when it arrives. Only after sleep is the website's time of the quote compared, with itself | A clock that is wrong makes prices look old or new | `dataStatus`: "after the computer slept, until the first new price" |
 | `reliablePrice` is saved with each estimate and bet. One without it is from before, and is not changed | An estimate is scored against a price nobody could trade near, without saying so | `pricesUsed`: "those saved before stay exactly as they are, are scored as before, and are marked and counted" |
 | A holding without a reliable price counts at the lowest offer to sell, or $1, toward the exposure limit only | The limit allows more than it should | `pricesUsed`: "a holding without a reliable price counts at the lowest offer to sell, or $1 without sellers" |
-| Order books are downloaded only through `downloadBook()` in `src/orderBooks.js` | Something asks for an order book that does not exist | `missingBooks`: all |
+| Order books are downloaded only through `downloadBook()` in `src/orderBooks.js` | Something asks for an order book that does not exist, or for one that is on its way already | `missingBooks`: all; `orderBookReload`: "whatever asks for it meanwhile" |
+| Only `useOrderBook()` decides when the order book of the open market is downloaded, and what is wrong with it | The panel shows another state than the sizer, or a hidden tab goes on asking | `orderBookReload`: all |
+| A loader says apart "nothing yet", "newer data on its way" and "newer data failed" (`useFetchWithCache()`), and only the first hides anything | Chart, table and bet disappear at each reload | `useFetchWithCache`: "showing data while newer data loads, and then that"; `orderBookReload`: "takes the place of the old one in chart, table and bet together, and until then all of it stays" |
+| Price and order book come from two connections, and prices are drawn once a second. So a price outside the book counts only after 2 seconds (`SETTLE_MS`) | The suggested bet goes and comes whenever the price moves | `orderBookReload`: "and is inside the new book at once does not make the bet flash", "and stays outside after the reload gives no bet, and says why" |
 | Every refresh of the market list, by itself or with the button, changes `lastFetch` in `App.jsx` | An open market that gets an order book later never shows it | `missingBooks`: "the website has none for an open market: asked again only after the next list refresh" |
 
 ### Results and messages

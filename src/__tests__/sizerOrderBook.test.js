@@ -83,6 +83,7 @@ describe('the open market in the App', () => {
     expect(before).toMatch(/\$\d+ suggested/);
 
     await tick(alice.id, 0.7);
+    await settle(2500); // the app has asked for a new book by now, and it does not fit either
     expect(await header()).toMatch(/no bet: The order book is out of date: the price is 70\.0¢/);
     ctl.fetchOrderBook.mockResolvedValue(around(0.7));
     await reload();
@@ -123,19 +124,21 @@ describe('the open market in the App', () => {
     ctl.fetchOrderBook.mockResolvedValue(around(0.85));
     await openApp(make(0.85));
     enterEstimate(90);
+    ctl.fetchOrderBook.mockResolvedValue(null); // no reload works
     vi.setSystemTime(Date.now() + 59_000);
     await settle(1100);
     expect(await header()).toMatch(/\$\d+ suggested/);
     vi.setSystemTime(Date.now() + 2_000);
     await settle(1100);
-    expect(await header()).toContain('no bet: The order book is out of date: it is more than 60 seconds old. Press ↻');
+    expect(await header()).toContain('no bet: The order book is out of date: it is more than 60 seconds old.');
+    ctl.fetchOrderBook.mockResolvedValue(around(0.85));
     await reload();
     expect(await header()).toMatch(/\$\d+ suggested/);
   }, 15_000);
 });
 
 describe('orderBookProblem', () => {
-  const check = (over) => orderBookProblem({ book: around(0.5), price: 0.5, loading: false, error: null, fetchedAt: 1, expired: false, ...over });
+  const check = (over) => orderBookProblem({ book: around(0.5), token: '1', price: 0.5, failed: false, expired: false, ...over });
 
   it('accepts a price up to 1c outside the best bid and offer', () => {
     const book = { bids: [{ price: 0.4, size: 1 }], asks: [{ price: 0.42, size: 1 }] };

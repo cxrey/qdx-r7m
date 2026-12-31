@@ -51,6 +51,31 @@ describe('middleOf: the only middle of a bid and an ask', () => {
   });
 });
 
+describe('lint: an order book is downloaded in one place, and one place decides when', () => {
+  const eslint = new ESLint();
+  const said = async (code, filePath) => {
+    const [{ messages }] = await eslint.lintText(`${code}\n`, { filePath });
+    return messages.filter((x) => x.ruleId === 'no-restricted-imports' && x.severity === 2).map((x) => x.message).join();
+  };
+
+  it('only src/orderBooks.js asks the website', async () => {
+    for (const [file, from] of [['src/components/New.jsx', '../api'], ['src/hooks/new.js', '../api'], ['src/new.js', './api'], ['src/new.js', './api.js'], ['src/hooks/useOrderBook.js', '../api']]) {
+      expect(await said(`import { fetchOrderBook } from '${from}'; fetchOrderBook();`, file), file).toMatch(/downloadBook in src\/orderBooks\.js/);
+      expect(await said(`import { fetchPriceHistory } from '${from}'; fetchPriceHistory();`, file), file).toBe('');
+    }
+    expect(await said("import { fetchOrderBook } from './api'; fetchOrderBook();", 'src/orderBooks.js')).toBe('');
+  });
+
+  it('a component asks useOrderBook for the book, and does not download one', async () => {
+    for (const file of ['src/components/New.jsx', 'src/components/MarketDetailPanel.jsx']) {
+      expect(await said("import { downloadBook } from '../orderBooks'; downloadBook();", file)).toMatch(/useOrderBook in src\/hooks\/useOrderBook\.js/);
+      expect(await said("import { fetchOrderBook } from '../api'; fetchOrderBook();", file)).toMatch(/downloadBook in src\/orderBooks\.js/);
+      expect(await said("import { forgetMissingBooks } from '../orderBooks'; forgetMissingBooks();", file)).toBe('');
+    }
+    expect(await said("import { downloadBook } from './orderBooks'; downloadBook();", 'src/App.jsx')).toMatch(/useOrderBook in/);
+  });
+});
+
 it('the card of an order book shows a midpoint, and what a fill costs above it, only when there is one', () => {
   const shown = (bid, ask) => renderToStaticMarkup(createElement(SpreadFrictionCard, { bookData: { bids: [{ price: bid, size: 1000 }], asks: [{ price: ask, size: 1000 }] } }));
   expect(shown('0.4', '0.44')).toMatch(/Midpoint<\/div><div[^>]*>42\.00¢/);

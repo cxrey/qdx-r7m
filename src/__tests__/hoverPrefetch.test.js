@@ -103,7 +103,7 @@ describe('hover prefetch', () => {
     // Same request the panel makes for its default (30D) view
     expect(fetchPriceHistory).toHaveBeenCalledWith(t, DEFAULT_TIMEFRAME.interval, DEFAULT_TIMEFRAME.fidelity, null, null, expect.anything());
     // …stored under the keys the panel reads
-    expect(cacheGet(bookCacheKey(t))).toEqual({ bids: [], asks: [] });
+    expect(cacheGet(bookCacheKey(t))).toEqual({ bids: [], asks: [], askedAt: Date.now() });
     expect(cacheGet(priceCacheKey(t, DEFAULT_TIMEFRAME))).toEqual({ history: [{ t: 1, p: 0.5 }] });
   });
 
@@ -116,6 +116,20 @@ describe('hover prefetch', () => {
     await vi.advanceTimersByTimeAsync(PREFETCHED_BOOK_TTL + 1);
     expect(cacheGet(bookCacheKey(t))).toBeNull();
     expect(cacheGet(priceCacheKey(t, DEFAULT_TIMEFRAME))).not.toBeNull(); // 60s TTL
+  });
+
+  it('keeps with an order book when it was asked for, not when it arrived', async () => {
+    const t = tok();
+    let answer;
+    fetchOrderBook.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    createHoverPrefetcher().hover('m1', { clobTokenIds: [t] });
+    await vi.advanceTimersByTimeAsync(HOVER_DEBOUNCE_DELAY);
+    await vi.advanceTimersByTimeAsync(4000);
+    answer({ bids: [], asks: [] });
+    await vi.advanceTimersByTimeAsync(PREFETCHED_BOOK_TTL - 4000);
+    expect(cacheGet(bookCacheKey(t))).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(cacheGet(bookCacheKey(t))).toBeNull();
   });
 
   it('skips what the panel cache already holds', async () => {

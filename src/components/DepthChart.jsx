@@ -94,9 +94,10 @@ export default function DepthChart({ bids, asks }) {
             );
           }}
         />
-        <Area type="stepAfter" dataKey="bidDepth" stroke={CYAN} fill="url(#bidGrad)"
+        {/* Not animated: a new book takes the place of the old one here and in the table at once */}
+        <Area type="stepAfter" dataKey="bidDepth" isAnimationActive={false} stroke={CYAN} fill="url(#bidGrad)"
           strokeWidth={1.5} dot={false} connectNulls={false} />
-        <Area type="stepAfter" dataKey="askDepth" stroke={PINK} fill="url(#askGrad)"
+        <Area type="stepAfter" dataKey="askDepth" isAnimationActive={false} stroke={PINK} fill="url(#askGrad)"
           strokeWidth={1.5} dot={false} connectNulls={false} />
       </AreaChart>
     </ResponsiveContainer>
