@@ -1,12 +1,10 @@
 /**
  * Benchmark 7: Trade Flow Engine Scaling
  *
- * FIX: The prompt called computeTradeFlow(markets) which doesn't exist.
- * The actual function is analyzeTradeFlow(trades, holders, leaderboardIndex, market)
- * — per-market with individual inputs, not a batch function.
+ * analyzeTradeFlow, once for each market.
  *
- * What breaks if it regresses: Hover panel / expanded row detail takes too long.
- * Threshold: Under 50ms per market at any tier. Scaling from 100→5k should be < 8x.
+ * What breaks if it regresses: The opened market and the "Wallets 24h" column take too long.
+ * Threshold: Under 50ms per market at any tier. Scaling from 100→5k should be < 80x (linear: 50x).
  * When to revisit: If analyzeTradeFlow gains new sub-analyses.
  */
 import { benchSync, writeResults, resultsPath } from './helpers/harness.js';
@@ -14,7 +12,6 @@ import { generateMarketsWithTradeData } from './helpers/fixtures.js';
 
 const results = [];
 
-// FIX: Import the actual function with correct name
 const { analyzeTradeFlow } = await import('../TradeFlowEngine.js');
 
 // Generate tiered fixtures with trade data
@@ -37,7 +34,6 @@ for (let i = 0; i < 100; i++) {
 }
 
 for (const { n, data } of tiers) {
-  // FIX: Call analyzeTradeFlow per-market with correct signature
   results.push(benchSync(`tradeFlow-${n}`, () => {
     for (const { market, trades, holders } of data) {
       analyzeTradeFlow(trades, holders, leaderboardIndex, market);

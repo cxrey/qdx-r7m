@@ -1,13 +1,6 @@
 /**
  * KellyCalculator.jsx — Binary Kelly Criterion position sizer.
  * Shows in expanded market detail panel.
- *
- * UI ordering (strict):
- *   1. Probability slider (your estimate)
- *   2. Sensitivity table
- *   3. Break-even question
- *   4. Scenarios
- *   5. Final $ sizing output
  */
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import {

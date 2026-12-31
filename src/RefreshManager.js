@@ -656,8 +656,7 @@ export class RefreshManager {
         // Fetch from /events to get event-level tags for fee category resolution.
         // Same event-level floor as the catalog crawl (CATALOG_MIN_VOLUME).
         // NOTE: /events filters by `volume_min`; it silently IGNORES
-        // `volume_num_min` (that's the /markets name), which is why discovery
-        // previously pulled in events with single-digit volume.
+        // `volume_num_min` (that's the /markets name).
         const url = `${GAMMA_API}/events?limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}&active=true&closed=false&order=createdAt&ascending=false&volume_min=${CATALOG_MIN_VOLUME}`;
         const res = await this._bgFetch(url);
 

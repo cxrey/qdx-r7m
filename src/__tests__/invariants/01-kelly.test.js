@@ -61,7 +61,7 @@ describe('Kelly sizing', () => {
   });
 
   // KEL-05's first assertion required the average-cost formula, which is wrong when shares cost
-  // different prices. These two replace it (see INVARIANTS.md). Nothing in the search below comes
+  // different prices. These two replace it (see INVARIANTS-HISTORY.md). Nothing in the search below comes
   // from the app: it has its own fee formula, and buys from the offers itself.
   const feeOf = (price, fee) => (fee?.enabled ? fee.feeRate * (price * (1 - price)) ** fee.exponent : 0);
   const buy = (offers, dollars) => {

@@ -1226,7 +1226,7 @@ All requests only read data. No code signs or sends an order.
 ### Tests and checks
 
 - [TESTING.md](TESTING.md) explains the tests.
-- [INVARIANTS.md](INVARIANTS.md) lists the conditions that the code relies on, and the features that were removed and why.
+- [INVARIANTS.md](INVARIANTS.md) lists the conditions that the code relies on, and what is known to be broken. [INVARIANTS-HISTORY.md](INVARIANTS-HISTORY.md) is history: what was found, fixed, and removed.
 - On each pull request, [`tests.yml`](.github/workflows/tests.yml) runs the lint check and the tests on Linux. It fails on any lint warning.
 - When a pull request changes `package.json`, `package-lock.json`, `vite.config.js`, `index.html`, this README, or the check itself, and once a week, [`install.yml`](.github/workflows/install.yml) runs `npm ci`, `npm run build`, and `npm run dev` on a Mac with Apple Silicon, on Windows in Command Prompt, and on Ubuntu, with Node.js 22 and the current LTS version.
 - [`research/linux-install`](research/linux-install/REPORT.md) takes the commands for Linux out of this README and types them into a terminal of a newly installed Ubuntu, one after the other.

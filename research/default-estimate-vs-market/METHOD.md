@@ -189,7 +189,7 @@ size of surprises (a side priced at 80% or more that lost).
    (-4.15 to +1.91) where they did.
 
    *Why it has to be repaired.* The app does not accept those midpoints. When bid and offer are
-   more than 10c apart it uses the last traded price (`src/utils/quotePrice.js`, INVARIANTS.md
+   more than 10c apart it uses the last traded price (`src/utils/quotePrice.js`, INVARIANTS-HISTORY.md
    LIV-02), as Polymarket's site does. So the registered test compared the app with prices that
    neither the app nor the site would show.
 

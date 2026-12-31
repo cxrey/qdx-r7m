@@ -3,9 +3,8 @@
  * Both useMarkets and RefreshManager import from here, so one pool serves
  * the initial load and Tier 3 refreshes.
  *
- * processMarket costs ~0.5ms per market, so a single Worker needs ~40s for a
- * large catalog — past the per-request timeout, which then redid ALL the work
- * on the main thread. The pool splits the batch into contiguous chunks, one
+ * A batch that takes longer than WORKER_TIMEOUT is done again on the main thread,
+ * where it freezes the page. To stay well below that, the pool splits the batch into contiguous chunks, one
  * per Worker, and reassembles the results in their original order.
  *
  * Uses requestId to prevent concurrent calls from cross-contaminating —

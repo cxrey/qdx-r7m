@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { onSettingKept, whyNotKept } from '../keptSettings';
 
-/** Row 30, beside a control: that the browser did not store its last change. `label`: what was changed. */
+/** Beside a control: that the browser did not store its last change. `label`: what was changed. */
 export default function NotSaved({ setting, label, className = '' }) {
   const reason = useSyncExternalStore(onSettingKept, () => whyNotKept(setting));
   return reason && (

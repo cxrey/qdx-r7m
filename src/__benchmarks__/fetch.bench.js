@@ -6,7 +6,7 @@
  *     we simulate the sequential fetch + cache write pattern directly).
  * B12: Hover prefetch latency for a single market.
  *
- * What breaks if B1 regresses: 484-request regression (shipped once already).
+ * What breaks if B1 regresses: The list takes many more requests than it needs.
  * What breaks if B6 regresses: Background refresh takes too long, stale data.
  * What breaks if B12 regresses: Hover panel feels sluggish.
  *

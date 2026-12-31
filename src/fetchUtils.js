@@ -1,6 +1,5 @@
 /**
  * Shared fetch utilities.
- * Extracted from api.js so all engines can use the same timeout helper.
  */
 
 /**

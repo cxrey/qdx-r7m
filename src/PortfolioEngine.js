@@ -33,7 +33,7 @@ export async function fetchPositions(walletAddress) {
   try {
     const res = await dataApiGet('/v2/positions', { user: walletAddress }, { maxPages: MAX_POSITION_PAGES });
     // ok with no rows = a wallet with no open positions: an empty portfolio,
-    // not a failure (it used to report "Could not fetch positions")
+    // not a failure
     // (a position that moved to a later page between two requests comes twice)
     if (res.ok) positions = [...new Map(res.rows.map((r) => toV1Row(r, 'position')).map((p) => [p.asset ?? p, p])).values()];
     if (!res.ok) console.warn(`[PortfolioEngine] /v2/positions ${res.status}${res.error ? `: ${res.error}` : ''}`);

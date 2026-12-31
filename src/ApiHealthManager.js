@@ -1,18 +1,9 @@
 /**
- * ApiHealthManager — unified rate-limit, concurrency, and backoff management.
- *
- * Consolidates three previously separate systems:
- *   1. Circuit breaker (formerly clobRateLimit.js) — pauses all CLOB fetches
- *      on 429 (60s) or 403 (5min)
- *   2. Adaptive concurrency (formerly clobConcurrency.js) — queue-based
- *      semaphore that self-tunes request parallelism
- *   3. Exponential backoff multiplier (formerly RefreshManager._rateLimitMultiplier)
- *      — slows refresh intervals on repeated rate limits
- *
- * Single entry point: handleRateLimit(statusCode) triggers all three.
- *
- * Backward-compatible: clobRateLimit.js and clobConcurrency.js re-export
- * from this module so existing imports continue to work.
+ * What happens when the CLOB says "too many requests" (429) or blocks the
+ * address (403). handleRateLimit() does all three:
+ *   1. The pause: no CLOB requests for a while
+ *   2. The limit on parallel requests drops, and recovers slowly
+ *   3. The backoff multiplier makes the refresh intervals longer
  */
 
 // ─── Constants ────────────────────────────────────────────────────
@@ -274,8 +265,7 @@ function _escalateBackoff() {
 
   console.warn(`[ApiHealthManager] Backoff multiplier now ${backoffMultiplier}x`);
 
-  // Schedule recovery: halve every 5 minutes until back to 1x. (It used to
-  // halve once and stop, so after 3 trips — 8x — it stayed at 4x for good.)
+  // Schedule recovery: halve every 5 minutes until back to 1x.
   if (backoffRecoveryTimer) clearTimeout(backoffRecoveryTimer);
   _scheduleBackoffRecovery();
 
@@ -312,10 +302,7 @@ export function resetBackoff() {
 // ═══════════════════════════════════════════════════════════════════
 
 /**
- * Single entry point for rate limit events. Triggers all three systems:
- *   1. Circuit breaker — pauses all CLOB fetches
- *   2. Concurrency reduction — drops to floor
- *   3. Backoff escalation — doubles refresh interval multiplier
+ * Pause, fewer parallel requests, and longer refresh intervals: see the top.
  *
  * @param {number} statusCode — HTTP status code (429 or 403)
  */

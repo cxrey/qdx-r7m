@@ -20,7 +20,7 @@ function costText(was, now) {
 }
 
 /**
- * Row 2: what became of the suggested bet without the user's doing. A bet that is
+ * What became of the suggested bet without the user's doing. A bet that is
  * another one because the price beside it is needs no words, so the last one of
  * those is what a later change is measured by.
  *

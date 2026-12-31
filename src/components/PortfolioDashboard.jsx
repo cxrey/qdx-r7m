@@ -158,7 +158,7 @@ function NoPrice({ pos: { quoted, market, side } }) {
   return <div className="col-span-4 text-gray-300" title={hover}>{range} <span className="text-gray-500">{/\d/.test(range) ? 'a share, ' : ''}not in the totals</span></div>;
 }
 
-/** Row 19: how a settled holding in the wallet turned out, while it is worth something there. */
+/** How a settled holding in the wallet turned out, while it is worth something there. */
 function notCollectedText({ source, resolved, side, currentPrice, currentValue, market }) {
   const settled = resolved || market.result;
   if (source !== 'wallet' || !settled || !(currentValue > 0)) return null;
@@ -262,7 +262,7 @@ function PositionsTable({ positions, countedInWallet, onRemove, facts, oldPrice 
 const UNREADABLE = { all: 'Your positions', some: 'Some of your positions', earlier: 'Some positions that you had entered earlier' };
 
 const short = (address) => `${address.slice(0, 4)}…${address.slice(-2)}`;
-/** Row 35. `other`: see usePortfolio. */
+/** That another tab uses another wallet. `other`: see usePortfolio. */
 function OtherWallet({ here, other, onSwitch }) {
   if (other === undefined) return null;
   const [said, action] = other == null

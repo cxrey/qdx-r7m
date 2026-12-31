@@ -43,7 +43,7 @@ function yoursText(mine, result) {
 }
 
 /**
- * Rows 1 and 12: a market of the user's resolved.
+ * A market of the user's resolved.
  * @param {object} mine — from yourMarkets()
  * @param {'YES'|'NO'|'VOID'} result
  */
@@ -55,7 +55,7 @@ export function resolvedText(mine, result) {
 const end = (question) => (/[?!.]$/.test(question) ? question : `${question}.`);
 const saysText = (mine, result) => (result === 'VOID' ? 'there is no winner' : wonText(mine, result));
 
-/** Rows 5, 15 and 16, for the panel and the lists; '' when there is nothing to say. */
+/** The state of a market that has no result, for the panel and the lists; '' when there is nothing to say. */
 export function statusText(fact) {
   switch (fact?.status) {
     case 'proposed': return 'A result has been proposed. It is not final.';
@@ -68,13 +68,13 @@ export function statusText(fact) {
 /** Final prices that are not a result. */
 export const finalPrices = ({ prices }) => (prices ? ` Its final prices are Yes ${plainPrice(prices[0])} and No ${plainPrice(prices[1])}, which this app cannot read as a result.` : '');
 
-/** Row 17, as part of a sentence. */
+/** As part of a sentence. */
 export function endMovedText({ before, now }) {
   const day = dayText(before) === dayText(now) ? dayTimeText : dayText;
   return `the scheduled end moved from ${day(before)} to ${day(now)}`;
 }
 
-/** Rows 4 to 6 and 15 to 17: what the website changed about a market of the user's. See marketFacts.js. */
+/** What the website changed about a market of the user's. See marketFacts.js. */
 const NEWS = {
   rules: (mine) => `${mine.question}: Polymarket changed the rules.`,
   disputed: (mine, { again }) => (again
@@ -91,7 +91,7 @@ export function newsText(mine, { kind, ...details }) {
   return `${NEWS[kind](mine, details)} ${yours}`;
 }
 
-/** Row 14: an estimate that was not saved when its panel closed. */
+/** An estimate that was not saved when its panel closed. */
 export function lostEstimateText(market, { yes, side }, reason) {
   const own = side === 'NO' ? 1 - yes : yes;
   return `Your estimate of ${percent(own)}${side === 'NO' ? ` for ${sideLabel(market, 'NO')}` : ''} for ${market.question} was not saved. ${reason}`;

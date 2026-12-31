@@ -16,7 +16,7 @@ const PROBE_MS = 30_000;
 const PROBE_AGAIN_MS = 10_000; // what is over by then is not said
 const PROBE_DOWN_MS = 5_000;
 
-/** Row 24: whether the server that the app itself comes from answers. Any answer will do. */
+/** Whether the server that the app itself comes from answers. Any answer will do. */
 export function OwnServerBar() {
   const [down, setDown] = useState(false);
   useEffect(() => {
@@ -44,7 +44,7 @@ export function OwnServerBar() {
 const clock = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 /**
- * Row 25: the website asked for fewer requests. The app goes on by itself when
+ * The website asked for fewer requests. The app goes on by itself when
  * the pause ends; only a list that was refused while Auto is off waits for the user.
  *
  * @param {object} pauses — from usePauses

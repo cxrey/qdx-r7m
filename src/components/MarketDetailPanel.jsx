@@ -56,8 +56,8 @@ const NO_NEWS = {};
  *   prices, changes: from marketFacts.js, for a market of the user's
  */
 export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, onFlowData }) {
-  // Full portfolio (hasPortfolio, summary) for the sizer's limits. Read from its own context: MarketRow used to
-  // pass a copy with hasPortfolio stripped out, which silently disabled both.
+  // Full portfolio (hasPortfolio, summary) for the sizer's limits. Read from its own context: The one for
+  // table rows (usePortfolioContext) has no summary.
   const portfolio = usePortfolioDetails();
   const [side, setSide] = useState('yes'); // 'yes' or 'no'
   const [timeframe, setTimeframe] = useState(DEFAULT_TIMEFRAME);
@@ -380,7 +380,7 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
 
 const News = ({ children }) => <div role="status" data-panel-news className="mt-2 px-3 py-2 rounded border border-gray-700 bg-gray-800/60 text-sm text-gray-200">{children}</div>;
 
-/** Row 29. `paused`: the website asked for fewer requests, and the bar at the top says when it goes on. */
+/** `paused`: the website asked for fewer requests, and the bar at the top says when it goes on. */
 const NotLoaded = ({ what, onRetry, paused = false }) => (
   <div role="status" className="flex items-center justify-center h-full gap-1 text-xs text-gray-400">
     <span>The {what} could not be loaded. <button onClick={() => onRetry()} disabled={paused} className="underline text-gray-200 hover:text-white disabled:opacity-50">Try again</button></span>
