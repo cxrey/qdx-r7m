@@ -15,7 +15,6 @@ import {
   getManualPositions,
   addManualPosition,
   removeManualPosition,
-  clearManualPositions,
   pricesFromGammaMarket,
   unloadedManualMarketIds,
   priceManualPosition,
@@ -125,12 +124,6 @@ describe('localStorage helpers', () => {
     removeManualPosition(0);
     expect(getManualPositions().length).toBe(1);
     expect(getManualPositions()[0].marketId).toBe('m2');
-  });
-
-  it('clearManualPositions removes all', () => {
-    addManualPosition({ marketId: 'm1', size: 10 });
-    clearManualPositions();
-    expect(getManualPositions()).toEqual([]);
   });
 
 });

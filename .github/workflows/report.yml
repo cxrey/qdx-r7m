@@ -1,0 +1,23 @@
+# Whether the description of a pull request reports its changes to tests and checks.
+name: Report
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # the pull request as merged, and what it is merged into
+      # `shell: bash` turns on pipefail, so that the step also fails when Git does
+      - run: git diff --no-renames --name-only HEAD^1 HEAD | node lint/reportedChanges.js
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        shell: bash

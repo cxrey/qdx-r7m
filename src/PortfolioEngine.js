@@ -7,14 +7,13 @@
 import { dataApiGet, toV1Row } from './dataApi';
 import { processMarket } from './processMarket';
 import { lowestAsk } from './utils/quotePrice';
-import { keepSetting, readSetting } from './keptSettings';
+import { keepSetting, readSetting, WALLET_KEY } from './keptSettings';
 import { hasStored } from './storageFailure';
 
 // ── localStorage keys (grouped at top for visibility) ──
 export const MANUAL_KEY = 'polymarket-portfolio-manual';
 /** Copies of stored positions that could not be read, made before saving over them. */
 export const MANUAL_BACKUP_PREFIX = 'polymarket-portfolio-manual-unreadable:';
-export const WALLET_KEY = 'polymarket-portfolio-wallet';
 const PORTFOLIO_CACHE_KEY = 'polymarket-portfolio-cache';
 
 // ── Position Fetching ──
@@ -382,10 +381,6 @@ export function onManualPositionsChange(listener) {
   const onStorage = (e) => { if (e.key === null || e.key === MANUAL_KEY) listener(); };
   window.addEventListener('storage', onStorage);
   return () => window.removeEventListener('storage', onStorage);
-}
-
-export function clearManualPositions() {
-  localStorage.removeItem(MANUAL_KEY);
 }
 
 export function getCachedPositions(wallet) {

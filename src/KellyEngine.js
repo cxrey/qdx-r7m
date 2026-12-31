@@ -1,7 +1,7 @@
 import { computeEffectiveFeeRate, computeFeePerShare, isFeeKnown } from './feeCalculator';
 import { allInCost, offersFor } from './executionCost';
 import { KELLY_DEFAULT_BANKROLL, KELLY_DEFAULT_MAX_POSITION_PCT, KELLY_DEFAULT_FRACTION, MS_PER_DAY } from './engineConfig';
-import { keepSetting, readSetting } from './keptSettings';
+import { keepSetting, readSetting, SETTINGS_KEY } from './keptSettings';
 import { plainPrice } from './formatters';
 import { hasStored, whyNotStored } from './storageFailure';
 import { lowestAsk, tradedPrice } from './utils/quotePrice';
@@ -16,7 +16,6 @@ import { outcomeOf } from './utils/outcomes';
 
 // ─── Settings & Storage ─────────────────────────────────────────────
 
-export const SETTINGS_KEY = 'pm_kelly_settings';
 export const JOURNAL_KEY = 'pm_kelly_journal';
 /** Copies of a stored journal, or of settings, that could not be read, made before saving over them. */
 export const JOURNAL_BACKUP_PREFIX = 'pm_kelly_journal_unreadable:';
