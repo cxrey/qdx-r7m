@@ -1,6 +1,6 @@
 /**
  * The documents name only files, functions, npm commands, headings and tests
- * that exist, and INVARIANTS.md lists as broken what the tests do. Whether what
+ * that exist, INVARIANTS.md no other name either, and it lists as broken what the tests do. Whether what
  * they say of them is true is not checked here.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -16,27 +16,30 @@ const files = readdirSync('.', { withFileTypes: true }).filter(({ name }) => !['
 const exists = (name) => existsSync(name) || files.some((file) => file.endsWith(`/${name}`) || file.endsWith(`/${name}.test.js`));
 // Made by a command, or an example of a name
 const NOT_IN_THE_REPOSITORY = ['dist/', 'src/__benchmarks__/results/', 'baseline.json', '.json', 'npm.ps1'];
+const missingFiles = (names) => names.filter((name) => !NOT_IN_THE_REPOSITORY.some((other) => name === other || (other.length > 5 && other.endsWith('/') && `${name}/`.startsWith(other))) && !exists(name));
+const NOT_OURS = ['act', 'setTimeout', 'setInterval', 'fetch']; // functions of the browser and of libraries
 /** The tests: name of the file, as in `invariants/01-kelly` → its text. */
 const tests = Object.fromEntries(files.filter((f) => f.endsWith('.test.js')).map((f) => [f.replace(/^\/src\/__tests__\/|\.test\.js$/g, ''), read(`.${f}`).replaceAll("\\'", "'")]));
-const program = files.filter((f) => /^\/(src|lint)\/.*\.jsx?$/.test(f) && !f.includes('__tests__')).map((f) => read(`.${f}`)).join('\n');
+const code = files.filter((f) => /^\/(src|lint|research)\/.*\.m?jsx?$/.test(f) && f !== '/src/__tests__/documents.test.js').map((f) => read(`.${f}`)).join('\n');
 const headingsOf = (file) => all(read(file).replace(/```[^]*?```/g, ''), /^#+ (.+)$/gm).map((h) => h.toLowerCase().replace(/[^\w\- ]/g, '').replaceAll(' ', '-'));
 
 describe.each(documents)('%s', (file) => {
   const text = read(file);
 
   it('names only files and functions that exist', () => {
-    const paths = all(text, /`([\w@.-]*(?:\/[\w@.-]+)*\/?)(?::\d+)?`/g).filter((name) => /^[\w.].*\/|\.(jsx?|mjs|json|ya?ml|html|md|ps1)$/.test(name) && !NOT_IN_THE_REPOSITORY.includes(name));
-    const bare = all(text, /(?<![\w/.-])((?:src|research|lint|\.github|\.claude)\/[\w@./-]*\w)/g).filter((name) => !NOT_IN_THE_REPOSITORY.includes(`${name}/`));
+    const paths = all(text, /`([\w@.-]*(?:\/[\w@.-]+)*\/?)(?::\d+)?`/g).filter((name) => /^[\w.].*\/|\.(jsx?|mjs|json|ya?ml|html|md|ps1)$/.test(name));
+    const bare = all(text, /(?<![\w/.-])((?:src|research|lint|\.github|\.claude)\/[\w@./-]*\w)(?![\w*])/g);
     const links = all(text, /\]\((?!https?:|#)([^)#]+)(?:#[^)]*)?\)/g);
-    expect([...paths, ...bare, ...links].filter((name) => !exists(name))).toEqual([]);
+    expect(missingFiles([...paths, ...bare, ...links])).toEqual([]);
     const functions = all(text, /`(\w+)\([^`]*\)`/g);
-    expect(functions.filter((name) => !new RegExp(`(function|const) ${name}\\b`).test(program + Object.values(tests).join('\n') + read('src/__tests__/helpers/app.js') + read('src/__tests__/helpers/invariant.js')))).toEqual([]);
+    const isThere = (name) => NOT_OURS.includes(name) || new RegExp(`(function|const|let) ${name}\\b|^\\s*(async |static )*${name}\\([^)]*\\) \\{$`, 'm').test(code);
+    expect(functions.filter((name) => !isThere(name))).toEqual([]);
   });
 
   it('gives only npm commands that exist, and links only to headings that exist', () => {
     const { scripts } = JSON.parse(read('package.json'));
     expect(all(text, /npm run ([\w:]+)/g).filter((name) => !scripts[name])).toEqual([]);
-    expect(all(text, /npm test -- (\w+)/g).filter((name) => !Object.keys(tests).some((test) => test.includes(name)))).toEqual([]);
+    expect(all(text, /npm test -- ([\w/.-]+)/g).filter((name) => !Object.keys(tests).some((test) => `src/__tests__/${test}.test.js`.includes(name)))).toEqual([]);
     const links = [...text.matchAll(/\]\((?!https?:)([^)#]*)#([^)]+)\)/g)].map(([, to, heading]) => [to || file, heading]);
     expect(links.filter(([to, heading]) => !exists(to) || !headingsOf(to).includes(heading))).toEqual([]);
   });
@@ -53,6 +56,12 @@ describe('INVARIANTS.md', () => {
   it('lists as broken what the tests show to be broken', () => {
     const broken = Object.values(tests).flatMap((source) => all(source, /^\s*broken\('([A-Z]+-\d+)'/gm));
     expect(all(text, /^\| ([A-Z]+-\d+) \|/gm).sort()).toEqual(broken.sort());
+  });
+
+  it('names nothing in the code that is not there', () => {
+    const names = all(text.replace(/```[^]*?```/g, ''), /`([A-Za-z_]\w*)`/g);
+    expect(names.length).toBeGreaterThan(50);
+    expect(names.filter((name) => !tests[name] && !new RegExp(`\\b${name}\\b`).test(code))).toEqual([]);
   });
 
   it('names a test that exists for each condition', () => {

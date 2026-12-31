@@ -16,8 +16,8 @@ Each file in `src/__tests__/` is named after what it tests, and the titles of it
 | Kind | Where | What is real, and what is made up |
 |---|---|---|
 | Calculations and rules | `kellyEngine`, `processMarket`, `filterAndSort`, `messages` and most others | Only the module itself |
-| The running app, on a made-up website | `appDataStatus`, `appMarketNews`, `appMessages`, `appSavedData`, `appSizerNews`, `missingBooks`, `pricesOnScreen`, `pricesUsed` | The real `App` with its live prices. `fetch` and `WebSocket` answer from `helpers/app.js`. The download of the market list (`useMarkets`), the filter panel and the charts are replaced |
-| The running app, with parts replaced | `searchEverything`, `estimatesPage`, `backupScreens`, `sizerOrderBook`, `onScreenMarketsLive`, `invariants/15-cross` | The real `App`. The modules that ask the website are replaced by functions, and in all but `onScreenMarketsLive` the live prices too |
+| The running app, on a made-up website | `appDataStatus`, `appMarketNews`, `appMessages`, `appSavedData`, `appSizerNews`, `missingBooks`, `pricesOnScreen`, `pricesUsed` | The real `App` with its live prices. `fetch` and `WebSocket` answer from `helpers/app.js`. The filter panel and the charts are replaced, and in all but `appDataStatus` the download of the market list (`useMarkets`) too |
+| The running app, with parts replaced | `searchEverything`, `estimatesPage`, `backupScreens`, `sizerOrderBook`, `onScreenMarketsLive`, `invariants/15-cross` | The real `App`. Most modules that ask the website are replaced by functions, and in all but `onScreenMarketsLive` the live prices too. `searchEverything` really downloads its list of open markets, from a made-up `fetch` |
 | Conditions that the code relies on | `src/__tests__/invariants/`, see [INVARIANTS.md](INVARIANTS.md) | Either |
 | The code itself | `onePlaceForPrices`, `silencedWarnings`, `documents`, `onlyFacts`, `correctionTable` | The files of this repository |
 
@@ -27,7 +27,7 @@ Each file in `src/__tests__/` is named after what it tests, and the titles of it
 
 `src/__tests__/helpers/app.js` runs the real `App` against `site`, which answers like the market website: also with answers that it keeps for 5 minutes, and with closed markets only when it is asked for them.
 
-- Time is made up. `wait(ms)` lets it pass in steps of half a second, because React shows a change at the end of each `act`. `until(check)` waits for a state: use it, and not a longer `wait`, when the moment does not matter.
+- Time is made up. `wait(ms)` lets it pass in steps of half a second, because React shows a change at the end of each `act()`. `until(check)` waits for a state: use it, and not a longer `wait`, when the moment does not matter.
 - Import the components that load lazily in the test file. Made-up time gives them no real time to load.
 - The clock begins at the real time of day. A test that expects a time on screen without its date must first set the clock to noon, or it fails around midnight.
 - Another tab is a change of `localStorage` with a `storage` event. A browser that stores nothing is `Storage.prototype.setItem` throwing what a real one throws.
