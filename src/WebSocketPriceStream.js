@@ -105,7 +105,7 @@ export class WebSocketPriceStream {
       this._connection = ++connections;
 
       // Send handshake — custom_feature_enabled unlocks new_market /
-      // market_resolved events; initial_dump: false skips unused book snapshots
+      // market_resolved events; initial_dump: false is about the empty handshake (see above)
       this._send({ assets_ids: [], type: 'market', initial_dump: false, custom_feature_enabled: true });
 
       // Start heartbeat immediately (server expects it)

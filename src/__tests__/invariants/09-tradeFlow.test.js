@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 9: trade flow. See INVARIANTS.md.
+ * Conditions that the code relies on: trade flow. See INVARIANTS.md.
  * Simulated Data API replies only.
  */
 import { createElement as h } from 'react';

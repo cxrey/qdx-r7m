@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 12: filtering, sorting and formatting. See INVARIANTS.md.
+ * Conditions that the code relies on: filtering, sorting and formatting. See INVARIANTS.md.
  */
 import { createElement as h, useState } from 'react';
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';

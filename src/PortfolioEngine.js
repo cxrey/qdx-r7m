@@ -207,7 +207,7 @@ function findLoadedMarket(mp, marketLookup) {
 }
 
 // ── Live prices ──
-// Price ticks replace a changed market's object (Immer) and leave the rest
+// Price ticks replace a changed market's object and leave the rest
 // as-is. Positions must price from the CURRENT object, and the portfolio
 // should only recompute when a market someone holds actually changed.
 

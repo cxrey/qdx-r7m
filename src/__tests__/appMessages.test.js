@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** What the running app tells the user, and what it does not: one part for each approved row of pull request 1. */
+/** What the running app tells the user, and what it does not. */
 import { createElement as h, StrictMode } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
@@ -65,7 +65,7 @@ describe('nothing is said about', () => {
   }, T);
 });
 
-describe('row 12: a market you hold resolves', () => {
+describe('a market you hold resolves', () => {
   it('is a strip at the bottom that covers nothing, 10 seconds later', async () => {
     hold(1001);
     await run(many(5));
@@ -149,7 +149,7 @@ describe('row 12: a market you hold resolves', () => {
   }, T);
 });
 
-describe('row 13: resolved while the app was closed', () => {
+describe('resolved while the app was closed', () => {
   it('is one pop-up at the start', async () => {
     hold(1001); hold(1002);
     await run(many(5));
@@ -219,7 +219,7 @@ describe('the history', () => {
   }, T);
 });
 
-describe('row 14: an estimate that cannot be saved when its panel closes', () => {
+describe('an estimate that cannot be saved when its panel closes', () => {
   const enterAndClose = async (error) => {
     await run(many(5));
     await openMarket(1001);
@@ -248,7 +248,7 @@ describe('row 14: an estimate that cannot be saved when its panel closes', () =>
   }, T);
 });
 
-describe('row 18: the open market resolves or closes', () => {
+describe('the open market resolves or closes', () => {
   it('the panel and the sizer say so at once', async () => {
     await run(many(5));
     await openMarket(1001);
@@ -333,7 +333,7 @@ describe('row 18: the open market resolves or closes', () => {
   }, T);
 });
 
-describe('row 3: the open market stops passing the filters', () => {
+describe('the open market stops passing the filters', () => {
   const start = async () => {
     await run(many(5));
     await ctl.setFilters({ yesPriceRange: [0, 45] });
@@ -391,7 +391,7 @@ describe('row 3: the open market stops passing the filters', () => {
   }, T);
 });
 
-describe('row 11: a market leaves a list of 50 or fewer', () => {
+describe('a market leaves a list of 50 or fewer', () => {
   it('says how many since when, and "Show why" says why', async () => {
     await run(many(60, { outcomePrices: '["0.7","0.3"]' }).slice(5).concat(many(5)));
     await ctl.setFilters({ yesPriceRange: [0, 45] });
@@ -536,7 +536,7 @@ describe('row 11: a market leaves a list of 50 or fewer', () => {
   }, T);
 });
 
-describe('row 20: the list becomes empty by itself', () => {
+describe('the list becomes empty by itself', () => {
   it('says when the last one left, and why', async () => {
     await run(many(2));
     await ctl.setFilters({ yesPriceRange: [0, 45] });
@@ -557,7 +557,7 @@ describe('row 20: the list becomes empty by itself', () => {
   }, T);
 });
 
-describe('row 10: a pasted link that finds nothing', () => {
+describe('a pasted link that finds nothing', () => {
   const LINK = 'https://polymarket.com/event/next-grok-model-4pt8-released-onp';
   const GROK = { events: [{ id: 'g', slug: 'next-grok-model-4pt8-released-onptptpt-20261201', title: 'Next Grok Model (4.8+) released on...?' }] };
 

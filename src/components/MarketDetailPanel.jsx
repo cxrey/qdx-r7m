@@ -56,7 +56,7 @@ const NO_NEWS = {};
  *   prices, changes: from marketFacts.js, for a market of the user's
  */
 export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, onFlowData }) {
-  // Full portfolio (hasPortfolio, summary) for the sizer's limits. Read from its own context: The one for
+  // Full portfolio (hasPortfolio, summary) for the sizer's limits. Read from its own context: the one for
   // table rows (usePortfolioContext) has no summary.
   const portfolio = usePortfolioDetails();
   const [side, setSide] = useState('yes'); // 'yes' or 'no'

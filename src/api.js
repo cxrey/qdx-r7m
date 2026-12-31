@@ -165,7 +165,7 @@ async function crawlVolumeBand([volumeMin, volumeMax], events, crawl, signal) {
  */
 export async function fetchCatalog(onProgress, signal) {
   const startTime = Date.now();
-  // Fetches from /events (not /markets) to get event-level tags for fee category resolution.
+  // Fetches from /events (not /markets) to get event-level tags, which give the category.
   // Each event contains nested markets which are flattened after fetch.
   const crawl = { pages: 0, marketCount: 0, countedEvents: new Set(), rateLimited: false, onProgress };
   const bandEvents = VOLUME_BANDS.map(() => []);

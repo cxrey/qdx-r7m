@@ -30,12 +30,12 @@ SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-07"
 | ID | What happens |
 |---|---|
 | LIV-07 | At most 5,000 markets have live prices, besides those on screen, open or held. Sorting or filtering by price uses prices up to 10 minutes old for the others. The app says so above the table |
-| API-02 | An event whose volume crosses the edge of a band while the list is downloaded is missed. It is missing until the next refresh, 10 minutes later |
+| API-02 | An event whose volume crosses the edge of a band while the list is downloaded is missed. If it was not loaded before, it is missing until the next refresh, 10 minutes later |
 | API-17 | A finished request leaves its timer running for up to 10 seconds |
 | API-18 | A finished request leaves a listener on the signal of its caller |
 | API-21 | An ID of 9 digits would not be recognized in the search box. There is none yet |
 | RAT-02 | A second "too many requests" just before a pause ends does not make it longer |
-| RAT-05 | "Too many requests" for the market list also pauses order books, which come from another server |
+| RAT-05 | "Too many requests" for the look for new markets, or for prices while there is no live connection, also pauses order books, which come from another server |
 | RAT-07 | A request that waits for a slot still goes out when a pause has begun meanwhile |
 | RAT-08 | The order book of the open market takes no slot, so the limit on parallel requests does not count it |
 | RAT-09 | After a pause, up to 12 requests run in parallel, more than the 8 before it |
@@ -65,7 +65,7 @@ SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-07"
 | The website lets every answer be kept for 5 minutes (`max-age=300`), so a question that must have a fresh answer needs an address of its own. `fetchClosedMarkets` puts the time in it | A market that closed a moment ago is called open for up to 5 minutes, or is said to have left for an unknown reason. | `appMessages`: "closed without a result, and later with one", "is one pop-up at the start". The made-up website keeps its answers as the real one does |
 | The website answers for a closed market only when it is asked with `closed=true` | A market that closed is called gone, for an unknown reason | `appMessages`: "a link to a market that has closed is not called empty" |
 | A request for the market list has an address of its own each time (`&_=`), as the website lets its answers be kept for 5 minutes | "Last refresh" gives the time of a list that is up to 5 minutes older | `appDataStatus`: "each refresh gets new prices, not an answer that was kept for 5 minutes" |
-| Order book requests answer 404 only when the website has no book for the market | A failure is called "no order book", or the other way round | `appSizerNews`: "row 36: that the website has no order book is not called a failure" |
+| Order book requests answer 404 only when the website has no book for the market | A failure is called "no order book", or the other way round | `appSizerNews`: "that the website has no order book is not called a failure" |
 | Only the answer 404 means that there is none. Another failure is tried again | An order book that exists is not shown until the next refresh, or a missing one is asked for again | `missingBooks`: "a download that failed is tried again, as before" |
 | The website's list has the last trade of Yes only, without a time. The newest trade of either side has its time | "Last trade" is not the last one | `pricesOnScreen`: "has its time once the website said it, whichever side was traded" |
 | Each check also asks for a market that is not the user's. A market counts as missing only when that one came back | One bad answer of the website makes all markets "gone" | `marketFacts`: "does not count a check in which the website had nothing of other markets either" |
@@ -79,14 +79,14 @@ SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-07"
 |---|---|---|
 | `yesPrice` and `noPrice` of a market are null unless its offers are no more than 10¢ apart, or it has paid out. `quoteFields()` and `settledFields()` in `src/utils/quotePrice.js` are the only places that set them | A filter, a value, a profit or a bet uses a price nobody can trade near | `wideQuotes`, `invariants/06-live`: LIV-01 |
 | Every price of a market on screen comes from `describePrice()` | Two places say different things about one market | `pricesOnScreen`: "an open market shows the same as its row" |
-| In an update, null means that there is none, and undefined that nothing is said | An offer that is gone stays on screen, or one that is there disappears | `pricesOnScreen`: "after a live update", "while polling" |
+| In an update, null means that there is none, and undefined that nothing is said | An offer that is gone stays on screen, or one that is there disappears | `pricesOnScreen`: "after a live update", "while polling: every state, and “was” with the last reliable price" |
 | A newer order book also gives the price, unless the live connection said something later | The Spread column and the price beside it do not agree | `pricesOnScreen`: "an order book that came for the Spread column gives the price too, so the two agree" |
 | The trades of rows that show one instead of a price are downloaded before those of all others, and for all such rows on screen. | A row shows an older last trade for up to half a minute | `pricesOnScreen`: "is looked up for the rows that show one before all other rows, however far down they are"; `backgroundFetch`: "markets whose price is their last trade come first, and all of them at once" |
-| The age of a price is taken from this computer's clock when it arrives. Only after sleep is the website's time of the quote compared, with itself | A clock that is wrong makes prices look old or new | `dataStatus`: "row 21: after the computer slept, until the first new price" |
+| The age of a price is taken from this computer's clock when it arrives. Only after sleep is the website's time of the quote compared, with itself | A clock that is wrong makes prices look old or new | `dataStatus`: "after the computer slept, until the first new price" |
 | `reliablePrice` is saved with each estimate and bet. One without it is from before, and is not changed | An estimate is scored against a price nobody could trade near, without saying so | `pricesUsed`: "those saved before stay exactly as they are, are scored as before, and are marked and counted" |
 | A holding without a reliable price counts at the lowest offer to sell, or $1, toward the exposure limit only | The limit allows more than it should | `pricesUsed`: "a holding without a reliable price counts at the lowest offer to sell, or $1 without sellers" |
 | Order books are downloaded only through `downloadBook()` in `src/orderBooks.js` | Something asks for an order book that does not exist | `missingBooks`: all |
-| Every refresh of the market list, by itself or with the button, changes `lastFetch` in `App.jsx` | An open market that gets an order book later never shows it | `missingBooks`: "asked again only after the next list refresh" |
+| Every refresh of the market list, by itself or with the button, changes `lastFetch` in `App.jsx` | An open market that gets an order book later never shows it | `missingBooks`: "the website has none for an open market: asked again only after the next list refresh" |
 
 ### Results and messages
 
@@ -99,7 +99,7 @@ SHOW_BROKEN=1 npx vitest run src/__tests__/invariants -t "LIV-07"
 | A pop-up stays in the stored history as `waiting` until a visible tab shows it | One that came while the app was hidden is never seen | `messages`: "that is closed before it was visible: the message comes at the next start" |
 | `listKey` in `App` changes with everything the user can change in the list, and with nothing else | A change by the user is reported as if it had happened by itself, or an event is lost | `appMessages`: "changing a filter closes it, as before", "says how many since when, and \"Show why\" says why" |
 | `makeFilter` decides both what is in the list and which reason is given | The reason is not the real one | `listWatch`: "why a market is not in the list" |
-| A market that the app knows to be closed is not opened again by an older answer: the look for new markets leaves it out, and a downloaded list has it marked again (`noteClosed`, for an hour) | "This market has resolved" disappears from an open panel, and the sizer suggests a bet again, for up to 10 minutes. | `appMessages`: "an older answer that still has it open does not open it again" |
+| A market that the app knows to be closed is not opened again by an older answer: the look for new markets leaves it out, and a downloaded list has it marked again (`noteClosed`, for an hour) | "This market has resolved" disappears from an open panel, and the sizer suggests a bet again, for up to 10 minutes. | `appMessages`: "an older answer that still has it open does not open it again (known from %s)" |
 | A market that a link or a message names is the first in the list, and the table scrolls to it once for each lookup | Clicking a message opens its market out of sight, if the list was scrolled. | `openMarketStaysOpen`: "a market that a link or a message names is shown at the top, however far you had scrolled" |
 | A market that left a short list keeps getting live prices, from the moment it left | The line goes on giving an old price as the reason, does not see that the market resolved, and reports one that was back within 10 seconds. | `appMessages`: "a small market, which only the search shows, is still followed after it left" |
 | What is known of a market is compared with the website's answer only after it was seen once. The first look is silent | The first start after the update reports every rule and every dispute there is | `marketFacts`: "the first time a market is seen, whatever its state: it was so before" |

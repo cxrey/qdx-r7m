@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 11: batch fetching and caches. See INVARIANTS.md.
+ * Conditions that the code relies on: batch fetching and caches. See INVARIANTS.md.
  */
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';

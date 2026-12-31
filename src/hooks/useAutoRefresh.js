@@ -42,7 +42,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
   useEffect(() => {
     const manager = new RefreshManager({
       onPriceUpdate: (updates) => {
-        // Accumulate into ref — no Immer, no setRawMarkets, no re-render.
+        // Accumulate into ref — no setRawMarkets, no re-render.
         // App.jsx's throttle drains pendingPriceUpdatesRef once per tick and
         // derives price flashes there, so a 150ms batcher flush never renders.
         for (const [marketId, update] of updates) {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** In the open panel: why the suggested bet is gone or another one, what could not be loaded, and an estimate from another tab. Rows 2, 29 and 34. */
+/** In the open panel: why the suggested bet is gone or another one, what could not be loaded, and an estimate from another tab. */
 import { createElement as h } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
@@ -47,7 +47,7 @@ async function start({ pct = 70, expand = true } = {}) {
 beforeEach(() => { setUp(); clearClobRateLimit(); localStorage.setItem('pm_kelly_settings', JSON.stringify(SETTINGS)); book(0.39, 0.41); });
 afterEach(() => { cleanup(); clearClobRateLimit(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-describe('row 2: the suggested bet', () => {
+describe('the suggested bet', () => {
   it('is gone because a share costs more now: what it was, and both costs, after 10 seconds', async () => {
     await start();
     const was = bet();
@@ -146,7 +146,7 @@ describe('row 2: the suggested bet', () => {
   });
 });
 
-describe('row 29: what could not be loaded', () => {
+describe('what could not be loaded', () => {
   const failing = (what) => { let fails = true; site.answer = (url) => (url.includes(what) && fails ? new Response('', { status: 500 }) : null); return () => { fails = false; }; };
   it('the order book: said where it belongs, with a way to try again', async () => {
     const mend = failing('/book');
@@ -169,7 +169,7 @@ describe('row 29: what could not be loaded', () => {
     await until(() => document.body.textContent.includes('No price data available')); // loaded, and there is none
   });
 
-  it('row 36: that the website has no order book is not called a failure', async () => {
+  it('that the website has no order book is not called a failure', async () => {
     site.answer = (url) => (url.includes('/book') ? new Response('{"error":"No orderbook exists for the requested token id"}', { status: 404 }) : null);
     await start({ pct: null });
     await until(() => document.body.textContent.includes('Polymarket has no order book for this market.'));
@@ -177,7 +177,7 @@ describe('row 29: what could not be loaded', () => {
   });
 });
 
-describe('row 34: an estimate from another tab', () => {
+describe('an estimate from another tab', () => {
   it('is offered, taken over without being saved again, and then no longer offered', async () => {
     await start({ pct: null });
     const at = whenText(Date.now());

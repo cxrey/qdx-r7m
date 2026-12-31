@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, phase 3: what one module hands another. See INVARIANTS.md.
+ * Conditions that the code relies on: what one module hands another. See INVARIANTS.md.
  * The App tests run the real App with the market download and the live stream replaced.
  */
 import { createElement as h, useState } from 'react';

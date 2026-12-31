@@ -1,6 +1,7 @@
 /**
  * What happens when the CLOB says "too many requests" (429) or blocks the
- * address (403). handleRateLimit() does all three:
+ * address (403), or when the Gamma API does so to RefreshManager.
+ * handleRateLimit() does all three:
  *   1. The pause: no CLOB requests for a while
  *   2. The limit on parallel requests drops, and recovers slowly
  *   3. The backoff multiplier makes the refresh intervals longer

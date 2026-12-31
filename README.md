@@ -1151,7 +1151,7 @@ Be careful with other advice from the internet. Commands such as `git reset --ha
 
 - React 19, plain JavaScript, no TypeScript
 - Vite 8 for the development server and the build
-- Tailwind CSS 4, Recharts, react-window, Immer, Zod
+- Tailwind CSS 4, Recharts, react-window, Zod
 - Vitest with jsdom and Testing Library, and ESLint
 
 There is no backend, no database, and no environment variable to set.

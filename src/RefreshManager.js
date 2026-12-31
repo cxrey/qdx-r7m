@@ -43,7 +43,6 @@ export class RefreshManager {
    * @param {function} opts.onResolution      — (marketId, result) => void: 'YES', 'NO', or 'VOID' without a winner.
    *   Called again after each downloaded list, which can still have the market as open
    * @param {function} opts.onStatusChange    — ({ws, tier, message}) => void
-   * @param {function} opts.getAssetIndex     — () => Map<assetId, marketId>  (for mapping WS updates)
    * @param {function} opts.getCurrentMarkets — () => processedMarket[]
    */
   constructor(opts) {
@@ -653,7 +652,7 @@ export class RefreshManager {
 
       const newMarkets = [];
       for (let page = 0; page < NEW_MARKET_PAGES; page++) {
-        // Fetch from /events to get event-level tags for fee category resolution.
+        // Fetch from /events to get event-level tags, which give the category.
         // Same event-level floor as the catalog crawl (CATALOG_MIN_VOLUME).
         // NOTE: /events filters by `volume_min`; it silently IGNORES
         // `volume_num_min` (that's the /markets name).

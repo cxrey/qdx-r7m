@@ -45,7 +45,7 @@ export default defineConfig([
       }],
       // The codebase deliberately mirrors frequently-changing values into
       // refs during render (e.g. `marketsRef.current = rawMarkets` in
-      // App/ResultsTable/useAutoRefresh) so 7-updates/sec price ticks don't
+      // App/ResultsTable/useAutoRefresh) so price ticks, one a second, don't
       // recreate memoized row data. Those mirrors are read during render by
       // design; the effect-based alternative would read stale values. The
       // experimental refs rule cannot distinguish this pattern from misuse.

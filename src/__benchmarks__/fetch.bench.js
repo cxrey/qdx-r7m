@@ -2,13 +2,12 @@
  * Benchmarks 1, 6, 12: Fetch Batching, Background Fetch Cycle, Hover Prefetch
  *
  * B1: fetchAllMarkets call count and efficiency.
- * B6: Simulated background fetch cycle structure (no runBackgroundFetchCycle exists;
- *     we simulate the sequential fetch + cache write pattern directly).
+ * B6: The requests of a download of the whole list, with a delay per answer: how many, and how many at once.
  * B12: Hover prefetch latency for a single market.
  *
  * What breaks if B1 regresses: The list takes many more requests than it needs.
- * What breaks if B6 regresses: Background refresh takes too long, stale data.
- * What breaks if B12 regresses: Hover panel feels sluggish.
+ * What breaks if B6 regresses: Each refresh of the list takes longer, and its prices are older.
+ * What breaks if B12 regresses: An order book that pointing at a row asks for comes later.
  *
  * Threshold B1: <= ceil(marketCount / 100) + 5 calls for 5k markets.
  * Threshold B6: Deterministic request count across iterations.
@@ -79,9 +78,7 @@ try {
     await fetchAllMarkets(() => {}, new AbortController().signal);
   }, { iterations: 10, warmup: 2 }));
 
-  // ── B6: Simulated background fetch cycle ────────────────────────
-  // The real background fetch is embedded in React effects (ResultsTable.jsx).
-  // We simulate the sequential fetch + cache write pattern directly.
+  // ── B6: Requests of a download, and how many at once ───────────
   let cycleCallCount = 0;
   let inFlight = 0;
   let maxConcurrency = 0;

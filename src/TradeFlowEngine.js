@@ -295,7 +295,7 @@ export function peekCachedTradeFlow(marketId) {
 
 /**
  * Cache lookup with LRU promotion (delete + re-set moves to end of iteration order).
- * Use in fetch-loop cache-miss checks where promotion accuracy matters.
+ * For a market that is opened. peekCachedTradeFlow looks without promoting.
  */
 export function getCachedTradeFlow(marketId) {
   const entry = flowCache.get(marketId);

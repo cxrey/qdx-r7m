@@ -255,7 +255,7 @@ function App() {
   // ── marketsVersion: throttled bump for price ticks ────────────
 
   // Uses a ref-based interval instead of a useEffect on rawMarkets,
-  // so React doesn't run effect setup/cleanup 7 times per second.
+  // so React doesn't run effect setup/cleanup at each price update.
   const priceThrottleRef = useRef(null);
 
   useEffect(() => {
