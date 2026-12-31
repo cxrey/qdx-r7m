@@ -1,10 +1,12 @@
 /**
- * Lint warnings may be silenced only where they are now. To add a line here is
- * to decide that a rule does not hold for some code: fix the cause instead.
+ * Lint may be silenced only where it is now. To add a line here is to decide
+ * that a rule does not hold for some code: fix the cause instead.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import js from '@eslint/js';
 import { ESLint } from 'eslint';
+import reactHooks from 'eslint-plugin-react-hooks';
 import { describe, it, expect } from 'vitest';
 
 const SILENCED = [
@@ -14,24 +16,44 @@ const SILENCED = [
   'src/contexts/PortfolioContext.jsx react-refresh/only-export-components',
   'src/contexts/PortfolioContext.jsx react-refresh/only-export-components',
 ];
-const TURNED_OFF = ['react-hooks/refs'];
+// The recommended rules that eslint.config.js changes
+const CHANGED = {
+  'no-unused-vars': [2, { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^_', ignoreRestSiblings: true }],
+  'react-hooks/refs': [0],
+};
+
+const files = readdirSync('.', { withFileTypes: true }).filter(({ name }) => !['node_modules', 'dist', '.git'].includes(name))
+  .flatMap((entry) => (entry.isDirectory() ? readdirSync(entry.name, { recursive: true }).map((file) => join(entry.name, file)) : [entry.name]))
+  .filter((file) => /\.[cm]?jsx?$/.test(file));
+const named = (file) => relative('.', file).split(sep).join('/');
 
 describe('silenced lint warnings', () => {
-  it('are no more than those listed here', async () => {
-    const files = readdirSync('.', { withFileTypes: true }).filter(({ name }) => !['node_modules', 'dist', '.git'].includes(name))
-      .flatMap((entry) => (entry.isDirectory() ? readdirSync(entry.name, { recursive: true }).map((file) => join(entry.name, file)) : [entry.name]))
-      .filter((file) => /\.[cm]?jsx?$/.test(file) && readFileSync(file, 'utf8').includes('eslint')); // only these can have such a comment
-    expect(files.length).toBeGreaterThan(3);
-    const results = await new ESLint({ allowInlineConfig: false }).lintFiles(files); // as if no comment said to look away
-    const found = results.flatMap(({ filePath, messages }) => messages.map((m) => `${relative('.', filePath).split(sep).join('/')} ${m.ruleId ?? m.message}`));
+  it('by a comment: no more than those listed here', async () => {
+    const withComment = files.filter((file) => /eslint|\/\*\s*(globals?|exported)\b/.test(readFileSync(file, 'utf8'))); // only these can silence something
+    expect(withComment.length).toBeGreaterThan(3);
+    const results = await new ESLint({ allowInlineConfig: false }).lintFiles(withComment); // as if no comment said to look away
+    const found = results.flatMap(({ filePath, messages }) => messages.map((m) => `${named(filePath)} ${m.ruleId ?? m.message}`));
     expect(found.sort()).toEqual(SILENCED);
   }, 20_000);
 
-  it.each(['src/App.jsx', 'src/RefreshManager.js', 'src/__tests__/api.test.js', 'src/__benchmarks__/pipeline.bench.js'])('%s: no rule of the recommended sets is turned off, apart from those listed here', async (file) => {
-    const { rules } = await new ESLint().calculateConfigForFile(file);
-    const js = (await import('@eslint/js')).default.configs.recommended.rules;
-    const hooks = (await import('eslint-plugin-react-hooks')).default.configs.flat.recommended.rules;
-    const off = Object.keys({ ...js, ...hooks }).filter((rule) => !rules[rule]?.[0]);
-    expect(off).toEqual(TURNED_OFF);
+  it('in the settings: no file is left out, and no recommended rule is off or weaker for any, apart from those listed here', async () => {
+    const eslint = new ESLint();
+    const recommended = new ESLint({ overrideConfigFile: true, overrideConfig: [js.configs.recommended, reactHooks.configs.flat.recommended].map((config) => ({ ...config, files: ['**/*.jsx'] })) });
+    const { rules: wanted } = await recommended.calculateConfigForFile('src/App.jsx');
+    const checked = files.filter((file) => /\.jsx?$/.test(file) || file.startsWith('src')); // the scripts of research/ are not linted
+    expect(checked.length).toBeGreaterThan(200);
+    const wrong = [];
+    for (const file of checked) {
+      const rules = (await eslint.calculateConfigForFile(file))?.rules ?? {}; // undefined for a file that is left out
+      for (const [rule, setting] of Object.entries({ ...wanted, ...CHANGED })) {
+        if (JSON.stringify(rules[rule]?.[0] === 0 ? [0] : rules[rule]) !== JSON.stringify(setting)) wrong.push(`${named(file)} ${rule} ${JSON.stringify(rules[rule])}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  }, 20_000);
+
+  it('by the command: `npm run lint` fails on a warning, and pull requests run it', () => {
+    expect(JSON.parse(readFileSync('package.json', 'utf8')).scripts.lint).toBe('eslint . --max-warnings 0');
+    expect(readFileSync('.github/workflows/tests.yml', 'utf8')).toMatch(/^on:[^]*pull_request[^]*^ {6}- run: npm run lint$/m);
   });
 });

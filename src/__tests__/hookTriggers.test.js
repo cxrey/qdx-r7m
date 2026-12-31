@@ -21,9 +21,13 @@ vi.mock('../RefreshManager', () => ({
   },
 }));
 
+const { askTrades } = vi.hoisted(() => ({ askTrades: vi.fn(async () => []) }));
+vi.mock('../TradeFlowEngine', async (original) => ({ ...(await original()), fetchMarketTrades: askTrades, fetchMarketHolders: async () => [] }));
+
 import FilterPanel from '../components/FilterPanel';
 import LookupMessage from '../components/LookupMessage';
 import { DEFAULT_FILTERS } from '../filterDefaults';
+import TradeFlowPanel from '../components/TradeFlowPanel';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useOpenMarkets } from '../hooks/useOpenMarkets';
 import { useResultWatch } from '../hooks/useResultWatch';
@@ -111,6 +115,23 @@ describe('live prices', () => {
     expect(second.onResolved).toHaveBeenCalledWith('m', 'YES');
     expect(second.setRawMarkets).toHaveBeenCalledTimes(2);
     for (const f of [first.onRefreshed, first.onRefreshFailed, first.onResolved, first.setRawMarkets]) expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe('the trades of an open market', () => {
+  it('are asked for once, and again only for another market, whatever its price does', async () => {
+    const market = { id: 'trades-1', conditionId: 'c1', yesPrice: 0.4 };
+    const [first, second] = [vi.fn(), vi.fn()];
+    const view = render(h(TradeFlowPanel, { market, onLoaded: first }));
+    view.rerender(h(TradeFlowPanel, { market: { ...market, yesPrice: 0.5 }, onLoaded: second }));
+    await act(() => real(20));
+    view.rerender(h(TradeFlowPanel, { market: { ...market, yesPrice: 0.6 }, onLoaded: second }));
+    await act(() => real(20));
+    expect(askTrades.mock.calls).toEqual([['c1']]);
+    expect([first.mock.calls.length, second.mock.calls.length]).toEqual([0, 1]);
+    view.rerender(h(TradeFlowPanel, { market: { ...market, id: 'trades-2', conditionId: 'c2' }, onLoaded: second }));
+    await act(() => real(20));
+    expect(askTrades.mock.calls).toEqual([['c1'], ['c2']]);
   });
 });
 

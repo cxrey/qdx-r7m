@@ -86,8 +86,9 @@ function App() {
   // Bumped immediately on structural changes, throttled for price ticks.
   const [marketsVersion, setMarketsVersion] = useState(() => ({ at: Date.now() }));
   // The markets that the table is made of, taken over with each new version
-  const [listed, setListed] = useState({ version: marketsVersion, markets: rawMarkets });
-  if (listed.version !== marketsVersion) setListed({ version: marketsVersion, markets: rawMarkets });
+  const [taken, setTaken] = useState({ version: marketsVersion, markets: rawMarkets });
+  if (taken.version !== marketsVersion) setTaken({ version: marketsVersion, markets: rawMarkets });
+  const loaded = taken.version === marketsVersion ? taken.markets : rawMarkets;
   // What passes also depends on the time, when nothing else changes
   const minute = useNow(60_000);
 
@@ -391,8 +392,7 @@ function App() {
   // The same as long as the user changes nothing
   const listKey = JSON.stringify([limits, words, showHidden, showPartly, detection?.extracted, detection?.marketSlug]);
   const { filteredMarkets, passing, kept, hidden, partly, filteredAt, madeOf } = useMemo(() => {
-    const loaded = listed.markets;
-    const now = Math.max(listed.version.at, minute);
+    const now = Math.max(marketsVersion.at, minute);
     lastFilteredSourceRef.current = loaded;
     if (nothingFound) return { filteredMarkets: NO_MARKETS, passing: NO_MARKETS, kept: null, hidden: 0, partly: 0, filteredAt: now, madeOf: loaded.length };
     const matching = words ? [...searchMarkets(loaded, words), ...searchMarkets(unloaded, words)] : loaded;
@@ -426,7 +426,7 @@ function App() {
       else if (matching.some(isOpen) && !showHidden) count--;
     }
     return { filteredMarkets: kept ? sortMarkets([...passing, kept], filters, { isLookupActive, foundInLoadedId, foundIds }, now) : passing, passing, kept, hidden: Math.max(0, count), partly: partlyCount, filteredAt: now, madeOf: loaded.length };
-  }, [listed, minute, words, unloaded, showHidden, showPartly, filters, nothingFound, isLookupActive, linked.markets, foundInLoadedId, foundIds, openId, listKey, hasPortfolio, isMarketHeld]);
+  }, [loaded, marketsVersion, minute, words, unloaded, showHidden, showPartly, filters, nothingFound, isLookupActive, linked.markets, foundInLoadedId, foundIds, openId, listKey, hasPortfolio, isMarketHeld]);
 
   // What left the list by itself, and why
   const watched = madeOf > 0 && !nothingFound && fetchedMarkets.length === 0;

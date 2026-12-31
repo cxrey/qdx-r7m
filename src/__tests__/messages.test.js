@@ -44,6 +44,16 @@ describe('an event in the background', () => {
     expect(t.unread()).toBe(1);
   });
 
+  it('is still reported in time when showing messages ends and begins again meanwhile, as React does with every effect under `npm run dev`', async () => {
+    const t = tab();
+    report(t, 'Ana');
+    await pass(4_000);
+    t.stop();
+    t.stop = t.messages.start();
+    await pass(6_100);
+    expect(t.popups()).toEqual(['Will Ana win? resolved: Yes won.']);
+  });
+
   it('that reverses within 10 seconds is not reported', async () => {
     const t = tab();
     report(t, 'Ana');

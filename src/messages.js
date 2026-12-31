@@ -141,8 +141,8 @@ export function createMessages({ hidden = () => document.hidden } = {}) {
       window.addEventListener('storage', onStorage);
       document.addEventListener('visibilitychange', show);
       show();
+      schedule(); // what an earlier start left waiting
       return () => {
-        waiting.clear(); // found again by the next start
         clearTimeout(timer);
         window.removeEventListener('storage', onStorage);
         document.removeEventListener('visibilitychange', show);
