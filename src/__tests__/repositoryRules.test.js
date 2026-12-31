@@ -90,6 +90,9 @@ describe('no test is switched off', () => {
     "it.each([1])('a', { skip: true }, () => {});",
     "it('a');",
     "describe('a');",
+    "it.concurrent('a');",
+    "it.each([1])('a');",
+    "it.concurrent.each([1])('a', { skip: true }, () => {});",
     "it('a', { fails: true }, () => {});",
     "it('a', ({ skip }) => { skip(); });",
     "it('a', (context) => { context.skip(); });",
@@ -97,6 +100,10 @@ describe('no test is switched off', () => {
     const messages = await said(`import { describe, it, test } from 'vitest';\n${code}\n[describe, it, test].at(0);`, TEST);
     expect(messages.length).toBeGreaterThan(0);
     for (const message of messages) expect(message).toMatch(/Fix the code.*broken\(\) in src\/__tests__\/helpers\/invariant\.js/);
+  });
+
+  it.each(["fetchPage({ skip: 20 });", "expect(o).toEqual({ only: 1 });", "it('a', { timeout: 5 }, () => {});", "it.each([1])('a', () => {});"])('and accepts: %s', async (code) => {
+    expect(await said(code, TEST)).toEqual([]);
   });
 
   it('in every test file, and accepts the tests there are', async () => {
@@ -127,6 +134,7 @@ describe('a pull request that changes tests or checks says so', () => {
     for (const body of nothing) expect(notReported(['src/App.jsx', file], body)).toMatch(/"## Changes to tests and checks"/);
     expect(notReported(['src/App.jsx', file], REPORT)).toBeNull();
     expect(notReported([file], REPORT.replaceAll('\n', '\r\n'))).toBeNull(); // as GitHub sends it
+    expect(notReported([file], REPORT.replace('checks\n\n', 'checks:\n\n### Tests\n\n'))).toBeNull();
   });
 
   it('one that changes none needs no report', () => expect(notReported(['src/App.jsx', 'README.md', 'package.json'], null)).toBeNull());
@@ -134,7 +142,8 @@ describe('a pull request that changes tests or checks says so', () => {
   it('GitHub asks at each push and each change of the description', () => {
     const workflow = readFileSync('.github/workflows/report.yml', 'utf8');
     expect(workflow).toMatch(/^on:\n {2}pull_request:\n {4}types: \[opened, edited, reopened, synchronize\]\n\n/m);
-    expect(workflow).toMatch(/^ {6}- run: git diff --name-only HEAD\^1 HEAD \| node lint\/reportedChanges\.js\n {8}env:\n {10}BODY: \$\{\{ github\.event\.pull_request\.body \}\}$/m);
+    expect(workflow).toMatch(/^ {6}- run: git diff --no-renames --name-only HEAD\^1 HEAD \| node lint\/reportedChanges\.js\n {8}env:\n {10}BODY: \$\{\{ github\.event\.pull_request\.body \}\}$/m);
+    expect(workflow).toMatch(/^ {8}shell: bash$/m); // then the step fails when Git does
     expect(workflow).not.toMatch(/continue-on-error|\bif:/);
   });
 });

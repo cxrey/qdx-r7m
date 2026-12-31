@@ -7,7 +7,7 @@ npm test -- marketFacts  # the files with this in their name
 npm run lint             # fails on a warning too
 ```
 
-On each pull request, GitHub runs the lint check and all tests.
+On each pull request, GitHub runs the lint check and all tests. It also fails when tests or checks change and the description does not say so under the heading "Changes to tests and checks".
 
 ## Where a test belongs
 

@@ -22,6 +22,6 @@ npm run lint                  # fails on a warning too
 ## Where things are decided
 
 - Prices: `src/utils/quotePrice.js`. A market's `yesPrice` and `noPrice` are empty without a reliable price. `middleOf()` is the only middle of a bid and an ask, and `describePrice()` says what is shown.
-- Results: `src/utils/outcomes.js`. `outcomeOf()` says how a closed market ended, or null while there is no result. The live connection and a wallet's list tell of results too, and all end in `src/resultWatch.js`. The website can change a result later: see `correctOutcome()`. `listedPrices()` is the only reader of its `outcomePrices`.
+- Results: `src/utils/outcomes.js`. `outcomeOf()` says how a closed market ended, or null while there is no result. The live connection and a wallet's list tell of results too. What the user's markets did ends in `src/resultWatch.js`, and journal entries get their result in `autoResolveJournal()`. The website can change a result later: see `correctOutcome()`. `listedPrices()` is the only reader of its `outcomePrices`.
 
 What the code relies on, and what is broken today: [INVARIANTS.md](INVARIANTS.md). How the tests work: [TESTING.md](TESTING.md).

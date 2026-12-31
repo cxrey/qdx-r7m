@@ -21,12 +21,14 @@ const rawPrices = [
 }))
 
 const OFF = '/^(skip|only|todo|fails|skipIf|runIf)$/'
+// it('a', …), it.concurrent('a', …), it.each([…])('a', …), it.concurrent.each([…])('a', …)
+const TEST_CALLS = ['callee', 'callee.object', 'callee.callee.object', 'callee.callee.object.object'].map((path) => `CallExpression[${path}.name=/^(it|test|describe)$/]`)
 const switchedOff = [
   `MemberExpression[property.name=${OFF}]`,
   `MemberExpression[property.value=${OFF}]`,
-  `CallExpression > ObjectExpression > Property[key.name=${OFF}]`,
-  `CallExpression > ObjectExpression > Property[key.value=${OFF}]`,
-  'CallExpression[callee.name=/^(it|test|describe)$/][arguments.length=1]',
+  ...TEST_CALLS.map((call) => `${call} > ObjectExpression > Property[key.name=${OFF}]`),
+  ...TEST_CALLS.map((call) => `${call} > ObjectExpression > Property[key.value=${OFF}]`),
+  ...TEST_CALLS.map((call) => `${call}[arguments.length=1][arguments.0.type=/^(Literal|TemplateLiteral)$/]`), // without a function
   `ObjectPattern > Property[key.name=${OFF}]`,
 ].map((selector) => ({
   selector,
