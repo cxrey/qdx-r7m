@@ -3,11 +3,13 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import keepSavedData from './lint/keepSavedData.js'
 import oneMiddle from './lint/oneMiddle.js'
 
 // What the app is, as opposed to its tests
 const APP = { files: ['src/**/*.{js,jsx,mjs,cjs}'], ignores: ['src/__tests__/**', 'src/__benchmarks__/**'] }
-const except = (owner) => ({ ...APP, ignores: [...APP.ignores, owner] })
+const except = (...owners) => ({ ...APP, ignores: [...APP.ignores, ...owners] })
+const app = { rules: { 'one-middle': oneMiddle, 'keep-saved-data': keepSavedData } }
 
 const rawPrices = [
   "Identifier[name='outcomePrices']:not(ObjectExpression > Property > .key)", // naming the field for schemas.js does not read it
@@ -16,6 +18,17 @@ const rawPrices = [
 ].map((selector) => ({
   selector,
   message: 'The website\'s `outcomePrices` are read only by listedPrices in src/utils/outcomes.js, because they are the middle of any two offers, however far apart. For a price use yesPrice and noPrice of a processed market, for a result outcomeOf.',
+}))
+
+const OFF = '/^(skip|only|todo|fails|skipIf|runIf)$/'
+const switchedOff = [
+  `MemberExpression[property.name=${OFF}]`,
+  `MemberExpression[property.value=${OFF}]`,
+  `CallExpression[callee.name=/^(it|test|describe)$/] > ObjectExpression > Property[key.name=${OFF}]`,
+  `ObjectPattern > Property[key.name=${OFF}]`,
+].map((selector) => ({
+  selector,
+  message: 'A test that is switched off, or that switches off the others, checks nothing. Fix the code. What is known to be broken goes in broken() in src/__tests__/helpers/invariant.js, which fails once it is mended.',
 }))
 
 export default defineConfig([
@@ -54,7 +67,10 @@ export default defineConfig([
   },
   // Each is done in one place: see onePlaceForPrices.test.js
   { ...except('src/utils/outcomes.js'), rules: { 'no-restricted-syntax': ['error', ...rawPrices] } },
-  { ...except('src/utils/quotePrice.js'), plugins: { app: { rules: { 'one-middle': oneMiddle } } }, rules: { 'app/one-middle': 'error' } },
+  { ...except('src/utils/quotePrice.js'), plugins: { app }, rules: { 'app/one-middle': 'error' } },
+  // The three may: a setting that the user empties, an import that failed, and other people's trades that old versions of the app stored
+  { ...except('src/keptSettings.js', 'src/backup.js', 'src/TradeFlowEngine.js'), plugins: { app }, rules: { 'app/keep-saved-data': 'error' } },
+  { files: ['src/__tests__/**/*.js'], rules: { 'no-restricted-syntax': ['error', ...switchedOff] } },
   {
     // Benchmarks run under Node (tsx), not the browser
     files: ['src/__benchmarks__/**/*.js'],

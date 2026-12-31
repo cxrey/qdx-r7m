@@ -384,10 +384,6 @@ export function onManualPositionsChange(listener) {
   return () => window.removeEventListener('storage', onStorage);
 }
 
-export function clearManualPositions() {
-  localStorage.removeItem(MANUAL_KEY);
-}
-
 export function getCachedPositions(wallet) {
   try {
     const cached = JSON.parse(localStorage.getItem(PORTFOLIO_CACHE_KEY) || 'null');

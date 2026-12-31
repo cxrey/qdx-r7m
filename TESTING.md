@@ -19,7 +19,7 @@ Each file in `src/__tests__/` is named after what it tests, and the titles of it
 | The running app, on a made-up website | `appDataStatus`, `appMarketNews`, `appMessages`, `appSavedData`, `appSizerNews`, `missingBooks`, `pricesOnScreen`, `pricesUsed` | The real `App` with its live prices. `fetch` and `WebSocket` answer from `helpers/app.js`. The filter panel and the charts are replaced, and in all but `appDataStatus` the download of the market list (`useMarkets`) too |
 | The running app, with parts replaced | `searchEverything`, `estimatesPage`, `backupScreens`, `sizerOrderBook`, `onScreenMarketsLive`, `invariants/15-cross` | The real `App`. Most modules that ask the website are replaced by functions, and in all but `onScreenMarketsLive` the live prices too. `searchEverything` really downloads its list of open markets, from a made-up `fetch` |
 | Conditions that the code relies on | `src/__tests__/invariants/`, see [INVARIANTS.md](INVARIANTS.md) | Either |
-| The code itself | `onePlaceForPrices`, `silencedWarnings`, `documents`, `onlyFacts`, `correctionTable` | The files of this repository |
+| The code itself | `onePlaceForPrices`, `silencedWarnings`, `repositoryRules`, `documents`, `onlyFacts`, `correctionTable` | The files of this repository |
 
 `onlyFacts` holds the app to its first rule: it shows, filters by or sorts by something only if that is a measured fact or an exact calculation from facts or from what the user entered. A new number on screen needs a reason under that rule first.
 

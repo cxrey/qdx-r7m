@@ -1,6 +1,6 @@
 /**
  * The documents name only files, functions, npm commands, headings and tests
- * that exist, INVARIANTS.md no other name either, and it lists as broken what the tests do. Whether what
+ * that exist, INVARIANTS.md and CLAUDE.md no other name either, and the first lists as broken what the tests do. Whether what
  * they say of them is true is not checked here.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -58,9 +58,9 @@ describe('INVARIANTS.md', () => {
     expect(all(text, /^\| ([A-Z]+-\d+) \|/gm).sort()).toEqual(broken.sort());
   });
 
-  it('names nothing in the code that is not there', () => {
-    const names = all(text.replace(/```[^]*?```/g, ''), /`([A-Za-z_]\w*)`/g);
-    expect(names.length).toBeGreaterThan(50);
+  it.each([['INVARIANTS.md', 50], ['CLAUDE.md', 2]])('%s names nothing in the code that is not there', (file, least) => {
+    const names = all(read(file).replace(/```[^]*?```/g, ''), /`([A-Za-z_]\w*)`/g);
+    expect(names.length).toBeGreaterThanOrEqual(least);
     expect(names.filter((name) => !tests[name] && !new RegExp(`\\b${name}\\b`).test(code))).toEqual([]);
   });
 
