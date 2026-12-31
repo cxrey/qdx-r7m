@@ -186,6 +186,7 @@ describe('the history', () => {
   }, T);
 
   it('says since when nothing could be checked', async () => {
+    vi.setSystemTime(new Date().setHours(36, 0, 0, 0)); // noon tomorrow: a time of yesterday is said with its date
     hold(1001);
     await run(many(5));
     await wait(3_000);
