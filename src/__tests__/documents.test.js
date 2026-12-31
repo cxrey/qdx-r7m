@@ -16,7 +16,7 @@ const files = readdirSync('.', { withFileTypes: true }).filter(({ name }) => !['
 const exists = (name) => existsSync(name) || files.some((file) => file.endsWith(`/${name}`) || file.endsWith(`/${name}.test.js`));
 // Made by a command, or an example of a name
 const NOT_IN_THE_REPOSITORY = ['dist/', 'src/__benchmarks__/results/', 'baseline.json', '.json', 'npm.ps1'];
-const missingFiles = (names) => names.filter((name) => !NOT_IN_THE_REPOSITORY.some((other) => name === other || (other.length > 5 && other.endsWith('/') && `${name}/`.startsWith(other))) && !exists(name));
+const missingFiles = (names) => names.filter((name) => !NOT_IN_THE_REPOSITORY.some((other) => name === other || (other.endsWith('/') && `${name}/`.startsWith(other))) && !exists(name));
 const NOT_OURS = ['act', 'setTimeout', 'setInterval', 'fetch']; // functions of the browser and of libraries
 /** The tests: name of the file, as in `invariants/01-kelly` → its text. */
 const tests = Object.fromEntries(files.filter((f) => f.endsWith('.test.js')).map((f) => [f.replace(/^\/src\/__tests__\/|\.test\.js$/g, ''), read(`.${f}`).replaceAll("\\'", "'")]));
