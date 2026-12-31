@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { fetchMarketById } from '../api';
 import {
-  TIMEFRAMES, DEFAULT_TIMEFRAME, fetchTimeframeHistory,
-  priceCacheKey, bookCacheKey, PRICE_CACHE_TTL, BOOK_CACHE_TTL,
+  TIMEFRAMES, DEFAULT_TIMEFRAME, fetchTimeframeHistory, priceCacheKey, PRICE_CACHE_TTL,
 } from '../detailPanelData';
 import { useFetchWithCache } from '../hooks/useFetchWithCache';
+import { useNow } from '../hooks/useNow';
+import { useOrderBook } from '../hooks/useOrderBook';
 import { calculateSpread, mirrorBook } from '../SpreadFrictionEngine';
 import PriceChart from './PriceChart';
 import DepthChart from './DepthChart';
@@ -14,10 +15,9 @@ import TradeFlowPanel from './TradeFlowPanel';
 import { formatVolume, formatPrice, formatCents } from '../formatters';
 import { computeRoundTripCostPP, computeEffectiveFeeRate, feeCents, isFeeFree, isFeeKnown } from '../feeCalculator';
 import { usePortfolioDetails } from '../contexts/PortfolioContext';
-import { downloadBook, useNoBook, MISSING_BOOK } from '../orderBooks';
 import Price from './Price';
 import { priceNow } from '../priceMemory';
-import { orderBookProblem, BOOK_MAX_AGE, NO_BOOK } from '../utils/orderBookStatus';
+import { NO_BOOK } from '../utils/orderBookStatus';
 import { usePauses } from '../hooks/usePauses';
 import { endDateText, timeLeftText } from '../utils/daysLeft';
 import { closedNotice } from '../utils/listReasons';
@@ -32,19 +32,6 @@ const PINK = '#ff4d6a';
 
 function Skeleton({ className }) {
   return <div className={`animate-pulse bg-gray-800 rounded ${className}`} />;
-}
-
-// True once `fetchedAt` is more than maxAge ago. Checked every second, not with
-// one long timer: those stop while a computer sleeps.
-function useExpired(fetchedAt, maxAge) {
-  const [expired, setExpired] = useState(false);
-  useEffect(() => {
-    const check = () => setExpired(fetchedAt != null && Date.now() - fetchedAt > maxAge);
-    check();
-    const timer = setInterval(check, 1000);
-    return () => clearInterval(timer);
-  }, [fetchedAt, maxAge]);
-  return expired;
 }
 
 const NO_NEWS = {};
@@ -65,7 +52,6 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
   const yesTokenId = market.clobTokenIds?.[0];
   const noTokenId = market.clobTokenIds?.[1];
   const tokenId = side === 'yes' ? yesTokenId : noTokenId;
-  const marketId = market.id;
   const bookSide = side === 'yes' ? 'YES' : 'NO';
 
   const polymarketUrl = market.slug
@@ -82,7 +68,7 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
   }, [tokenId, timeframe]);
 
   const {
-    data: priceData, fetchedAt: priceFetchedAt, loading: priceLoading, error: priceError, refetch: loadPriceHistory,
+    state: priceState, data: priceData, refetch: loadPriceHistory,
   } = useFetchWithCache({
     cacheKey: tokenId ? priceCacheKey(tokenId, timeframe) : null,
     cacheTtl: PRICE_CACHE_TTL,
@@ -90,34 +76,10 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
     clobProtected: false,
   });
 
-  // Fetch order book via shared hook
-  const bookOnSuccess = useCallback((data) => {
-    if (data && onBookData) onBookData(market.id, side === 'yes' ? data : mirrorBook(data));
-  }, [market.id, side, onBookData]);
-
-  const bookFetcher = useCallback(async () => (
-    tokenId ? downloadBook({ id: marketId, clobTokenIds: [yesTokenId, noTokenId] }, bookSide) : null
-  ), [tokenId, yesTokenId, noTokenId, marketId, bookSide]);
-
-  const {
-    data: loadedBook, fetchedAt: bookFetchedAt, loading: bookLoading, error: bookError, refetch: loadOrderBook,
-  } = useFetchWithCache({
-    cacheKey: tokenId ? bookCacheKey(tokenId) : null,
-    cacheTtl: BOOK_CACHE_TTL,
-    fetcher: bookFetcher,
-    onSuccess: bookOnSuccess,
-  });
+  const onBook = useCallback((book) => onBookData?.(market.id, side === 'yes' ? book : mirrorBook(book)), [market.id, side, onBookData]);
+  const { book: bookData, state: bookState, fetchedAt: bookFetchedAt, problem: bookProblem, reload: reloadBook } = useOrderBook(market, bookSide, onBook);
 
   useEffect(() => { loadPriceHistory(); }, [loadPriceHistory]);
-
-  // Not asked for while there is none, which ends at the next refresh of the list if the market is still open
-  const noBook = useNoBook(market);
-  const bookData = noBook ? MISSING_BOOK : loadedBook;
-  const hadNoBookRef = useRef(false);
-  useEffect(() => {
-    if (!noBook) loadOrderBook({ force: hadNoBookRef.current });
-    hadNoBookRef.current = noBook;
-  }, [loadOrderBook, noBook]);
 
   // The costs below are the same whichever side is selected: the No token's
   // book is the Yes token's seen from the other side
@@ -125,17 +87,8 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
   // From the order book once it is loaded, else as Polymarket lists it
   const spread = useMemo(() => (yesBook ? calculateSpread(yesBook)?.absoluteSpread ?? null : market.spread), [yesBook, market.spread]);
 
-  // ↻ must fetch a new book: a plain load serves the cache (up to 30 s old,
-  // possibly filled by the hover prefetch)
-  const refreshBook = useCallback(() => loadOrderBook({ force: true }), [loadOrderBook]);
-
-  const bookFailed = !noBook && (Boolean(bookError) || (tokenId != null && bookFetchedAt != null && !bookData));
+  const noBook = Boolean(bookData?.none);
   const booksPaused = usePauses().booksUntil > 0;
-  const bookExpired = useExpired(bookFetchedAt, BOOK_MAX_AGE);
-  const bookProblem = orderBookProblem({
-    book: bookData, price: side === 'yes' ? market.yesPrice : market.noPrice,
-    loading: bookLoading, error: bookError, fetchedAt: bookFetchedAt, expired: bookExpired,
-  });
 
   // The change over the selected chart. The price above it is the one of the
   // table: the history's last point can be minutes old, or no price at all.
@@ -228,7 +181,7 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
               {/* Current Price + Delta */}
               <div className="flex items-baseline gap-3 mb-2">
                 <Price market={market} side={bookSide} className="text-2xl font-bold text-white" />
-                {delta != null && !priceLoading && (
+                {delta != null && (
                   <span className="text-sm text-gray-400" title="The last point of this chart minus its first">
                     {delta >= 0 ? '+' : ''}{formatPrice(delta / 100)} on this chart, over {timeframe.label}
                   </span>
@@ -242,14 +195,14 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
 
             {/* Chart */}
             <div className="px-2 pb-3" style={{ height: 280 }}>
-              {priceLoading ? (
+              {priceData || !tokenId ? (
+                <PriceChart data={history} color={sideColor} />
+              ) : priceState === 'failed' ? (
+                <NotLoaded what="price history" onRetry={loadPriceHistory} />
+              ) : (
                 <div className="flex items-center justify-center h-full">
                   <Skeleton className="w-full h-full" />
                 </div>
-              ) : priceError || (tokenId && priceFetchedAt != null && !priceData) ? (
-                <NotLoaded what="price history" onRetry={loadPriceHistory} />
-              ) : (
-                <PriceChart data={history} color={sideColor} />
               )}
             </div>
           </div>
@@ -266,22 +219,25 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
                   <span className="w-2 h-2 rounded-full" style={{ background: PINK }} /> Asks
                 </span>
               </div>
-              <button onClick={refreshBook} disabled={noBook} title={noBook ? NO_BOOK : 'Refresh'}
-                className="text-gray-500 hover:text-gray-300 disabled:opacity-40 text-sm transition-colors">↻</button>
+              <div className="flex items-center gap-2">
+                {!noBook && bookFetchedAt != null && <BookAge fetchedAt={bookFetchedAt} failed={bookState === 'reload failed'} />}
+                <button onClick={reloadBook} disabled={noBook} title={noBook ? NO_BOOK : 'Refresh'}
+                  className="text-gray-500 hover:text-gray-300 disabled:opacity-40 text-sm transition-colors">↻</button>
+              </div>
             </div>
             <div className="px-2 pb-3" style={{ height: 200 }}>
-              {bookLoading ? (
-                <Skeleton className="w-full h-full" />
-              ) : bookFailed ? (
-                <NotLoaded what="order book" onRetry={refreshBook} paused={booksPaused} />
-              ) : bookData?.none ? (
+              {noBook ? (
                 <div className="flex items-center justify-center h-full text-xs text-gray-500">{NO_BOOK}</div>
               ) : bookData ? (
                 <DepthChart bids={bookData.bids || []} asks={bookData.asks || []} />
-              ) : (
+              ) : !tokenId ? (
                 <div className="flex items-center justify-center h-full text-xs text-gray-600">
                   No depth data available
                 </div>
+              ) : bookState === 'failed' ? (
+                <NotLoaded what="order book" onRetry={reloadBook} paused={booksPaused} />
+              ) : (
+                <Skeleton className="w-full h-full" />
               )}
             </div>
           </div>
@@ -293,16 +249,16 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
             <div className="flex items-center justify-between px-4 pt-3 pb-2">
               <span className="text-xs font-semibold text-gray-400 uppercase">Order Book</span>
             </div>
-            {bookLoading ? (
-              <div className="px-4 pb-4"><Skeleton className="w-full h-40" /></div>
-            ) : bookFailed ? (
-              <div className="px-4 pb-4 text-xs text-gray-500">The order book could not be loaded.</div>
-            ) : bookData?.none ? (
+            {noBook ? (
               <div className="px-4 pb-4 text-xs text-gray-500">{NO_BOOK}</div>
             ) : bookData ? (
               <OrderBookTable bids={bookData.bids || []} asks={bookData.asks || []} />
-            ) : (
+            ) : !tokenId ? (
               <div className="px-4 pb-4 text-xs text-gray-600">No order book data</div>
+            ) : bookState === 'failed' ? (
+              <div className="px-4 pb-4 text-xs text-gray-500">The order book could not be loaded.</div>
+            ) : (
+              <div className="px-4 pb-4"><Skeleton className="w-full h-40" /></div>
             )}
           </div>
         </div>
@@ -338,7 +294,7 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
               <Row label="Prices in the order book" value={
                 bookData
                   ? `${bookData.bids?.length || 0} bids / ${bookData.asks?.length || 0} asks`
-                  : bookLoading ? 'Loading...' : '—'
+                  : tokenId && bookState === 'loading' ? 'Loading...' : '—'
               } />
             </div>
           </div>
@@ -378,6 +334,17 @@ export default function MarketDetailPanel({ market, news = NO_NEWS, onBookData, 
   );
 }
 
+/** How old the order book is that is shown. `failed`: whether the last reload did. */
+function BookAge({ fetchedAt, failed }) {
+  const seconds = Math.max(0, Math.floor((useNow(1000) - fetchedAt) / 1000));
+  return (
+    <span className="text-xs text-gray-500 tabular-nums">
+      {failed && <span className="text-amber-300">last reload failed, </span>}
+      <span data-book-age>{seconds < 60 ? `${seconds} s old` : `${Math.floor(seconds / 60)} min old`}</span>
+    </span>
+  );
+}
+
 const News = ({ children }) => <div role="status" data-panel-news className="mt-2 px-3 py-2 rounded border border-gray-700 bg-gray-800/60 text-sm text-gray-200">{children}</div>;
 
 /** `paused`: the website asked for fewer requests, and the bar at the top says when it goes on. */
@@ -405,9 +372,9 @@ function Description({ market: { id, description } }) {
     if (!found) throw new Error('Polymarket has no market with this ID');
     return { text: found.markets[0].description };
   }, [id]);
-  const { data, error, refetch } = useFetchWithCache({ cacheKey: missing ? `rules:${id}` : null, cacheTtl: RULES_TTL, fetcher, clobProtected: false });
+  const { state, data, error, refetch } = useFetchWithCache({ cacheKey: missing ? `rules:${id}` : null, cacheTtl: RULES_TTL, fetcher, clobProtected: false });
   useEffect(() => { if (missing) refetch(); }, [missing, refetch]);
-  if (missing && error) {
+  if (missing && state === 'failed') {
     return <>The rules could not be loaded: {error}. <button onClick={refetch} className="underline text-gray-200 hover:text-white">Try again</button></>;
   }
   if (missing && !data) return 'Loading...';

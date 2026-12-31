@@ -65,6 +65,10 @@ You enter your own probability. The app compares it with what a share costs, inc
 
 The app has no probability of its own. The bet size is only as good as the number you enter.
 
+The order book in the panel renews itself every 20 seconds, and the suggested bet with it. You do not have to do anything. The app also gets a new one when you come back to the tab, when your connection comes back, and when the price moves outside the book. While the tab is hidden, it gets none.
+
+Beside **Market Depth** you see how old the book is, and **↻** gets a new one at once. If that fails, the book stays, "last reload failed" appears beside its age, and the app tries again. From a book that is more than 60 seconds old, or that does not fit the price, the app suggests no bet.
+
 ### Portfolio
 
 - See your positions with their current value and their profit or loss.
@@ -1214,7 +1218,7 @@ APIs of the market website
 2. **Search.** `src/utils/marketSearch.js` compares the typed words with question and event title. The first search downloads the list of all open events, whatever their volume: `src/OpenMarketList.js` decides when, and `src/openMarkets.js` does it in a web worker. The list is kept in memory and is not saved. If the website answers "too many requests" (HTTP 429), the download stops at once. It goes on where it was when the waiting time is over and you search again or click **Continue**.
 3. **Live prices.** `src/WebSocketPriceStream.js` connects the browser directly to the live price feed of the market website. It follows the 5,000 markets with the most volume, the markets on screen, and the markets that you hold.
 4. **Refresh.** `src/RefreshManager.js` looks for new markets every minute and reads the whole list again every 10 minutes. If the live connection keeps failing, it asks for prices every 30 seconds.
-5. **Market panel.** Order books come from the CLOB API. `src/orderBooks.js` never asks for that of a closed market, and asks again for one that does not exist only after the next refresh. Price history, trades, holders, and wallet positions come from the Data API (`src/dataApi.js`).
+5. **Market panel.** Order books come from the CLOB API. `src/hooks/useOrderBook.js` decides when that of the open market is downloaded: every 20 seconds, and at once when the user returns to the tab, when the connection comes back, or when the live price leaves the book. It downloads nothing while the tab is hidden or the website asks for fewer requests. `src/orderBooks.js` downloads each book only once at a time, never asks for that of a closed market, and asks again for one that does not exist only after the next refresh. Price history, trades, holders, and wallet positions come from the Data API (`src/dataApi.js`).
 6. **What counts as a price.** `src/utils/quotePrice.js` decides from the best offers whether a market has a reliable price, and what is shown when it has none. `src/priceMemory.js` remembers the last reliable one until the app is closed.
 7. **Bet size.** `src/KellyEngine.js` takes the user's estimate. It gets the cost from the order book plus the fee (`src/executionCost.js`, `src/feeCalculator.js`), and then applies the limits from Settings. It suggests no bet if a price, a fee, or the order book is missing or out of date.
 8. **Messages.** `src/resultWatch.js` finds out when one of the user's markets is settled, from the live feed, the wallet's list, or a request every 5 minutes, and reports it once. `src/marketFacts.js` asks at the same times what else the website says about these markets, compares it with what was saved last time, and asks for 30 days whether a result has changed. `src/messages.js` holds a message back for 10 seconds, combines those that come together, and keeps the history. With several tabs open, only one shows a message. `src/ListWatch.js` follows the markets that leave a short list.

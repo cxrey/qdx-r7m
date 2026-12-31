@@ -26,13 +26,21 @@ export function forgetMissingBooks() {
   tell();
 }
 
+const running = new Map(); // token ID → the download of its book, which whoever asks meanwhile gets too
+
 /**
  * The order book of a side of a market, or null if that failed or if it is
  * known that there is none. The price that it means is passed on.
  */
-export async function downloadBook(market, side = 'YES') {
-  if (hasNoBook(market)) return null;
-  const book = await fetchOrderBook(market.clobTokenIds[side === 'YES' ? 0 : 1]);
+export function downloadBook(market, side = 'YES') {
+  if (hasNoBook(market)) return Promise.resolve(null);
+  const token = market.clobTokenIds[side === 'YES' ? 0 : 1];
+  if (!running.has(token)) running.set(token, download(market, side, token).finally(() => running.delete(token)));
+  return running.get(token);
+}
+
+async function download(market, side, token) {
+  const book = await fetchOrderBook(token);
   if (book?.none && !missing.has(market.id)) { missing.add(market.id); tell(); }
   reportBook(market, side, book);
   return book;

@@ -28,6 +28,9 @@ if (typeof window !== 'undefined') {
   }
 }
 
+/** No order book is asked for while the website wants fewer requests, or while nobody sees the page. */
+const noBooksNow = () => document.hidden || isClobRateLimited();
+
 // LRU insert into spread cache Map (ref-based, no state)
 function updateSpreadCache(ref, marketId, value) {
   const cache = ref.current;
@@ -314,7 +317,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
     batchFn: runSpreadBatch,
     cacheAdapter: { has: (id) => spreadCacheRef.current.has(id), set: (id, v) => updateSpreadCache(spreadCacheRef, id, v) },
     startDelay: SPREAD_BATCH_START,
-    isRateLimited: isClobRateLimited,
+    isRateLimited: noBooksNow,
     onFetched: redraw,
   }), [start, stop, listKey, redraw]);
 
@@ -341,7 +344,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
 
     // Spreads are CLOB requests (breaker + free slot needed); trade flow is a
     // Data API request with its own pause. Neither blocks the other.
-    const spreadBlocked = () => isClobRateLimited() || !hasClobSlotAvailable();
+    const spreadBlocked = () => noBooksNow() || !hasClobSlotAvailable();
 
     const doGapFill = async () => {
       if (cancelled || running) {

@@ -9,7 +9,7 @@ const cents = (cost) => (cost * 100).toFixed(2);
 function hiddenCause(was, now) {
   if (was.settings !== now.settings) return 'Your settings changed in another tab.';
   if (was.holdings !== now.holdings) return 'Your holdings changed.';
-  if (was.book !== now.book && cents(was.cost) === cents(now.cost)) return 'The order book was reloaded.';
+  if (was.book !== now.book && cents(was.cost) === cents(now.cost)) return 'The order book changed.';
   return null;
 }
 

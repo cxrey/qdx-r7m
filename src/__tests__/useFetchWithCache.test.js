@@ -82,22 +82,101 @@ describe('useFetchWithCache — key changes and late responses', () => {
 
     await act(async () => { resolveSlow({ view: '1Y' }); await slowRequest; });
     expect(result.current.data).toEqual({ view: '7D' }); // not overwritten
-    expect(result.current.loading).toBe(false);
+    expect(result.current.state).toBe('shown');
     rerender({ k: slowKey }); // …but the 1Y result was cached for its own key
     expect(result.current.data).toEqual({ view: '1Y' });
   });
 });
 
+it('useFetchWithCache: an answer for an earlier key does not take away what is shown, also when the cache no longer has that', async () => {
+  const [slowKey, fastKey] = [key(), key()];
+  let resolveSlow;
+  const { result, rerender } = renderHook(({ k }) => useFetchWithCache({
+    cacheKey: k, cacheTtl: -1, clobProtected: false,
+    fetcher: () => (k === slowKey ? new Promise((r) => { resolveSlow = r; }) : Promise.resolve('fast')),
+  }), { initialProps: { k: slowKey } });
+  act(() => { result.current.refetch(); });
+  rerender({ k: fastKey });
+  await act(() => result.current.refetch());
+  await act(async () => { resolveSlow('slow'); });
+  expect(result.current).toMatchObject({ state: 'shown', data: 'fast' });
+});
+
+describe('useFetchWithCache says how far it is', () => {
+  /** A loader whose answers are given by hand. */
+  const byHand = (cacheKey = key()) => {
+    const answers = [];
+    const fetcher = () => new Promise((resolve, reject) => { answers.push({ resolve, reject }); });
+    const { result, rerender } = renderHook(({ k }) => useFetchWithCache({ cacheKey: k, fetcher, clobProtected: false }), { initialProps: { k: cacheKey } });
+    const finish = (how, value) => act(async () => { answers.shift()[how](value); });
+    const load = () => act(async () => { result.current.refetch({ force: true }); });
+    const now = () => { const { state, data, error } = result.current; return { state, data, error }; };
+    return { load, finish, now, result, switchTo: (k) => rerender({ k }) };
+  };
+
+  it('nothing to show yet, also before anybody asked', async () => {
+    const { load, now } = byHand();
+    expect(now()).toEqual({ state: 'loading', data: null, error: null });
+    await load();
+    expect(now()).toEqual({ state: 'loading', data: null, error: null });
+  });
+
+  it.each([['answers with nothing', 'resolve', null, 'Request failed'], ['throws', 'reject', new Error('offline'), 'offline']])('nothing to show, as the first load %s', async (_, how, value, error) => {
+    const { load, finish, now } = byHand();
+    await load();
+    await finish(how, value);
+    expect(now()).toEqual({ state: 'failed', data: null, error });
+    await load(); // again
+    expect(now()).toEqual({ state: 'loading', data: null, error: null });
+  });
+
+  it('showing data while newer data loads, and then that', async () => {
+    const { load, finish, now } = byHand();
+    await load();
+    await finish('resolve', 'old');
+    expect(now()).toEqual({ state: 'shown', data: 'old', error: null });
+    await load();
+    expect(now()).toEqual({ state: 'reloading', data: 'old', error: null });
+    await finish('resolve', 'new');
+    expect(now()).toEqual({ state: 'shown', data: 'new', error: null });
+  });
+
+  it.each([['answers with nothing', 'resolve', null, 'Request failed'], ['throws', 'reject', new Error('offline'), 'offline']])('showing data after a reload that %s, with the time of that data', async (_, how, value, error) => {
+    const { load, finish, now, result } = byHand();
+    await load();
+    await finish('resolve', 'old');
+    const { fetchedAt } = result.current;
+    await new Promise((resolve) => { setTimeout(resolve, 5); });
+    await load();
+    await finish(how, value);
+    expect(now()).toEqual({ state: 'reload failed', data: 'old', error });
+    expect(result.current.fetchedAt).toBe(fetchedAt);
+    expect(result.current.triedAt).toBeGreaterThan(fetchedAt);
+    await load();
+    expect(now()).toEqual({ state: 'reloading', data: 'old', error: null });
+  });
+
+  it('a failure belongs to what was asked for, not to what is shown next', async () => {
+    const { load, finish, now, switchTo } = byHand();
+    await load();
+    await finish('reject', new Error('offline'));
+    switchTo(key());
+    expect(now()).toEqual({ state: 'loading', data: null, error: null });
+  });
+});
+
 describe('useFetchWithCache rate-limit handling', () => {
   it('CLOB requests (default): a 429 opens the CLOB breaker', async () => {
-    const { result } = renderHook(() => useFetchWithCache({ cacheKey: key(), fetcher: async () => { throw rateLimited(); } }));
+    const k = key();
+    const { result } = renderHook(() => useFetchWithCache({ cacheKey: k, fetcher: async () => { throw rateLimited(); } }));
     await act(() => result.current.refetch());
     expect(handleClobError).toHaveBeenCalled();
     expect(result.current.error).toBe('CLOB API rate limited — paused for 60s');
   });
 
   it('other APIs (clobProtected: false): a 429 does not touch the CLOB breaker', async () => {
-    const { result } = renderHook(() => useFetchWithCache({ cacheKey: key(), fetcher: async () => { throw rateLimited(); }, clobProtected: false }));
+    const k = key();
+    const { result } = renderHook(() => useFetchWithCache({ cacheKey: k, fetcher: async () => { throw rateLimited(); }, clobProtected: false }));
     await act(() => result.current.refetch());
     expect(handleClobError).not.toHaveBeenCalled();
     expect(result.current.error).toBe('Rate limited — try again shortly');

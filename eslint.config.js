@@ -20,6 +20,9 @@ const rawPrices = [
   message: 'The website\'s `outcomePrices` are read only by listedPrices in src/utils/outcomes.js, because they are the middle of any two offers, however far apart. For a price use yesPrice and noPrice of a processed market, for a result outcomeOf.',
 }))
 
+const fetchesBook = { group: ['**/api', '**/api.js'], importNames: ['fetchOrderBook'], message: 'Order books are downloaded only through downloadBook in src/orderBooks.js, which knows which do not exist and which are on their way.' }
+const decidesWhen = { group: ['**/orderBooks', '**/orderBooks.js'], importNames: ['downloadBook'], message: 'When the book of the open market is downloaded is decided only by useOrderBook in src/hooks/useOrderBook.js. Ask it for the book and its state.' }
+
 const OFF = '/^(skip|only|todo|fails|skipIf|runIf)$/'
 // it('a', …), it.concurrent('a', …), it.each([…])('a', …), it.concurrent.each([…])('a', …)
 const TEST_CALLS = ['callee', 'callee.object', 'callee.callee.object', 'callee.callee.object.object'].map((path) => `CallExpression[${path}.name=/^(it|test|describe)$/]`)
@@ -72,6 +75,8 @@ export default defineConfig([
   // Each is done in one place: see onePlaceForPrices.test.js
   { ...except('src/utils/outcomes.js'), rules: { 'no-restricted-syntax': ['error', ...rawPrices] } },
   { ...except('src/utils/quotePrice.js'), plugins: { app }, rules: { 'app/one-middle': 'error' } },
+  { ...except('src/orderBooks.js'), rules: { 'no-restricted-imports': ['error', { patterns: [fetchesBook] }] } },
+  { files: ['src/App.jsx', 'src/components/**/*.{js,jsx}'], rules: { 'no-restricted-imports': ['error', { patterns: [fetchesBook, decidesWhen] }] } },
   // Saved data: `remove` is for a wallet's address that the user empties, an import that failed, and other people's trades that old versions stored
   { ...APP, plugins: { app }, rules: { 'app/keep-saved-data': 'error' } },
   { files: ['KellyEngine', 'PortfolioEngine', 'estimates', 'messages', 'resultWatch', 'storedNotes'].map((name) => `src/${name}.js`), rules: { 'app/keep-saved-data': ['error', { write: true }] } },

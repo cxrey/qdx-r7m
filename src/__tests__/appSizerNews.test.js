@@ -69,9 +69,10 @@ describe('the suggested bet', () => {
 
   it('is back within 10 seconds: not a word', async () => {
     await start();
-    await price(id, 0.6); // the order book does not fit this price
+    await price(id, 0.6); // the order book does not fit this price, and the website has no other one
+    await wait(2_500);
     expect(bet()).toBe(null);
-    await wait(4_000);
+    await wait(3_000);
     await price(id, 0.4);
     await wait(20_000);
     expect(bet()).toBeGreaterThan(0);
@@ -81,10 +82,12 @@ describe('the suggested bet', () => {
   it('is gone for a reason that stands above the line: that is not repeated', async () => {
     await start();
     const was = bet();
+    site.answer = (url) => (url.includes('/book') ? new Response('{}', { status: 500 }) : null);
     await wait(75_000);
     expect(document.body.textContent).toContain('it is more than 60 seconds old');
     expect(line()).toMatch(new RegExp(`^Was \\$${was} at .+\\.$`));
     expect(line()).not.toContain('costs');
+    book(0.39, 0.41);
     await reload();
     expect(line()).toBe(null);
   });
