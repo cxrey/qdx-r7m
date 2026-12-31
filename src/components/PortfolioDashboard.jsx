@@ -2,7 +2,7 @@
  * PortfolioDashboard — what you hold: wallet connection, totals, the positions
  * table and the decision journal.
  */
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useSyncExternalStore } from 'react';
 import MarketStatus from './MarketStatus';
 import { factOf } from '../marketFacts';
 import { useNow } from '../hooks/useNow';
@@ -13,7 +13,7 @@ import { priceNow } from '../priceMemory';
 import { daysLeftText } from '../utils/daysLeft';
 import { sideLabel } from '../estimates';
 import { wonText } from '../messageText';
-import { unreadablePositions, WALLET_KEY } from '../PortfolioEngine';
+import { onManualPositionsChange, unreadablePositions, WALLET_KEY } from '../PortfolioEngine';
 import NotSaved from './NotSaved';
 
 const VALID_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
@@ -287,13 +287,11 @@ export default function PortfolioDashboard({ portfolio, facts = NO_FACTS, listAt
   const {
     walletAddress, otherWallet, connectWallet, disconnectWallet,
     loading, error, lastRefresh, refreshPositions,
-    manualPositions, allPositions, countedInWallet = [], removeManualPosition,
+    allPositions, countedInWallet = [], removeManualPosition,
     summary, hasPortfolio,
   } = portfolio;
   const [notRemoved, setNotRemoved] = useState(null); // why
-  // Read again whenever they may have changed: positions here or, with a new list, in another tab
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const unreadable = useMemo(unreadablePositions, [manualPositions]);
+  const unreadable = useSyncExternalStore(onManualPositionsChange, unreadablePositions);
 
   const handleRemove = useCallback((pos) => {
     const what = `${pos.size} ${pos.side ? sideLabel(pos.market, pos.side) : ''} shares of "${pos.market.question}"`;

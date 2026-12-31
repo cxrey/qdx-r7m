@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { ListWatch } from '../ListWatch';
 import { UNKNOWN_REASON } from '../storageFailure';
 import { closedReason, filterReason } from '../utils/listReasons';
@@ -49,6 +49,8 @@ export function useListWatch({ key, markets, open }, { openId, find, keptOutBy, 
   const reasonRef = useRef(reasonFor);
   reasonRef.current = reasonFor;
 
+  const isKnown = useEffectEvent((id) => Boolean(find(id)));
+
   const [again, setAgain] = useState(0);
   useLayoutEffect(() => {
     watch.see({ key, markets, open });
@@ -63,7 +65,7 @@ export function useListWatch({ key, markets, open }, { openId, find, keptOutBy, 
         last: markets.length === 0 && !open && state.last ? item(state.last) : null,
         open: openReason && !openReason.closed ? `${openReason.full} It stays here until you close it.` : null,
         away: watch.ids().join(),
-        unlisted: watch.ids().filter((id) => !find(id)).join(),
+        unlisted: watch.ids().filter((id) => !isKnown(id)).join(),
       };
       setSaid((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
       clearTimeout(timer);
@@ -71,8 +73,6 @@ export function useListWatch({ key, markets, open }, { openId, find, keptOutBy, 
     };
     say();
     return () => clearTimeout(timer);
-  // `find` reads what the list was made of, which changes with `markets`
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watch, key, markets, open, answers, again]);
 
   const dismiss = useCallback(() => { watch.dismiss(); setAgain((n) => n + 1); }, [watch]);

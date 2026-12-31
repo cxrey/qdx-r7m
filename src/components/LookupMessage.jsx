@@ -30,10 +30,7 @@ export default function LookupMessage({ lookup: { detection, lookupLoading, look
 }
 
 function Suggestions({ detection, loaded, open, all, onOpenEvent, onCheckAll, onDownloadAgain }) {
-  // Not again for every new price: which events there are does not depend on it
-  const counts = `${loaded.length} ${open.markets.length}`;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const events = useMemo(() => eventsBeginning([...loaded, ...open.markets], detection), [detection, counts]);
+  const events = useMemo(() => eventsBeginning([...loaded, ...open.markets], detection), [detection, loaded, open.markets]);
   const checked = (loaded.length + open.markets.length).toLocaleString();
   const complete = all && open.state === 'complete';
   const found = events.length === 0 ? `No ${complete ? 'open' : 'loaded'} event has a link that begins this way.`

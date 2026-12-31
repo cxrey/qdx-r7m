@@ -28,6 +28,9 @@ vi.mock('../hooks/useAutoRefresh', () => ({
 }));
 vi.mock('recharts', () => Object.fromEntries(['AreaChart', 'Area', 'XAxis', 'YAxis', 'Tooltip', 'ResponsiveContainer', 'ReferenceLine', 'CartesianGrid'].map((n) => [n, () => null])));
 
+const { searchedFor } = vi.hoisted(() => ({ searchedFor: vi.fn() }));
+vi.mock('../utils/marketSearch', async (original) => { const real = await original(); return { ...real, searchMarkets: (...args) => { searchedFor(...args); return real.searchMarkets(...args); } }; });
+
 import App from '../App';
 import { processMarket } from '../processMarket';
 import { resetGammaPause } from '../gammaPause';
@@ -126,6 +129,19 @@ describe('a market that the app had not loaded', () => {
     await until(() => row('Fight to go the distance?').textContent.includes('70.0¢'));
     act(() => ctl.options.onResolved('901'));
     expect(rows()).toEqual(['Fight to go the distance?']);
+  }, 20_000);
+
+  it('is searched together with the loaded ones, once for each change of prices', async () => {
+    render(h(App));
+    await searched('distance');
+    fireEvent.click(showThem());
+    searchedFor.mockClear();
+    ctl.pending.current.set('901', { yesPrice: 0.7, noPrice: 0.3 });
+    ctl.pending.current.set('1', { yesPrice: 0.7, noPrice: 0.3 });
+    await until(() => row('Fight to go the distance?').textContent.includes('70.0¢'));
+    const lists = searchedFor.mock.calls.map(([markets]) => markets);
+    expect(lists.map((markets) => markets.length)).toEqual([2, 2]); // the loaded ones, and the others
+    expect(lists[0].find((m) => m.id === '1').yesPrice).toBe(0.7);
   }, 20_000);
 
   it('shows its rules when it is opened, and says so if they cannot be loaded', async () => {
