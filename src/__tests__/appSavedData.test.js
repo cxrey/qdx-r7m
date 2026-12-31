@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** What the browser does not store or the app cannot read, the backup, the wallet, and what has not been collected. Rows 9, 19, 30 to 33, 35 and 36. */
+/** What the browser does not store or the app cannot read, the backup, the wallet, and what has not been collected. */
 import { createElement as h } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
@@ -51,7 +51,7 @@ afterEach(async () => {
   vi.useRealTimers(); vi.unstubAllGlobals();
 });
 
-describe('row 30: a change that the browser does not store counts until the app is closed, and is said beside its control', () => {
+describe('a change that the browser does not store counts until the app is closed, and is said beside its control', () => {
   it('the settings of the sizer', async () => {
     await start(); await openSizer();
     const refused = noStorage();
@@ -119,7 +119,7 @@ describe('row 30: a change that the browser does not store counts until the app 
   });
 });
 
-describe('row 31: results that cannot be stored', () => {
+describe('results that cannot be stored', () => {
   it('are counted on My Estimates, tried again, and gone once a save works', async () => {
     estimate(1001, 0.6); estimate(1002, 0.7);
     closeOnSite(1001, '["1","0"]'); closeOnSite(1002, '["0","1"]');
@@ -133,7 +133,7 @@ describe('row 31: results that cannot be stored', () => {
   });
 });
 
-describe('rows 32 and 33: what cannot be read', () => {
+describe('what cannot be read', () => {
   it('the settings: the defaults are used, until some are saved, and the old text is kept', async () => {
     localStorage.setItem('pm_kelly_settings', '{"bankroll":5000,');
     await start(); await openSizer();
@@ -164,7 +164,7 @@ describe('rows 32 and 33: what cannot be read', () => {
   });
 });
 
-describe('row 9: the backup', () => {
+describe('the backup', () => {
   const NEVER = 'You have never exported your data. It exists only in this browser.';
   it('is asked for 7 days after something new was entered, on every tab, until "Not now"', async () => {
     const last = Date.now() - 20 * DAY;
@@ -207,7 +207,7 @@ describe('the wallet', () => {
   const line = () => text('[data-other-wallet]');
   const rowsOf = (...rows) => { site.answer = (url) => (url.includes('/v2/positions') ? new Response(JSON.stringify({ data: rows, pagination: {} })) : null); };
 
-  it('row 35: another tab uses another one, until this one does too', async () => {
+  it('another tab uses another one, until this one does too', async () => {
     localStorage.setItem('polymarket-portfolio-wallet', WALLET);
     await start(/^Portfolio/);
     await otherTab('polymarket-portfolio-wallet', OTHER);
@@ -221,7 +221,7 @@ describe('the wallet', () => {
     expect(messages.getState().list).toEqual([]);
   });
 
-  it('row 35: it was disconnected, or connected, in another tab', async () => {
+  it('it was disconnected, or connected, in another tab', async () => {
     localStorage.setItem('polymarket-portfolio-wallet', WALLET);
     await start(/^Portfolio/);
     await otherTab('polymarket-portfolio-wallet', null);
@@ -234,7 +234,7 @@ describe('the wallet', () => {
     expect(page()).toContain('0x9944...44cd');
   });
 
-  it('row 19: a settled holding is not collected yet', async () => {
+  it('a settled holding is not collected yet', async () => {
     localStorage.setItem('polymarket-portfolio-wallet', WALLET);
     const row = (n, over) => ({ asset: `t${n}`, condition_id: `0xc${n}`, title: `Will ${n} settle?`, size: 100, avg_price: 0.4, outcome: 'Yes', outcome_index: 0, status: 'REDEEMABLE', redeemable: true, current_price: 1, ...over });
     rowsOf(row(1), row(2, { outcome: 'No', outcome_index: 1 }), row(3, { current_price: 0.5 }), row(4, { current_price: 0 }), row(5, { status: 'OPEN', redeemable: false, current_price: 0.7 }));
@@ -248,7 +248,7 @@ describe('the wallet', () => {
   });
 });
 
-describe('row 36: why something was not saved', () => {
+describe('why something was not saved', () => {
   it('a position, its removal, a journal entry, an estimate and an import', async () => {
     hold(1001);
     const file = exportData();

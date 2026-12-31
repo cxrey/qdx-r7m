@@ -123,7 +123,7 @@ function toIso(text) {
 }
 
 const notSaved = new Map(); // marketId → why its result could not be stored
-/** Row 31: the results that could not be stored, and why: a sentence for the user. */
+/** The results that could not be stored, and why: a sentence for the user. */
 export const resultsNotSaved = () => ({ count: notSaved.size, reason: [...notSaved.values()].at(-1) ?? null });
 
 /** Store a record with a result. → whether it was stored */

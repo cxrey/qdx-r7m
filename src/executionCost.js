@@ -2,7 +2,7 @@
  * All-in cost of buying a side: the average price you'd actually fill at,
  * plus the taker fee — the c̄ in EV = p − c̄.
  *
- * The quoted price (outcomePrices / live mid) is not executable: buying pays
+ * The quoted price (the middle of the best offers) is not executable: buying pays
  * at least the ask, more for size that walks the book, plus the fee.
  */
 

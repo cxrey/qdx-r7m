@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Rows 4, 5, 6, 15, 16 and 17: what the website changes about the user's markets, and what the app says of it. */
+/** What the website changes about the user's markets, and what the app says of it. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createMessages } from '../messages';
 import { createMarketFacts, factOf, FACTS_KEY } from '../marketFacts';
@@ -80,7 +80,7 @@ describe('nothing is asked or said', () => {
   });
 });
 
-describe('row 4: the rules of your market change', () => {
+describe('the rules of your market change', () => {
   const RULES = 'The rules. If it is late, No wins.';
   it('is a pop-up for one you hold or have in the journal, and in the history only for one you estimated', async () => {
     positions = [held(1)]; journal(2); estimate(3);
@@ -134,7 +134,7 @@ describe('row 4: the rules of your market change', () => {
   });
 });
 
-describe('row 5: a result is proposed or disputed', () => {
+describe('a result is proposed or disputed', () => {
   it('a proposed one is a line only', async () => {
     positions = [held(1)];
     await check();
@@ -182,7 +182,7 @@ describe('row 5: a result is proposed or disputed', () => {
   });
 });
 
-describe('row 6: the result changes later', () => {
+describe('the result changes later', () => {
   it('scores the estimate with the new result, keeps the earlier one with both dates, and says so', async () => {
     estimate(1);
     await check();
@@ -304,7 +304,7 @@ describe('row 6: the result changes later', () => {
   });
 });
 
-describe('row 15: your market closes without a result', () => {
+describe('your market closes without a result', () => {
   it('is in the history, and a line until it resolves', async () => {
     positions = [held(1)];
     await check();
@@ -316,7 +316,7 @@ describe('row 15: your market closes without a result', () => {
     settle(1, ['1', '0']);
     await check();
     expect(line(1)).toBe('resolved');
-    expect(said()).toHaveLength(1); // the result itself is row 12
+    expect(said()).toHaveLength(1); // the result itself is told by resultWatch.js
   });
 
   it('names no final prices when the website lists none', async () => {
@@ -374,7 +374,7 @@ describe('row 15: your market closes without a result', () => {
   });
 });
 
-describe('row 16: the website does not have your market any more', () => {
+describe('the website does not have your market any more', () => {
   it('is said after 24 hours, once, and the line stays until it is back', async () => {
     estimate(1); positions = [held(2)];
     await check();
@@ -425,7 +425,7 @@ describe('row 16: the website does not have your market any more', () => {
   });
 });
 
-describe('row 17: the scheduled end or the question changes', () => {
+describe('the scheduled end or the question changes', () => {
   it('is in the history, with a line until the panel has been closed', async () => {
     estimate(1); positions = [held(2)];
     await check();

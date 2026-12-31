@@ -35,14 +35,14 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
   const pricesDirtyRef = useRef(false);
 
   // Accumulated price updates — written by onPriceUpdate, drained by App.jsx throttle.
-  // Avoids Immer produce() on every 150ms batcher flush (was the primary memory leak).
+  // Changing the list itself on every flush, each 150 ms, would copy it each time.
   const pendingPriceUpdatesRef = useRef(new Map());
 
   // Initialize manager
   useEffect(() => {
     const manager = new RefreshManager({
       onPriceUpdate: (updates) => {
-        // Accumulate into ref — no Immer, no setRawMarkets, no re-render.
+        // Accumulate into ref — no setRawMarkets, no re-render.
         // App.jsx's throttle drains pendingPriceUpdatesRef once per tick and
         // derives price flashes there, so a 150ms batcher flush never renders.
         for (const [marketId, update] of updates) {

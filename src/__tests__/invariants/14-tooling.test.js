@@ -1,5 +1,5 @@
 /**
- * Invariant audit, module 14: developer tooling (benchmarks, perf monitor, lint). See INVARIANTS.md.
+ * Conditions that the code relies on: developer tooling (benchmarks, perf monitor, lint). See INVARIANTS.md.
  */
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';

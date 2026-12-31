@@ -1,5 +1,5 @@
 /**
- * Helpers for the invariant audit (see INVARIANTS.md).
+ * Helpers for the tests of the conditions in INVARIANTS.md.
  *
  * Every test body asserts the invariant as it SHOULD hold.
  *

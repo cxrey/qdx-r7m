@@ -27,8 +27,8 @@ results.push(benchSync('processMarket-10k', () => {
 }, { iterations: 10, warmup: 2 }));
 
 // ── B15: Batched price update throughput ────────────────────────
-// The app accumulates price updates in a Map and applies them in one Immer
-// pass every PRICE_THROTTLE_MS (1000ms). NOT a WebSocket at 7/sec.
+// One Immer pass over all markets. The app does not use Immer: it copies the
+// array and the changed markets (withPrices), which this does not measure.
 // Threshold: under 8ms per update (half of 16ms frame budget).
 // Reuse raw10k + 2k more to build 12k without regenerating from scratch.
 const raw12k_extra = generateMarkets(2_000, 99);

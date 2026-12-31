@@ -300,7 +300,7 @@ function firstNotExported() {
   } catch { return null; }
 }
 
-/** Row 9. @returns {{ last: number|null } | null} the last export, if something was entered since that has waited for 7 days, else null */
+/** @returns {{ last: number|null } | null} the last export, if something was entered since that has waited for 7 days, else null */
 export function exportReminder(now = Date.now()) {
   const first = firstNotExported();
   return first != null && now - first >= REMIND_AFTER_MS ? { last: lastExport() } : null;

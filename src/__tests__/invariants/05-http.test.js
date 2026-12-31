@@ -1,5 +1,5 @@
 /**
- * Invariant audit, module 5: HTTP and input parsing. See INVARIANTS.md.
+ * Conditions that the code relies on: HTTP and input parsing. See INVARIANTS.md.
  * fetch is always a stub; nothing here reaches the network.
  */
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';

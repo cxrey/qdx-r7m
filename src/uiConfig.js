@@ -1,8 +1,5 @@
 /**
- * Shared UI constants for the virtual-scrolled markets table.
- *
- * Single source of truth for row heights and batch-fetch delays.
- * Imported by ResultsTable.jsx and MarketRow.jsx.
+ * Sizes, colors and times of the page: the table, its background downloads, and live prices.
  */
 
 // ── Brand colors ───────────────────────────────────────────────

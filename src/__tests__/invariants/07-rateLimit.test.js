@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 7: rate limiting. See INVARIANTS.md.
+ * Conditions that the code relies on: rate limiting. See INVARIANTS.md.
  * Simulated clock and fetch only.
  */
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';

@@ -4,8 +4,7 @@
  * B10: End-to-end pipeline from raw markets to render-ready data.
  * B13: JSON.parse cost on API response payloads.
  * B14: localStorage serialization cost (JSON.stringify/JSON.parse).
- * B16: structuredClone cost — measures the CURRENT Worker architecture's transfer tax
- *      (the Worker is already in production via workerManager.js, not hypothetical).
+ * B16: structuredClone cost — the cost of passing markets to the Workers and back (workerManager.js).
  *
  * What breaks if B10 regresses: User waits longer on initial load.
  * What breaks if B13 regresses: Parse cost silently doubles if market objects grow.
@@ -80,8 +79,6 @@ results.push(benchSync('localStorage-read-large', () => {
 }, { iterations: 100 }));
 
 // ── B16: Worker postMessage serialization cost ──────────────────
-// FIX: The Worker architecture is CURRENT (workerManager.js → analysisWorker.js),
-// not hypothetical. This measures the real transfer tax.
 const markets12k = generateMarkets(12_000);
 const processed12k = markets12k.map(m => processMarket(m));
 

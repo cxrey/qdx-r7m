@@ -10,7 +10,7 @@ export function closedReason(market) {
   return market.result === 'VOID' ? 'resolved with no winner' : `resolved, ${wonText(market, market.result)}`;
 }
 
-/** Row 18, for the panel and the sizer; null while the market is open. */
+/** For the panel and the sizer; null while the market is open. */
 export function closedNotice(market) {
   if (!market.closed) return null;
   const how = !market.result ? 'has closed. There is no result yet.'

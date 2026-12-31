@@ -1,4 +1,4 @@
-/** The words for the state of the prices and of the market list: rows 7, 8 and 21 to 27. On screen: appDataStatus.test.js. */
+/** The words for the state of the prices and of the market list. On screen: appDataStatus.test.js. */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createPriceWatch } from '../priceStatus';
 import { listStatusText, oldPricesText, pauseText, positionPriceText } from '../utils/dataStatus';
@@ -33,7 +33,7 @@ describe('the state of the prices', () => {
     expect(look(11 * SEC)).toBe('No live prices. Trying again.');
   });
 
-  it('row 7: a lost connection is said after 10 seconds, with the time of the last price', () => {
+  it('a lost connection is said after 10 seconds, with the time of the last price', () => {
     look();
     expect(look(5 * SEC, { ws: 'disconnected' })).toBe('Connecting…');
     expect(look(2 * SEC, { ws: 'connected' })).toBe('Live');
@@ -43,7 +43,7 @@ describe('the state of the prices', () => {
     expect(look(0, { ws: 'connected', live: quote({ connection: 2 }) })).toBe('Live');
   });
 
-  it('row 7: without a network', () => {
+  it('without a network', () => {
     look();
     expect(look(9 * SEC, { online: false })).toBe('Live');
     expect(look(2 * SEC)).toBe(`This computer is offline. Prices are from ${t(T0)}.`);
@@ -51,13 +51,13 @@ describe('the state of the prices', () => {
     expect(look(0, { online: true, ws: 'connected', live: quote({ connection: 2 }) })).toBe('Live');
   });
 
-  it('row 7: a browser that wrongly says "offline" while prices come in is not believed', () => {
+  it('a browser that wrongly says "offline" while prices come in is not believed', () => {
     look(0, { online: false });
     now += 20 * SEC;
     expect(look(SEC, { live: { at: now, quoteAt: now, connection: 1 } })).toBe('Live');
   });
 
-  it('row 26: Auto off, at once, with the time of the newest prices', () => {
+  it('Auto off, at once, with the time of the newest prices', () => {
     look();
     expect(look(0, { enabled: false, ws: 'disconnected' })).toBe(`Auto is off. Prices are from ${t(T0)}.`);
     now += 10 * MIN;
@@ -66,7 +66,7 @@ describe('the state of the prices', () => {
     expect(look(0, { enabled: true, ws: 'connecting' })).toBe('Connecting…');
   });
 
-  it('row 21: after the computer slept, until the first new price', () => {
+  it('after the computer slept, until the first new price', () => {
     look();
     now += 60 * MIN;
     expect(look()).toBe('Updating prices…');
@@ -75,7 +75,7 @@ describe('the state of the prices', () => {
     expect(look(0, { live: quote() })).toBe('Live');
   });
 
-  it('row 21: a new connection after the sleep; one that fails is row 7', () => {
+  it('a new connection after the sleep; one that fails is a lost connection', () => {
     look();
     now += 60 * MIN;
     look();
@@ -86,7 +86,7 @@ describe('the state of the prices', () => {
     expect(look(0, { live: { at: now, quoteAt: T0 - MIN, connection: 2 } })).toBe('Live'); // the clock of a quiet market's book
   });
 
-  it('row 21: a tab that was hidden for so long that the connection was closed', () => {
+  it('a tab that was hidden for so long that the connection was closed', () => {
     look();
     look(0, { hidden: true });
     for (let i = 0; i < 20; i++) { now += MIN; look(0, { ws: i < 5 ? 'connected' : 'disconnected' }); }
@@ -101,7 +101,7 @@ describe('the state of the prices', () => {
 
 describe('the market list', () => {
   const list = (over) => listStatusText({ listAt: T0, failures: 0, partial: false, enabled: true, nextAt: T0 + 30 * MIN, now: T0 + 5 * MIN, ...over });
-  it('row 22: not refreshed for 20 minutes', () => {
+  it('not refreshed for 20 minutes', () => {
     expect(list()).toBeNull();
     expect(list({ failures: 1, now: T0 + 19 * MIN })).toBeNull();
     expect(list({ failures: 2, now: T0 + 20 * MIN })).toBe(`The market list is from ${t(T0)}. The last 2 refreshes failed.`);
@@ -110,14 +110,14 @@ describe('the market list', () => {
     expect(list({ now: T0 + 60 * MIN, enabled: false })).toBeNull(); // nothing was to refresh it
     expect(list({ listAt: null, failures: 3 })).toBeNull(); // the error bar says it
   });
-  it('row 23: only a part of it was loaded', () => {
+  it('only a part of it was loaded', () => {
     expect(list({ partial: true })).toBe(`Only part of the market list could be loaded. Next try at ${t(T0 + 30 * MIN)}.`);
     expect(list({ partial: true, enabled: false })).toBe('Only part of the market list could be loaded. Click Refresh to try again.');
     expect(list({ partial: true, nextAt: null })).toBe('Only part of the market list could be loaded.');
   });
 });
 
-describe('row 25: the website asks for fewer requests', () => {
+describe('the website asks for fewer requests', () => {
   const pause = (over) => pauseText({ booksUntil: 0, listUntil: 0, nextAt: T0 + 2 * MIN, enabled: true, now: T0, ...over });
   it('says what comes back when', () => {
     expect(pause()).toBeNull();
@@ -130,7 +130,7 @@ describe('row 25: the website asks for fewer requests', () => {
   });
 });
 
-describe('row 8: old prices while the top says "Live"', () => {
+describe('old prices while the top says "Live"', () => {
   const old = (over) => oldPricesText({ live: true, loaded: 28_000, filters: { yesPriceRange: [0, 20], noPriceRange: [0, 100], sortBy: 'volume24hr' }, listAt: T0, now: T0 + 5 * MIN, ...over });
   const none = { yesPriceRange: [0, 100], noPriceRange: [0, 100], sortBy: 'volume24hr' };
   it('only while a price or the fee decides what is listed, or where', () => {
@@ -149,7 +149,7 @@ describe('row 8: old prices while the top says "Live"', () => {
   });
 });
 
-describe('row 27: the price of a holding is old', () => {
+describe('the price of a holding is old', () => {
   const now = T0 + 30 * MIN;
   const said = (pos, times = {}) => positionPriceText({ market: { id: '1' }, currentPrice: 0.4, ...pos }, { listAt: T0 + 25 * MIN, liveAt: () => 0, now, ...times });
   it('more than 10 minutes, whatever it came from', () => {

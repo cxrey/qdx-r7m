@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('usePortfolio — positions follow live price ticks', () => {
-  // A price tick replaces only the changed market's object (Immer); the
+  // A price tick replaces only the changed market's object; the
   // array keeps its length and order.
   const tick = (markets, id, yesPrice) => markets.map((m) => (m.id === id ? { ...m, yesPrice, noPrice: 1 - yesPrice } : m));
 

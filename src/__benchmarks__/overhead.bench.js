@@ -10,7 +10,6 @@
  */
 import { benchSync, writeResults, resultsPath } from './helpers/harness.js';
 
-// FIX: isClobRateLimited is in clobRateLimit.js, not clobConcurrency.js
 import { isClobRateLimited } from '../clobRateLimit.js';
 
 const results = [];

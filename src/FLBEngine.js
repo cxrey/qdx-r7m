@@ -44,7 +44,7 @@ export function getAdjustedProbability(price, amplifier = 1.0) {
 }
 
 export function analyzeFLB(market) {
-  // feeParams: from resolveFeeParams (processMarket); absent → treated as fee-free
+  // feeParams: from marketFee (processMarket); absent → treated as fee-free
   const { yesPrice, noPrice, spread, feeParams } = market;
 
   if (yesPrice == null || noPrice == null) {
@@ -70,8 +70,6 @@ export function analyzeFLB(market) {
     };
   }
 
-  // The number of conditions detected in the rules is deliberately not used:
-  // it is a label, and must not move the sizer's default estimate or bet.
   const adjustedYesProb = getAdjustedProbability(yesPrice);
   const adjustedNoProb = getAdjustedProbability(noPrice);
 

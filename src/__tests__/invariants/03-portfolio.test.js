@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 3: portfolio. See INVARIANTS.md.
+ * Conditions that the code relies on: portfolio. See INVARIANTS.md.
  * All network calls are mocked; storage is jsdom's.
  */
 import { createElement as h } from 'react';

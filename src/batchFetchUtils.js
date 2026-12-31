@@ -1,13 +1,6 @@
 /**
  * Shared batch fetch utilities for background fetching: order books (CLOB)
  * and trade flow (Data API, with its own rate-limit pause).
- *
- * Extracted from ResultsTable.jsx (TD-1) to eliminate test replica drift.
- * Both production (ResultsTable) and tests import from this module.
- *
- * Three named wrappers (runSpreadBatch, runFlowBatch, runGapFill) delegate
- * to the generic runBatchSequential() core. Each wrapper encodes its
- * batch-specific constants (chunk size, delay, filter, fetcher, processor).
  */
 
 import { calculateSpread } from './SpreadFrictionEngine';
@@ -25,10 +18,9 @@ import { SPREAD_FETCH_DELAY, FLOW_FETCH_DELAY } from './uiConfig';
 
 // ── "Nothing there" memory ───────────────────────────────────────
 // A fetch that succeeds but finds nothing to show (a one-sided order book,
-// a market with no trades in 24h) used to leave the market "missing", so it
-// was refetched on every pass — and, being first in the visible list, it took
-// the gap filler's few slots every 5s, so rows after it were never filled.
-// Such markets are now skipped for a while. Failures are NOT remembered.
+// a market with no trades in 24h) is remembered, and the market is skipped for
+// a while. Otherwise it would be asked for again on every pass and, being first
+// in the visible list, take the few places of the gap filler from the rows after it. Failures are NOT remembered.
 // (An order book that does not exist at all is another matter: orderBooks.js.)
 //   - Books: 60s, the same as a spread that was found.
 //   - Trades: 5 min, the same lifetime as cached flow analyses.
@@ -280,8 +272,8 @@ export async function runGapFill(markets, opts = {}) {
     cancelled = () => false,
   } = opts;
 
-  // Each half is gated by its own API's rate limit: a CLOB pause no longer
-  // stops trade flow, and a Data API pause no longer stops spreads.
+  // Each half is gated by its own API's rate limit: a CLOB pause does not
+  // stop trade flow, and a Data API pause does not stop spreads.
   const spreadMissing = isRL() ? [] : markets
     .filter((m) => needsSpread(m, (id) => spreadCache.has(id)))
     .sort(leastRecentlyTried)

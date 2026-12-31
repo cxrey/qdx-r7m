@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 13: app shell and market views. See INVARIANTS.md.
+ * Conditions that the code relies on: app shell and market views. See INVARIANTS.md.
  */
 import { createElement as h } from 'react';
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Rows 1, 12 and 13 of the approved table: which markets are the user's, how
+ * Which markets are the user's, how
  * the app learns that one has resolved, and what it says. The website is asked
  * through `lookup`, which gets market IDs and returns those that have closed.
  */
@@ -43,7 +43,7 @@ beforeEach(() => {
 });
 afterEach(() => { app.stop(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
-describe('row 12: a market that is held resolves', () => {
+describe('a market that is held resolves', () => {
   it('says who won and what the shares are worth', async () => {
     app.positions = [hold('101')];
     await known();
@@ -117,7 +117,7 @@ describe('row 12: a market that is held resolves', () => {
   });
 });
 
-describe('row 12: with a wallet', () => {
+describe('with a wallet', () => {
   // What the wallet's list says of a position: the final price of its side once the market has resolved
   const inWallet = (id, over = {}) => ({ ...hold(id), source: 'wallet', resolved: false, reportedPrice: 0.6, ...over });
   const wallet = '0xabc';
@@ -172,7 +172,7 @@ describe('row 12: with a wallet', () => {
   });
 });
 
-describe('row 1: a market that is not held resolves', () => {
+describe('a market that is not held resolves', () => {
   it('with a journal entry it is a pop-up that says what was recorded', async () => {
     journal('101');
     await known();
@@ -253,7 +253,7 @@ describe('row 1: a market that is not held resolves', () => {
   });
 });
 
-describe('row 13: resolved while the app was closed, asleep or hidden', () => {
+describe('resolved while the app was closed, asleep or hidden', () => {
   it('is one pop-up for all that are held or in the journal; estimates only count in the history', async () => {
     journal('101'); estimate('104');
     app.positions = [hold('102'), hold('103')];
