@@ -218,6 +218,27 @@ describe('the new book', () => {
     expect([...seen].filter((s) => s !== JSON.stringify([before.table, before.bet, 0, false]) && s !== JSON.stringify(['50', suggested(), 0, false]))).toEqual([]);
   }, T);
 
+  it('adds no line when the bet is another one because of it, which would move all that is below', async () => {
+    await open();
+    await estimate();
+    await until(() => suggested());
+    const was = suggested();
+    shop.size = 700; // too few shares at 41¢ for that bet
+    await until(() => suggested() !== was);
+    expect(suggested()).not.toBeNull();
+    for (let s = 0; s < 45; s++) { await wait(1000); expect(document.querySelector('[data-bet-change]')).toBeNull(); }
+  }, T);
+
+  it('is named as the reason when the bet is gone because of it', async () => {
+    await open();
+    await estimate();
+    await until(() => suggested());
+    shop.size = 1; // 41¢, and the smallest bet is $1
+    await until(() => !suggested());
+    await wait(11_000);
+    expect(document.querySelector('[data-bet-change]').textContent).toMatch(/^Was \$\d+ at .+\. The order book changed\.$/);
+  }, T);
+
   it('changes neither your estimate, nor the side you chose, nor what you are typing, and saves no new version', async () => {
     await open();
     await estimate();
@@ -487,6 +508,49 @@ describe('no download', () => {
     await act(async () => { fireEvent.click(screen.getByTitle('Refresh')); });
     await release();
     expect(tableSize()).toBe('80');
+  }, T);
+
+  it('is lost because a pause begins while a side is loading and you switch away and back', async () => {
+    const side = (name) => act(async () => { fireEvent.click(screen.getAllByRole('button', { name })[0]); });
+    await open();
+    shop.hold = true; shop.size = 80;
+    await side('No');
+    expect(shop.running).toBe(1);
+    await act(async () => { triggerClobRateLimit(429); });
+    await side('Yes');
+    expect(tableSize()).toBe('1.0K');
+    await side('No');
+    await release();
+    expect(tableSize()).toBe('80');
+    expect(page()).not.toContain('could not be loaded');
+  }, T);
+
+  it('is promised for a side that you switch to during a pause: it could not be loaded, also while the other side loads', async () => {
+    await open();
+    shop.hold = true;
+    await until(() => shop.running === 1);
+    await act(async () => { triggerClobRateLimit(429); });
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'No' })[0]); });
+    expect(page()).toContain('The order book could not be loaded.');
+    shop.size = 80;
+    await release();
+    expect(page()).toContain('The order book could not be loaded.');
+    expect(tableSize()).toBeNull();
+  }, T);
+
+  it('is given up because a pause begins during the first and the button is pressed: it is still loading', async () => {
+    id += 10;
+    ctl.markets = [loaded(id)];
+    render(h(App));
+    await wait(35_000); // the one for the Spread column is no longer kept
+    shop.hold = true;
+    await openMarket(id);
+    expect(shop.running).toBe(1);
+    await act(async () => { triggerClobRateLimit(429); });
+    await act(async () => { fireEvent.click(screen.getByTitle('Refresh')); });
+    expect(page()).not.toContain('could not be loaded');
+    await release();
+    expect(tableSize()).toBe('1.0K');
   }, T);
 
   it('is left out because the clock of the computer was put back: the age of the book is not known then', async () => {

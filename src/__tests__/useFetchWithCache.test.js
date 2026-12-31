@@ -88,6 +88,16 @@ describe('useFetchWithCache — key changes and late responses', () => {
   });
 });
 
+it('useFetchWithCache: of two downloads for one key, the answer of the earlier one does not replace that of the later', async () => {
+  const answers = [];
+  const { result } = renderHook(() => useFetchWithCache({ cacheKey: 'one-key-twice', fetcher: () => new Promise((resolve) => { answers.push(resolve); }) }));
+  await act(async () => { result.current.refetch({ force: true }); result.current.refetch({ force: true }); });
+  await act(async () => { answers[1]('later'); });
+  expect(result.current).toMatchObject({ state: 'shown', data: 'later' });
+  await act(async () => { answers[0]('earlier'); });
+  expect(result.current).toMatchObject({ state: 'shown', data: 'later' });
+});
+
 it('useFetchWithCache: an answer for an earlier key does not take away what is shown, also when the cache no longer has that', async () => {
   const [slowKey, fastKey] = [key(), key()];
   let resolveSlow;

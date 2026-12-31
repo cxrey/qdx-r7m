@@ -63,9 +63,11 @@ export function useFetchWithCache({
   const state = data == null ? (last?.error ? 'failed' : 'loading')
     : last?.running ? 'reloading' : last?.error && last.at != null ? 'reload failed' : 'shown';
   const mountedRef = useRef(true);
-  // Only the latest refetch may update state: a slow response for an earlier
-  // key (e.g. a 1Y history after the user switched to 7D) must not land on top.
-  const latestRef = useRef(null); // { key }
+  // An answer counts only for the key that was asked for last: a slow one for an
+  // earlier key (e.g. a 1Y history after the user switched to 7D) must not land
+  // on top. And of the downloads for that key, only the latest counts.
+  const askedRef = useRef(null); // the key
+  const latestRef = useRef(new Map()); // key → its latest download
 
   useEffect(() => {
     mountedRef.current = true;
@@ -74,10 +76,12 @@ export function useFetchWithCache({
 
   const refetch = useCallback(async (opts) => {
     const key = cacheKey;
-    const mine = { key };
+    const mine = {};
     const at = Date.now();
-    const isLatest = () => mountedRef.current && latestRef.current === mine;
+    const isLatest = () => mountedRef.current && askedRef.current === key && latestRef.current.get(key) === mine;
     const failed = (error) => setRequest({ key, at, running: false, error });
+
+    askedRef.current = key;
 
     // Check cache first, unless forced. (`opts` may be a click event when
     // refetch is used directly as a handler — only an explicit force counts.)
@@ -85,7 +89,7 @@ export function useFetchWithCache({
     if (key && !force) {
       const { data: cached, ts } = cacheEntry(key) ?? {};
       if (cached) {
-        latestRef.current = mine;
+        latestRef.current.set(key, mine);
         setEntry({ key, data: cached, ts });
         setRequest(null); // supersedes any request still in flight
         onSuccess?.(cached, { cached: true });
@@ -96,12 +100,11 @@ export function useFetchWithCache({
     // Rate limit guard
     if (clobProtected && isClobRateLimited()) {
       // One for this key that runs already goes on, and one that failed did fail
-      if (latestRef.current?.key !== key) latestRef.current = mine;
       setRequest((r) => (r?.key === key && (r.running || r.error) ? r : { key, at: null, running: false, error: 'CLOB API rate limited — try again later' }));
       return;
     }
 
-    latestRef.current = mine;
+    latestRef.current.set(key, mine);
     setRequest({ key, at, running: true, error: null });
     try {
       const result = await fetcher();

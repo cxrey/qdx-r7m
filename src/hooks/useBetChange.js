@@ -9,7 +9,8 @@ const cents = (cost) => (cost * 100).toFixed(2);
 function hiddenCause(was, now) {
   if (was.settings !== now.settings) return 'Your settings changed in another tab.';
   if (was.holdings !== now.holdings) return 'Your holdings changed.';
-  if (was.book !== now.book && cents(was.cost) === cents(now.cost)) return 'The order book changed.';
+  // It renews itself every 20 seconds, with its age beside it. So that needs words only when the bet is gone
+  if (now.bet === 0 && was.book !== now.book && cents(was.cost) === cents(now.cost)) return 'The order book changed.';
   return null;
 }
 
