@@ -5,12 +5,10 @@ const WAIT_MS = 10_000; // what is over by then is not said
 
 const cents = (cost) => (cost * 100).toFixed(2);
 
-/** What changed although nothing beside the bet shows it, or null. */
+/** What changed although nothing beside the bet shows it, or null. The order book is not one of those: it renews itself, with its age beside it. */
 function hiddenCause(was, now) {
   if (was.settings !== now.settings) return 'Your settings changed in another tab.';
   if (was.holdings !== now.holdings) return 'Your holdings changed.';
-  // It renews itself every 20 seconds, with its age beside it. So that needs words only when the bet is gone
-  if (now.bet === 0 && now.book && was.book !== now.book && cents(was.cost) === cents(now.cost)) return 'The order book changed.';
   return null;
 }
 
@@ -27,11 +25,11 @@ function costText(was, now) {
  *
  * @param {object} now
  *   bet: whole dollars, 0 for none; cost: of a share, 0 to 1; settings, holdings: as text;
- *   book: the order book, or null while something else prevents a bet; blocked: whether the reason that there is none is said already;
+ *   blocked: whether the reason that there is none is said already;
  *   off: say nothing at all
  * @returns {[string|null, function]} the line, and what to call when the user changes something
  */
-export function useBetChange({ bet, cost, settings, holdings, book, blocked, off }) {
+export function useBetChange({ bet, cost, settings, holdings, blocked, off }) {
   const base = useRef(null); // the bet before, and what it was made of
   const [line, setLine] = useState(null);
   const [shown, setShown] = useState(false);
@@ -39,7 +37,7 @@ export function useBetChange({ bet, cost, settings, holdings, book, blocked, off
   const restart = useCallback(() => setInputs((n) => n + 1), []);
 
   useEffect(() => {
-    const now = { bet, cost, settings, holdings, book, inputs };
+    const now = { bet, cost, settings, holdings, inputs };
     const was = base.current;
     const cause = was && hiddenCause(was, now);
     const isNew = !was || was.inputs !== inputs;
@@ -51,7 +49,7 @@ export function useBetChange({ bet, cost, settings, holdings, book, blocked, off
     was.at ??= Date.now();
     const why = cause ?? (blocked ? null : costText(was.cost, cost));
     setLine([`Was $${was.bet.toLocaleString()} at ${whenText(was.at)}.`, why].filter(Boolean).join(' '));
-  }, [bet, cost, settings, holdings, book, blocked, off, inputs]);
+  }, [bet, cost, settings, holdings, blocked, off, inputs]);
 
   const any = line != null;
   useEffect(() => {

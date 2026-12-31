@@ -10,7 +10,7 @@ vi.mock('../clobErrorHandler', () => ({
 
 import { isClobRateLimited } from '../clobRateLimit';
 import { handleClobError } from '../clobErrorHandler';
-import { useFetchWithCache } from '../hooks/useFetchWithCache';
+import { cacheSet, useFetchWithCache } from '../hooks/useFetchWithCache';
 
 const rateLimited = () => Object.assign(new Error('Rate limited'), { status: 429 });
 let n = 0;
@@ -96,6 +96,22 @@ it('useFetchWithCache: of two downloads for one key, the answer of the earlier o
   expect(result.current).toMatchObject({ state: 'shown', data: 'later' });
   await act(async () => { answers[0]('earlier'); });
   expect(result.current).toMatchObject({ state: 'shown', data: 'later' });
+});
+
+it('useFetchWithCache: a download does not replace a newer one that somebody else kept for that key meanwhile', async () => {
+  const [chart, other] = [key(), key()];
+  const answers = [];
+  const { result, rerender } = renderHook(({ k }) => useFetchWithCache({
+    cacheKey: k, fetcher: () => (k === chart ? new Promise((resolve) => { answers.push(resolve); }) : Promise.resolve('other')),
+  }), { initialProps: { k: chart } });
+  act(() => { result.current.refetch(); });
+  rerender({ k: other });
+  await act(() => result.current.refetch());
+  cacheSet(chart, 'newer', 60_000, Date.now() + 1);
+  rerender({ k: chart });
+  await act(() => result.current.refetch());
+  await act(async () => { answers[0]('earlier'); });
+  expect(result.current).toMatchObject({ state: 'shown', data: 'newer' });
 });
 
 it('useFetchWithCache: an answer for an earlier key does not take away what is shown, also when the cache no longer has that', async () => {

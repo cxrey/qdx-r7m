@@ -479,7 +479,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
 
   const [betChange, restart] = useBetChange({
     bet: canBet && kelly.valid && !kelly.noEdge && constrained.effective ? Math.round(constrained.adjustedDollars) : 0,
-    cost: execQuote.cost, settings: settingsText, holdings, book: blocked ? null : book, blocked: !canBet, off: Boolean(closed),
+    cost: execQuote.cost, settings: settingsText, holdings, blocked: !canBet, off: Boolean(closed),
   });
   const betLine = betChange && <div role="status" data-bet-change className="text-xs text-amber-300">{betChange}</div>;
 

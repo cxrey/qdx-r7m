@@ -67,7 +67,7 @@ export function useFetchWithCache({
   // earlier key (e.g. a 1Y history after the user switched to 7D) must not land
   // on top. And of the downloads for that key, only the latest counts.
   const askedRef = useRef(null); // the key
-  const latestRef = useRef(new Map()); // key → its latest download
+  const latestRef = useRef(new Map()); // key → its latest download: { at }
 
   useEffect(() => {
     mountedRef.current = true;
@@ -76,8 +76,8 @@ export function useFetchWithCache({
 
   const refetch = useCallback(async (opts) => {
     const key = cacheKey;
-    const mine = {};
     const at = Date.now();
+    const mine = { at };
     const isLatest = () => mountedRef.current && askedRef.current === key && latestRef.current.get(key) === mine;
     const failed = (error) => setRequest({ key, at, running: false, error });
 
@@ -90,7 +90,9 @@ export function useFetchWithCache({
       const { data: cached, ts } = cacheEntry(key) ?? {};
       if (cached) {
         setEntry({ key, data: cached, ts });
-        setRequest(null); // one that still runs is a later one, so its answer counts
+        setRequest(null);
+        // One that runs since then goes on. An earlier one has nothing newer to say
+        if (latestRef.current.get(key)?.at < ts) latestRef.current.set(key, mine);
         onSuccess?.(cached, { cached: true });
         return;
       }

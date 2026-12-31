@@ -229,17 +229,18 @@ describe('the new book', () => {
     for (let s = 0; s < 45; s++) { await wait(1000); expect(document.querySelector('[data-bet-change]')).toBeNull(); }
   }, T);
 
-  it('is named as the reason when the bet is gone because of it', async () => {
+  it('is not blamed in that line when the bet is gone: the card has the reason, here a bet that is too small', async () => {
     await open();
     await estimate();
     await until(() => suggested());
     shop.size = 1; // 41¢, and the smallest bet is $1
     await until(() => !suggested());
+    expect(page()).toContain('is below minimum practical size ($1).');
     await wait(11_000);
-    expect(document.querySelector('[data-bet-change]').textContent).toMatch(/^Was \$\d+ at .+\. The order book changed\.$/);
+    for (let s = 0; s < 30; s++) { await wait(1000); expect(document.querySelector('[data-bet-change]').textContent).toMatch(/^Was \$\d+ at [^.]+\.$/); }
   }, T);
 
-  it('is not named as the reason when the bet is gone for another one, which the card gives', async () => {
+  it('is not blamed when there is no reliable price', async () => {
     await open();
     await estimate();
     await until(() => suggested());
@@ -250,7 +251,7 @@ describe('the new book', () => {
     for (let s = 0; s < 30; s++) { await wait(1000); expect(document.querySelector('[data-bet-change]').textContent).toMatch(/^Was \$\d+ at [^.]+\.$/); }
   }, T);
 
-  it('is not named as the reason when the bet is gone because no new one came', async () => {
+  it('is not blamed when no new one came', async () => {
     await open();
     await estimate();
     await until(() => suggested());
