@@ -239,6 +239,28 @@ describe('the new book', () => {
     expect(document.querySelector('[data-bet-change]').textContent).toMatch(/^Was \$\d+ at .+\. The order book changed\.$/);
   }, T);
 
+  it('is not named as the reason when the bet is gone for another one, which the card gives', async () => {
+    await open();
+    await estimate();
+    await until(() => suggested());
+    await sayLive({ event_type: 'best_bid_ask', asset_id: `${id}1`, best_bid: '0.2', best_ask: '0.8', timestamp: String(Date.now() + 60_000) });
+    await until(() => !suggested());
+    expect(page()).toContain('This market has no reliable price now.');
+    await wait(11_000);
+    for (let s = 0; s < 30; s++) { await wait(1000); expect(document.querySelector('[data-bet-change]').textContent).toMatch(/^Was \$\d+ at [^.]+\.$/); }
+  }, T);
+
+  it('is not named as the reason when the bet is gone because no new one came', async () => {
+    await open();
+    await estimate();
+    await until(() => suggested());
+    shop.ok = 500;
+    await wait(80_000);
+    expect(suggested()).toBeNull();
+    expect(page()).toContain('out of date');
+    expect(document.querySelector('[data-bet-change]').textContent).toMatch(/^Was \$\d+ at [^.]+\.$/);
+  }, T);
+
   it('changes neither your estimate, nor the side you chose, nor what you are typing, and saves no new version', async () => {
     await open();
     await estimate();
@@ -523,6 +545,19 @@ describe('no download', () => {
     await release();
     expect(tableSize()).toBe('80');
     expect(page()).not.toContain('could not be loaded');
+  }, T);
+
+  it('is lost because a pause begins during a reload and you switch away and back', async () => {
+    const side = (name) => act(async () => { fireEvent.click(screen.getAllByRole('button', { name })[0]); });
+    await open();
+    shop.hold = true; shop.size = 80;
+    await until(() => shop.running === 1);
+    await act(async () => { triggerClobRateLimit(429); });
+    await side('No');
+    await side('Yes');
+    expect(tableSize()).toBe('1.0K');
+    await release();
+    expect(tableSize()).toBe('80');
   }, T);
 
   it('is promised for a side that you switch to during a pause: it could not be loaded, also while the other side loads', async () => {

@@ -10,7 +10,7 @@ function hiddenCause(was, now) {
   if (was.settings !== now.settings) return 'Your settings changed in another tab.';
   if (was.holdings !== now.holdings) return 'Your holdings changed.';
   // It renews itself every 20 seconds, with its age beside it. So that needs words only when the bet is gone
-  if (now.bet === 0 && was.book !== now.book && cents(was.cost) === cents(now.cost)) return 'The order book changed.';
+  if (now.bet === 0 && now.book && was.book !== now.book && cents(was.cost) === cents(now.cost)) return 'The order book changed.';
   return null;
 }
 
@@ -27,7 +27,7 @@ function costText(was, now) {
  *
  * @param {object} now
  *   bet: whole dollars, 0 for none; cost: of a share, 0 to 1; settings, holdings: as text;
- *   book: the order book; blocked: whether the reason that there is none is said already;
+ *   book: the order book, or null while something else prevents a bet; blocked: whether the reason that there is none is said already;
  *   off: say nothing at all
  * @returns {[string|null, function]} the line, and what to call when the user changes something
  */

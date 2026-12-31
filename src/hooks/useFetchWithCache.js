@@ -89,9 +89,8 @@ export function useFetchWithCache({
     if (key && !force) {
       const { data: cached, ts } = cacheEntry(key) ?? {};
       if (cached) {
-        latestRef.current.set(key, mine);
         setEntry({ key, data: cached, ts });
-        setRequest(null); // supersedes any request still in flight
+        setRequest(null); // one that still runs is a later one, so its answer counts
         onSuccess?.(cached, { cached: true });
         return;
       }
