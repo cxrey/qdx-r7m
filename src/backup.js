@@ -8,14 +8,13 @@
  * file is added or, when the browser is out of space, nothing.
  */
 import { PREFIX as ESTIMATE_PREFIX, BACKUP_PREFIX as ESTIMATE_COPY } from './estimates';
-import { SETTINGS_KEY, SETTINGS_BACKUP_PREFIX as SETTINGS_COPY, JOURNAL_KEY, JOURNAL_BACKUP_PREFIX } from './KellyEngine';
-import { AUTO_KEY, keepSetting, readSetting } from './keptSettings';
+import { SETTINGS_BACKUP_PREFIX as SETTINGS_COPY, JOURNAL_KEY, JOURNAL_BACKUP_PREFIX } from './KellyEngine';
+import { AUTO_KEY, LAST_EXPORT_KEY, SETTINGS_KEY, WALLET_KEY, keepSetting, readSetting } from './keptSettings';
 import { whyNotStored } from './storageFailure';
-import { MANUAL_KEY, MANUAL_BACKUP_PREFIX, WALLET_KEY } from './PortfolioEngine';
+import { MANUAL_KEY, MANUAL_BACKUP_PREFIX } from './PortfolioEngine';
 
 const APP = 'polymarket-scanner';
 const FORMAT = 1;
-export const LAST_EXPORT_KEY = 'polymarket-scanner-last-export';
 const REMIND_AFTER_MS = 7 * 86_400_000;
 
 const isOurs = (key) => /^(pm_|polymarket[-_])/.test(key) && key !== LAST_EXPORT_KEY;

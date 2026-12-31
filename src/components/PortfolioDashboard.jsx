@@ -13,7 +13,8 @@ import { priceNow } from '../priceMemory';
 import { daysLeftText } from '../utils/daysLeft';
 import { sideLabel } from '../estimates';
 import { wonText } from '../messageText';
-import { onManualPositionsChange, unreadablePositions, WALLET_KEY } from '../PortfolioEngine';
+import { onManualPositionsChange, unreadablePositions } from '../PortfolioEngine';
+import { WALLET_KEY } from '../keptSettings';
 import NotSaved from './NotSaved';
 
 const VALID_ADDRESS = /^0x[a-fA-F0-9]{40}$/;

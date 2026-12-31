@@ -2,6 +2,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { ESLint } from 'eslint';
 import { describe, it, expect } from 'vitest';
+import { notReported } from '../../lint/reportedChanges';
+import { keepSetting } from '../keptSettings';
 
 const eslint = new ESLint();
 const ruleIds = ['app/keep-saved-data', 'no-restricted-syntax'];
@@ -28,25 +30,42 @@ describe('saved data is never deleted', () => {
     "delete localStorage.pm_kelly_journal;",
     "delete localStorage['pm_kelly_journal'];",
     "delete window.localStorage['pm_kelly_journal'];",
+    "localStorage.setItem('pm_kelly_journal', '[]');",
+    "window.localStorage.setItem('pm_kelly_journal', '[]');",
+    "localStorage.pm_kelly_journal = '[]';",
+    "localStorage['pm_kelly_journal'] = '[]';",
   ])('lint fails in app code on: %s', async (code) => {
     const messages = await said(code, NEW);
     expect(messages.length).toBeGreaterThan(0);
-    for (const message of messages) expect(message).toMatch(/Correct .* keepSetting in src\/keptSettings\.js/);
+    for (const message of messages) expect(message).toMatch(/^Never .*(Correct it by adding|keepSetting in src\/keptSettings\.js)/);
   });
 
-  it.each(["localStorage.setItem('a', 'b');", 'const seen = new Map(); seen.clear();', "const o = { a: 1 }; delete o.a;"])('and accepts: %s', async (code) => {
+  it.each(["localStorage.getItem('a');", "sessionStorage.removeItem('a');", 'const seen = new Map(); seen.clear();', "const o = { a: 1 }; delete o.a;"])('and accepts: %s', async (code) => {
     expect(await said(code, NEW)).toEqual([]);
   });
 
-  it('in every file of the app, apart from the three that may', async () => {
+  it('in every file of the app: only those that own saved data write it, three of them remove something, each in one place, and none clears', async () => {
     const app = allFiles.filter((f) => !/^src\/__(tests|benchmarks)__\//.test(f));
     expect(app.length).toBeGreaterThan(80);
-    const free = [];
-    for (const file of app) if ((await said("localStorage.removeItem('x');", file)).length === 0) free.push(file);
-    // One setting that the user empties, the undoing of an import that failed, and public trades that old versions stored
-    expect(free.sort()).toEqual(['src/TradeFlowEngine.js', 'src/backup.js', 'src/keptSettings.js']);
-    for (const file of free) expect(await said('const f = (raw) => raw.outcomePrices; f();', file)).not.toEqual([]); // the other rule still holds there
-  }, 30_000);
+    const may = { write: [], remove: [], clear: [] };
+    for (const file of app) {
+      if ((await said("localStorage.setItem('x', 'y');", file)).length === 0) may.write.push(file);
+      if ((await said("localStorage.removeItem('x');", file)).length === 0) may.remove.push(file);
+      if ((await said('localStorage.clear();', file)).length === 0 || (await said('delete localStorage.x;', file)).length === 0) may.clear.push(file);
+    }
+    expect(may.write.sort()).toEqual(['KellyEngine', 'PortfolioEngine', 'TradeFlowEngine', 'backup', 'estimates', 'keptSettings', 'messages', 'resultWatch', 'storedNotes'].map((name) => `src/${name}.js`));
+    // Other people's trades that old versions stored, the undoing of an import that failed, and a wallet's address that the user empties
+    expect(may.remove.sort()).toEqual(['src/TradeFlowEngine.js', 'src/backup.js', 'src/keptSettings.js']);
+    for (const file of may.remove) expect(readFileSync(file, 'utf8').match(/removeItem/g), file).toHaveLength(1);
+    expect(may.clear).toEqual([]);
+  }, 60_000);
+
+  it('through keepSetting: it takes only settings, and empties only the address of the wallet', () => {
+    for (const key of ['pm_kelly_journal', 'polymarket-portfolio-manual', 'pm_estimates:1', 'anything']) {
+      for (const text of [null, '[]']) expect(() => keepSetting(key, text), key).toThrow(/is no setting/);
+    }
+    expect(() => keepSetting('pm_kelly_settings', null)).toThrow(/cannot be emptied/);
+  });
 });
 
 describe('no test is switched off', () => {
@@ -66,6 +85,11 @@ describe('no test is switched off', () => {
     "it.concurrent.skip('a', () => {});",
     "it['skip']('a', () => {});",
     "it('a', { skip: true }, () => {});",
+    "it('a', { 'skip': true }, () => {});",
+    "it.concurrent('a', { skip: true }, () => {});",
+    "it.each([1])('a', { skip: true }, () => {});",
+    "it('a');",
+    "describe('a');",
     "it('a', { fails: true }, () => {});",
     "it('a', ({ skip }) => { skip(); });",
     "it('a', (context) => { context.skip(); });",
@@ -76,8 +100,9 @@ describe('no test is switched off', () => {
   });
 
   it('in every test file, and accepts the tests there are', async () => {
-    const files = allFiles.filter((f) => f.startsWith('src/__tests__/'));
+    const files = allFiles.filter((f) => f.startsWith('src/__tests__/') || /\.(test|spec)\./.test(f));
     expect(files.length).toBeGreaterThan(90);
+    for (const file of ['src/new.test.js', 'src/components/new.spec.jsx', 'src/__tests__/new.test.jsx', 'research/new.test.js']) expect(await said("it.skip('a', () => {});", file), file).not.toEqual([]);
     for (const file of files) {
       expect(await said("it.skip('a', () => {});", file), file).not.toEqual([]);
       expect(await said(readFileSync(file, 'utf8'), file), file).toEqual([]);
@@ -89,6 +114,28 @@ describe('no test is switched off', () => {
     expect(readFileSync('vite.config.js', 'utf8')).not.toMatch(/\btest\s*:|vitest/); // no settings: every test file runs
     expect(readdirSync('.').filter((name) => /^vitest\./.test(name))).toEqual([]);
     expect(readFileSync('.github/workflows/tests.yml', 'utf8')).toMatch(/^ {6}- run: npm test$/m);
+  });
+});
+
+describe('a pull request that changes tests or checks says so', () => {
+  const REPORT = '# Fix\n\nText.\n\n## Changes to tests and checks\n\n- One test more.\n\n## Other\n\nText.';
+
+  it.each([
+    ['src/__tests__/a.test.js'], ['src/__tests__/helpers/app.js'], ['src/new.spec.jsx'], ['lint/oneMiddle.js'], ['eslint.config.js'], ['vite.config.js'], ['.github/workflows/tests.yml'],
+  ])('%s', (file) => {
+    const nothing = [null, '', 'Fixes a bug. Changes to tests and checks: one.', '## Changes to tests and checks\n\n## Other\n\nText.', '## Changes to tests and checks'];
+    for (const body of nothing) expect(notReported(['src/App.jsx', file], body)).toMatch(/"## Changes to tests and checks"/);
+    expect(notReported(['src/App.jsx', file], REPORT)).toBeNull();
+    expect(notReported([file], REPORT.replaceAll('\n', '\r\n'))).toBeNull(); // as GitHub sends it
+  });
+
+  it('one that changes none needs no report', () => expect(notReported(['src/App.jsx', 'README.md', 'package.json'], null)).toBeNull());
+
+  it('GitHub asks at each push and each change of the description', () => {
+    const workflow = readFileSync('.github/workflows/report.yml', 'utf8');
+    expect(workflow).toMatch(/^on:\n {2}pull_request:\n {4}types: \[opened, edited, reopened, synchronize\]\n\n/m);
+    expect(workflow).toMatch(/^ {6}- run: git diff --name-only HEAD\^1 HEAD \| node lint\/reportedChanges\.js\n {8}env:\n {10}BODY: \$\{\{ github\.event\.pull_request\.body \}\}$/m);
+    expect(workflow).not.toMatch(/continue-on-error|\bif:/);
   });
 });
 

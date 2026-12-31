@@ -1,6 +1,6 @@
 /** BackupPanel.jsx — export and import of everything the user saved. */
 import { useRef, useState } from 'react';
-import { LAST_EXPORT_KEY } from '../backup';
+import { LAST_EXPORT_KEY } from '../keptSettings';
 import NotSaved from './NotSaved';
 
 const count = (n, one, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;

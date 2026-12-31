@@ -1,0 +1,21 @@
+# Whether the description of a pull request reports its changes to tests and checks.
+name: Report
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # the pull request as merged, and what it is merged into
+      - run: git diff --name-only HEAD^1 HEAD | node lint/reportedChanges.js
+        env:
+          BODY: ${{ github.event.pull_request.body }}

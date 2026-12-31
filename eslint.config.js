@@ -24,7 +24,9 @@ const OFF = '/^(skip|only|todo|fails|skipIf|runIf)$/'
 const switchedOff = [
   `MemberExpression[property.name=${OFF}]`,
   `MemberExpression[property.value=${OFF}]`,
-  `CallExpression[callee.name=/^(it|test|describe)$/] > ObjectExpression > Property[key.name=${OFF}]`,
+  `CallExpression > ObjectExpression > Property[key.name=${OFF}]`,
+  `CallExpression > ObjectExpression > Property[key.value=${OFF}]`,
+  'CallExpression[callee.name=/^(it|test|describe)$/][arguments.length=1]',
   `ObjectPattern > Property[key.name=${OFF}]`,
 ].map((selector) => ({
   selector,
@@ -68,9 +70,11 @@ export default defineConfig([
   // Each is done in one place: see onePlaceForPrices.test.js
   { ...except('src/utils/outcomes.js'), rules: { 'no-restricted-syntax': ['error', ...rawPrices] } },
   { ...except('src/utils/quotePrice.js'), plugins: { app }, rules: { 'app/one-middle': 'error' } },
-  // The three may: a setting that the user empties, an import that failed, and other people's trades that old versions of the app stored
-  { ...except('src/keptSettings.js', 'src/backup.js', 'src/TradeFlowEngine.js'), plugins: { app }, rules: { 'app/keep-saved-data': 'error' } },
-  { files: ['src/__tests__/**/*.js'], rules: { 'no-restricted-syntax': ['error', ...switchedOff] } },
+  // Saved data: `remove` is for a wallet's address that the user empties, an import that failed, and other people's trades that old versions stored
+  { ...APP, plugins: { app }, rules: { 'app/keep-saved-data': 'error' } },
+  { files: ['KellyEngine', 'PortfolioEngine', 'estimates', 'messages', 'resultWatch', 'storedNotes'].map((name) => `src/${name}.js`), rules: { 'app/keep-saved-data': ['error', { write: true }] } },
+  { files: ['keptSettings', 'backup', 'TradeFlowEngine'].map((name) => `src/${name}.js`), rules: { 'app/keep-saved-data': ['error', { write: true, remove: true }] } },
+  { files: ['src/__tests__/**/*.{js,jsx}', '**/*.{test,spec}.{js,jsx}'], rules: { 'no-restricted-syntax': ['error', ...switchedOff] } },
   {
     // Benchmarks run under Node (tsx), not the browser
     files: ['src/__benchmarks__/**/*.js'],

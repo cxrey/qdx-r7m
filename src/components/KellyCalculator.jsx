@@ -10,7 +10,6 @@ import {
   getKellySettings,
   saveKellySettings,
   areKellySettingsUnreadable,
-  SETTINGS_KEY,
   onKellySettingsChange,
   saveJournalEntry,
   calculateKellyAtExecution,
@@ -18,6 +17,7 @@ import {
 import { allInCost } from '../executionCost';
 import { isFeeKnown } from '../feeCalculator';
 import { formatPrice, whenText } from '../formatters';
+import { SETTINGS_KEY } from '../keptSettings';
 import { holdingsKey } from '../PortfolioEngine';
 import { useBetChange } from '../hooks/useBetChange';
 import NotSaved from './NotSaved';
