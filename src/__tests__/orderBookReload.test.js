@@ -302,7 +302,11 @@ describe('a reload that fails', () => {
     shop.ok = 429;
     await act(async () => { fireEvent.click(screen.getByTitle('Refresh')); });
     shop.ok = true;
-    for (let s = 0; s < 55; s++) { await wait(1000); expect(page()).toContain('last reload failed'); }
+    for (let s = 0; s < 55; s++) {
+      if (s === 10) await act(async () => { fireEvent.click(screen.getByTitle('Refresh')); });
+      await wait(1000);
+      expect(page()).toContain('last reload failed');
+    }
     expect(await count(() => wait(7000))).toBe(1);
     expect(page()).not.toContain('last reload failed');
   }, T);
@@ -315,6 +319,23 @@ describe('a reload that fails', () => {
     await until(() => tableSize());
   }, T);
 });
+
+it('an answer that was on its way while the computer slept is as old as the question: no bet from it, and a new one at once', async () => {
+  await open();
+  await estimate();
+  await until(() => suggested());
+  shop.hold = true;
+  await until(() => shop.running === 1);
+  const from = downloads.length;
+  await act(async () => { vi.setSystemTime(Date.now() + 3_600_000); document.dispatchEvent(new Event('visibilitychange')); });
+  await act(async () => { shop.waiting.splice(0).forEach((resolve) => resolve()); await vi.advanceTimersByTimeAsync(0); });
+  expect(suggested()).toBeNull();
+  expect(age()).toBe('60 min old');
+  await wait(1000);
+  expect(downloads.length - from).toBe(1);
+  await release();
+  expect(suggested()).not.toBeNull();
+}, T);
 
 describe('no download', () => {
   it('while the tab is hidden, and one when it returns', async () => {
@@ -365,7 +386,8 @@ describe('no download', () => {
     await wait(500); // the one that is on its way
     expect(await count(() => wait(30_000))).toBe(0);
     await setHidden(false);
-    await until(() => new Set(downloads.map(({ token }) => token)).size === 10);
+    await wait(5_000);
+    expect(new Set(downloads.map(({ token }) => token)).size).toBe(10);
     id += 100;
   }, T);
 
@@ -457,6 +479,16 @@ describe('no download', () => {
     stop();
   }, T);
 
+  it('is lost because a pause begins while it runs and the button is pressed', async () => {
+    await open();
+    shop.hold = true; shop.size = 80;
+    await until(() => shop.running === 1);
+    await act(async () => { triggerClobRateLimit(429); });
+    await act(async () => { fireEvent.click(screen.getByTitle('Refresh')); });
+    await release();
+    expect(tableSize()).toBe('80');
+  }, T);
+
   it('is left out because the clock of the computer was put back: the age of the book is not known then', async () => {
     await open();
     await wait(3000);
@@ -530,6 +562,37 @@ describe('an answer that comes too late', () => {
 });
 
 describe('beside the reload button', () => {
+  it('the age counts from the start of a download, also for whoever joins it later', async () => {
+    await open();
+    shop.hold = true;
+    await until(() => shop.running === 1);
+    const begun = Date.now();
+    await wait(4000);
+    expect(await count(async () => { fireEvent.click(screen.getByTitle('Refresh')); await wait(100); })).toBe(0);
+    await release();
+    await wait(1000);
+    expect(parseInt(age(), 10)).toBeGreaterThanOrEqual(Math.floor((Date.now() - begun) / 1000) - 1);
+  }, T);
+
+  it('the age counts from the start of a download that pointing at the row began, also when it is opened again', async () => {
+    id += 10;
+    ctl.markets = [loaded(id)];
+    shop.hold = true;
+    render(h(App));
+    await until(() => shop.running === 1); // for the Spread column
+    await wait(3000);
+    await openMarket(id);
+    await wait(1000);
+    const asked = downloads.at(-1).at;
+    await release();
+    const close = () => act(async () => { fireEvent.click(document.querySelector('.market-row').firstChild); });
+    for (let i = 0; i < 2; i++) {
+      await wait(1000);
+      expect(parseInt(age(), 10)).toBeGreaterThanOrEqual(Math.floor((Date.now() - asked) / 1000) - 1);
+      await close(); await wait(500); await close(); await wait(500);
+    }
+  }, T);
+
   it('the age counts from when the book was asked for, as nobody knows when on the way it was true', async () => {
     await open();
     shop.hold = true;

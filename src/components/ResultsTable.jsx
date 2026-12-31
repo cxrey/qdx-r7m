@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, lazy, Suspense, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { List, useDynamicRowHeight } from 'react-window';
 import MarketRow from './MarketRow';
@@ -28,8 +28,7 @@ if (typeof window !== 'undefined') {
   }
 }
 
-/** No order book is asked for while the website wants fewer requests, or while nobody sees the page. */
-const noBooksNow = () => document.hidden || isClobRateLimited();
+const onVisibility = (listener) => { document.addEventListener('visibilitychange', listener); return () => document.removeEventListener('visibilitychange', listener); };
 
 // LRU insert into spread cache Map (ref-based, no state)
 function updateSpreadCache(ref, marketId, value) {
@@ -61,7 +60,6 @@ function startBatch({ abortRef, queueRef, toFetch, batchFn, cacheAdapter, startD
       signal: controller.signal,
       cancelled: () => cancelled,
       acquireSlot: acquireClobSlot,
-      isRateLimited,
       maxItems: toFetch.length,
     });
     if (result.fetched > 0 && !cancelled) onFetched();
@@ -311,16 +309,17 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
 
   // Background batch fetch order books for visible rows
   const { start, stop } = visibleRange;
+  const hidden = useSyncExternalStore(onVisibility, () => document.hidden); // nobody sees the page: a batch stops, and starts again on return
   useEffect(() => startBatch({
     abortRef: batchAbortRef,
     queueRef: batchQueueRef,
-    toFetch: marketsRef.current.slice(start, stop + 1).filter((m) => needsSpread(m, (id) => spreadCacheRef.current.has(id))).slice(0, 25),
+    toFetch: hidden ? [] : marketsRef.current.slice(start, stop + 1).filter((m) => needsSpread(m, (id) => spreadCacheRef.current.has(id))).slice(0, 25),
     batchFn: runSpreadBatch,
     cacheAdapter: { has: (id) => spreadCacheRef.current.has(id), set: (id, v) => updateSpreadCache(spreadCacheRef, id, v) },
     startDelay: SPREAD_BATCH_START,
-    isRateLimited: noBooksNow,
+    isRateLimited: isClobRateLimited,
     onFetched: redraw,
-  }), [start, stop, listKey, redraw]);
+  }), [start, stop, listKey, hidden, redraw]);
 
   // Background batch fetch trade flow
   useEffect(() => startBatch({
@@ -345,7 +344,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
 
     // Spreads are CLOB requests (breaker + free slot needed); trade flow is a
     // Data API request with its own pause. Neither blocks the other.
-    const spreadBlocked = () => noBooksNow() || !hasClobSlotAvailable();
+    const spreadBlocked = () => document.hidden || isClobRateLimited() || !hasClobSlotAvailable();
 
     const doGapFill = async () => {
       if (cancelled || running) {

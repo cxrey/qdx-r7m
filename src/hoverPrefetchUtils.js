@@ -80,7 +80,7 @@ export function createHoverPrefetcher(opts = {}) {
               if (signal.aborted) return;
             }
             const data = await downloadBook(market);
-            if (data) cacheSet(bookKey, data, PREFETCHED_BOOK_TTL);
+            if (data) cacheSet(bookKey, data, PREFETCHED_BOOK_TTL, data.askedAt);
           } catch (err) {
             if (err?.name !== 'AbortError') onError(err);
           } finally {

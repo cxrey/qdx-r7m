@@ -95,7 +95,7 @@ describe('module 11: hover prefetch and panel cache', () => {
     given(fetchOrderBook.mock.calls.length === 1, 'the prefetch is under way');
     const { result } = renderHook(() => useFetchWithCache({ cacheKey: bookCacheKey('dup-yes'), cacheTtl: BOOK_CACHE_TTL, fetcher: () => downloadBook(m) }));
     await act(async () => { result.current.refetch(); await vi.advanceTimersByTimeAsync(5000); });
-    given(result.current.data === book, 'the panel has the book');
+    given(result.current.data?.bids === book.bids, 'the panel has the book');
     expect(fetchOrderBook).toHaveBeenCalledTimes(1);
   });
 

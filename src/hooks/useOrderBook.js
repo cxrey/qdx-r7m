@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
-import { isClobRateLimited } from '../clobRateLimit';
 import { bookCacheKey, BOOK_CACHE_TTL } from '../detailPanelData';
 import { downloadBook, useNoBook, MISSING_BOOK } from '../orderBooks';
 import { BOOK_MAX_AGE, isOutside, orderBookProblem } from '../utils/orderBookStatus';
@@ -52,9 +51,9 @@ export function useOrderBook(market, side, onBook) {
   }, [refetch, token, none]);
 
   const reload = useCallback(() => refetch({ force: true }), [refetch]);
-  /** Reload now, unless there is nothing to load, nobody to see it, or the website asked for fewer requests. */
+  /** Reload now, unless there is nothing to load or nobody to see it. useFetchWithCache holds it back while the website asks for fewer requests. */
   const reloadIfSeen = useEffectEvent(() => {
-    if (token && !none && !document.hidden && !isClobRateLimited()) reload();
+    if (token && !none && !document.hidden) reload();
   });
 
   // Price and book come from two connections, and the app draws prices once a

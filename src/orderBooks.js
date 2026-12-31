@@ -31,6 +31,8 @@ const running = new Map(); // token ID → the download of its book, which whoev
 /**
  * The order book of a side of a market, or null if that failed or if it is
  * known that there is none. The price that it means is passed on.
+ * @returns {Promise<{ bids, asks, none, askedAt }|null>} askedAt: when the download began (ms),
+ *   also for whoever asked while it was running
  */
 export function downloadBook(market, side = 'YES') {
   if (hasNoBook(market)) return Promise.resolve(null);
@@ -40,7 +42,9 @@ export function downloadBook(market, side = 'YES') {
 }
 
 async function download(market, side, token) {
-  const book = await fetchOrderBook(token);
+  const askedAt = Date.now();
+  const answer = await fetchOrderBook(token);
+  const book = answer && { ...answer, askedAt };
   if (book?.none && !missing.has(market.id)) { missing.add(market.id); tell(); }
   reportBook(market, side, book);
   return book;
