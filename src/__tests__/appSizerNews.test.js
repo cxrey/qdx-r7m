@@ -20,6 +20,8 @@ import { ctl, site, setUp, loaded, wait, until, price, closeOnSite, hold, openMa
 let id = 2000; // a new market each time: order books are kept between tests
 const SETTINGS = { bankroll: 1000, maxPositionPct: 100, maxTotalExposure: 100, minPracticalBet: 5, defaultFraction: 0.25 };
 const book = (bid, ask) => { site.answer = (url) => (url.includes('/book') ? new Response(JSON.stringify({ bids: [{ price: String(bid), size: '10000' }], asks: [{ price: String(ask), size: '10000' }] })) : null); };
+/** Offers to sell at these prices: [price, shares], cheapest first. */
+const offers = (...asks) => { site.answer = (url) => (url.includes('/book') ? new Response(JSON.stringify({ bids: [{ price: '0.39', size: '10000' }], asks: asks.map(([at, size]) => ({ price: String(at), size: String(size) })) })) : null); };
 const click = (element) => act(async () => { fireEvent.click(element); });
 const slider = () => document.querySelector('input[type="range"][min="1"][max="99"]');
 const estimate = (pct) => act(async () => { fireEvent.change(slider(), { target: { value: String(pct) } }); });
@@ -32,9 +34,11 @@ const inOtherTab = (yes, at = Date.now()) => {
   const record = getEstimates(id) ?? { marketId: String(id), question: `Will ${id} win?`, outcomes: ['Yes', 'No'], outcome: null, versions: [] };
   return otherTab(key, JSON.stringify({ ...record, versions: [...record.versions, { at: new Date(at).toISOString(), side: 'YES', yes, yesPrice: 0.4, noPrice: 0.6 }] }));
 };
-async function start({ pct = 70, expand = true } = {}) {
+/** `heldElsewhere`: shares held in the other market, `id + 5000`. */
+async function start({ pct = 70, expand = true, heldElsewhere = 0 } = {}) {
   id++;
   ctl.markets = [loaded(id), loaded(id + 5000)];
+  if (heldElsewhere) hold(id + 5000, { size: heldElsewhere });
   render(h(App));
   await wait(1000);
   await openMarket(id);
@@ -91,6 +95,46 @@ describe('the suggested bet', () => {
     book(0.39, 0.41);
     await reload();
     expect(line()).toBe(null);
+  });
+
+  describe('is gone because of a limit', () => {
+    const LIMITED = { ...SETTINGS, maxTotalExposure: 10, minPracticalBet: 10 };
+    it('while no offer changed: nothing of a cost, though the few shares left to buy would cost less each', async () => {
+      localStorage.setItem('pm_kelly_settings', JSON.stringify(LIMITED));
+      offers([0.41, 30], [0.45, 10_000]);
+      await start({ heldElsewhere: 102 });
+      expect(bet()).toBe(59); // 30 shares at 41¢ and the others at 45¢: 44.1¢ each
+      await price(id + 5000, 0.94);
+      expect(bet()).toBe(null);
+      expect(document.body.textContent).toContain('Calculated bet ($4.12) is below minimum practical size ($10).');
+      await wait(11_000);
+      expect(line()).toMatch(/^Was \$59 at [^.]+\.$/);
+    });
+
+    it('while a share costs more too, but less than the estimate: the cost is not the reason, so it is not given', async () => {
+      localStorage.setItem('pm_kelly_settings', JSON.stringify(LIMITED));
+      await start({ heldElsewhere: 102 });
+      expect(bet()).toBe(59);
+      await price(id + 5000, 0.94);
+      book(0.42, 0.44);
+      await price(id, 0.43);
+      await reload();
+      await wait(11_000);
+      expect(bet()).toBe(null);
+      expect(line()).toMatch(/^Was \$59 at [^.]+\.$/);
+    });
+  });
+
+  it('is gone because a share costs more now: both costs are of the same small order, and the new one is that on the card', async () => {
+    offers([0.41, 30], [0.45, 10_000]);
+    await start();
+    expect(document.body.textContent).toMatch(/shares at 44\.\d+c all-in/);
+    offers([0.76, 30], [0.8, 10_000]);
+    await price(id, 0.75);
+    await reload();
+    await wait(11_000);
+    expect(document.body.textContent).toContain('a share costs 76.00c');
+    expect(line()).toMatch(/^Was \$\d+ at [^.]+\. A share now costs 76¢, it was 41¢\.$/);
   });
 
   it('is another one because the price beside it changed: no line', async () => {

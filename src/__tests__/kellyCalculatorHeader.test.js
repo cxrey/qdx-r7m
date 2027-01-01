@@ -25,6 +25,20 @@ describe('KellyCalculator collapsed header', () => {
     expect(screen.getByText('~$10 suggested')).toBeTruthy();
   });
 
+  // Each is what the open sizer says in place of a bet
+  it.each([
+    ['a bet below the smallest one', 35, 797, 'Calculated bet ($3.00) is below minimum practical size ($5).'],
+    ['no room under the limits', 35, 800, 'Your own limits leave no room for a bet.'],
+    ['an estimate that is not above the cost', 25, 0, 'Your estimate is not above the market price: you say 25.0%, and a share costs 30.00c, fees included.'],
+  ])('%s: suggests nothing and says why, in the words of the open sizer', (_, pct, totalValue, reason) => {
+    render(h(KellyCalculator, { market, portfolio: { hasPortfolio: true, summary: { totalValue } } }));
+    enterEstimate(pct);
+    expect(screen.queryByText(/suggested$/)).toBeNull();
+    expect(screen.getByText(`no bet: ${reason}`)).toBeTruthy();
+    fireEvent.click(screen.getByText('expand'));
+    expect(document.body.textContent).toContain(reason);
+  });
+
   it('without a portfolio, shows the unconstrained Kelly size', () => {
     render(h(KellyCalculator, { market, portfolio: null }));
     enterEstimate(35);
