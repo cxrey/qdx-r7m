@@ -129,17 +129,18 @@ describe('after a live update', () => {
 
 describe('the last trade', () => {
   const c = { ...PRICE_CASES[2], id: 1203 }; // not opened in another test: its trades would be known already
-  beforeEach(() => { bookOf.set('1203', c); bookOf.set('1210', PRICE_CASES[9]); });
+  beforeEach(() => { bookOf.set('1203', c); bookOf.set('1210', PRICE_CASES[9]); bookOf.set('1211', PRICE_CASES[9]); });
   const at = () => Math.floor(Date.now() / 1000);
 
   it('has its time once the website said it, whichever side was traded', async () => {
     const year = new Date().getFullYear() + 1;
-    vi.setSystemTime(new Date(year, 0, 3, 12)); // so one trade is of today, and one of the year before
-    ctl.markets = [loaded(c.id, listedAs(c)), loaded(1210, listedAs(PRICE_CASES[9]))];
-    const [trade1, trade2] = [at() - 3600, at() - 5 * 86_400];
+    vi.setSystemTime(new Date(year, 0, 3, 12)); // so one trade is of today, one of this year and one of the year before
+    ctl.markets = [loaded(c.id, listedAs(c)), loaded(1210, listedAs(PRICE_CASES[9])), loaded(1211, listedAs(PRICE_CASES[9]))];
+    const [trade1, trade2, trade3] = [at() - 3600, at() - 5 * 86_400, at() - 86_400];
     tradesOf.set(ctl.markets[0].conditionId, [v2Trade({ token_id: `${c.id}1`, condition_id: ctl.markets[0].conditionId, price: 0.02, timestamp: trade1 })]);
     // Nobody traded Yes since: the list does not have the newer trade of No
     tradesOf.set(ctl.markets[1].conditionId, [v2Trade({ token_id: '12102', condition_id: ctl.markets[1].conditionId, outcome: 'No', outcome_index: 1, price: 0.9, timestamp: trade2 })]);
+    tradesOf.set(ctl.markets[2].conditionId, [v2Trade({ token_id: '12112', condition_id: ctl.markets[2].conditionId, outcome: 'No', outcome_index: 1, price: 0.9, timestamp: trade3 })]);
     render(h(App));
     await ready(c.id);
     await until(() => /last trade .+/.test(rowPrices(c.id).yes.text));
@@ -148,6 +149,8 @@ describe('the last trade', () => {
     await until(() => /last trade .+/.test(rowPrices(1210).yes.text));
     expect(rowPrices(1210).yes.text).toBe(`10¢ last trade Dec 29, ${year - 1}, 12:00 PM`);
     expect(rowPrices(1210).no.text).toBe(`90¢ last trade Dec 29, ${year - 1}, 12:00 PM`);
+    await until(() => /last trade .+/.test(rowPrices(1211).yes.text));
+    expect(rowPrices(1211).yes.text).toBe('10¢ last trade Jan 2, 12:00 PM');
   }, T);
 
   // The website's list has only the last trade of Yes: until the trades are downloaded, an older one is on screen
