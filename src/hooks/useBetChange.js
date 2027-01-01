@@ -24,12 +24,14 @@ function costText(was, now) {
  * those is what a later change is measured by.
  *
  * @param {object} now
- *   bet: whole dollars, 0 for none; cost: of a share, 0 to 1; settings, holdings: as text;
- *   blocked: whether the reason that there is none is said already;
+ *   bet: whole dollars, 0 for none; settings, holdings: as text;
+ *   shareCost: of a share in a small order, 0 to 1. Not of the bet: a smaller one
+ *     costs less a share, though no price changed;
+ *   tooExpensive: whether there is no bet because the estimate is not above that cost;
  *   off: say nothing at all
  * @returns {[string|null, function]} the line, and what to call when the user changes something
  */
-export function useBetChange({ bet, cost, settings, holdings, blocked, off }) {
+export function useBetChange({ bet, shareCost, tooExpensive, settings, holdings, off }) {
   const base = useRef(null); // the bet before, and what it was made of
   const [line, setLine] = useState(null);
   const [shown, setShown] = useState(false);
@@ -37,7 +39,7 @@ export function useBetChange({ bet, cost, settings, holdings, blocked, off }) {
   const restart = useCallback(() => setInputs((n) => n + 1), []);
 
   useEffect(() => {
-    const now = { bet, cost, settings, holdings, inputs };
+    const now = { bet, shareCost, settings, holdings, inputs };
     const was = base.current;
     const cause = was && hiddenCause(was, now);
     const isNew = !was || was.inputs !== inputs;
@@ -47,9 +49,9 @@ export function useBetChange({ bet, cost, settings, holdings, blocked, off }) {
       return;
     }
     was.at ??= Date.now();
-    const why = cause ?? (blocked ? null : costText(was.cost, cost));
+    const why = cause ?? (tooExpensive ? costText(was.shareCost, shareCost) : null);
     setLine([`Was $${was.bet.toLocaleString()} at ${whenText(was.at)}.`, why].filter(Boolean).join(' '));
-  }, [bet, cost, settings, holdings, blocked, off, inputs]);
+  }, [bet, shareCost, tooExpensive, settings, holdings, off, inputs]);
 
   const any = line != null;
   useEffect(() => {

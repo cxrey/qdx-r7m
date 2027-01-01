@@ -212,7 +212,7 @@ function fractionText(f) {
 const fractionNote = (kelly) => `${fractionText(kelly.fractionMultiplier)} Kelly used (your setting).`;
 
 // ── Final Sizing Output ──
-function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal, recorded, notRecorded }) {
+function FinalSizing({ kelly, constrained, noSize, settings, scenarios, quote, onJournal, recorded, notRecorded }) {
   if (!kelly || kelly.noEdge) return null;
 
   const betSize = constrained?.adjustedDollars || 0;
@@ -258,10 +258,8 @@ function FinalSizing({ kelly, constrained, settings, scenarios, quote, onJournal
         </>
       ) : (
         <div className="text-xs text-gray-500">
-          {constrained?.belowMinimum
-            ? `Calculated bet ($${betSize.toFixed(2)}) is below minimum practical size ($${settings.minPracticalBet}).`
-            : <>Your own limits leave no room for a bet.<ConstraintWarnings constraints={constrained} /></>
-          }
+          {noSize}
+          {!constrained?.belowMinimum && <ConstraintWarnings constraints={constrained} />}
         </div>
       )}
     </div>
@@ -470,6 +468,13 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
     [constrained.adjustedDollars, side, marketPrice, ask, book, bookSide, feeParams]
   );
 
+  // Why the calculation ends without a bet: open or closed, the sizer says the same
+  const noSize = !canBet || !kelly.valid ? null
+    : kelly.noEdge ? `${kelly.reason}: you say ${(sideProb * 100).toFixed(1)}%, and a share costs ${(quote.cost * 100).toFixed(2)}c, fees included.`
+      : constrained.belowMinimum ? `Calculated bet ($${constrained.adjustedDollars.toFixed(2)}) is below minimum practical size ($${settings.minPracticalBet}).`
+        : !constrained.effective ? 'Your own limits leave no room for a bet.' : null;
+  const suggests = canBet && kelly.valid && !noSize;
+
   const scenarios = useMemo(
     () => constrained.adjustedDollars > 0
       ? calculateScenarios(constrained.adjustedDollars, execQuote.cost, side, estProb, settings, marketPrice)
@@ -477,9 +482,13 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
     [constrained.adjustedDollars, execQuote.cost, side, estProb, settings, marketPrice]
   );
 
+  const shareCost = useMemo(
+    () => allInCost({ side, dollars: 0, price: marketPrice, ask, book, bookSide, feeParams }).cost,
+    [side, marketPrice, ask, book, bookSide, feeParams]
+  );
   const [betChange, restart] = useBetChange({
-    bet: canBet && kelly.valid && !kelly.noEdge && constrained.effective ? Math.round(constrained.adjustedDollars) : 0,
-    cost: execQuote.cost, settings: settingsText, holdings, blocked: !canBet, off: Boolean(closed),
+    bet: suggests ? Math.round(constrained.adjustedDollars) : 0,
+    shareCost, tooExpensive: canBet && Boolean(kelly.noEdge), settings: settingsText, holdings, off: Boolean(closed),
   });
   const betLine = betChange && <div role="status" data-bet-change className="text-xs text-amber-300">{betChange}</div>;
 
@@ -532,15 +541,15 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
         >
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-gray-400 uppercase">Position Sizer (Kelly)</span>
-            {noBetReasons.map((reason) => <span key={reason} className="text-[10px] text-amber-400">{closed ? reason : `no bet: ${reason}`}</span>)}
-            {canBet && kelly.valid && !kelly.noEdge && (
+            {(noSize ? [noSize] : noBetReasons).map((reason) => <span key={reason} className="text-[10px] text-amber-400">{closed ? reason : `no bet: ${reason}`}</span>)}
+            {suggests && (
               // The constrained size — the same number the expanded view
               // recommends (max-position cap and portfolio limits applied)
               <span className="text-[10px] text-gray-500">
                 ~${constrained.adjustedDollars.toFixed(0)} suggested
               </span>
             )}
-            {canBet && kelly.valid && !kelly.noEdge && constrained.adjustedDollars > 0 && (
+            {suggests && (
               <span className="text-[10px] text-gray-500">{fractionNote(kelly)}</span>
             )}
           </div>
@@ -660,9 +669,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
 
         {!canBet && <NoBetCard reasons={noBetReasons} />}
 
-        {canBet && kelly.noEdge && (
-          <NoBetCard reasons={[`${kelly.reason}: you say ${(sideProb * 100).toFixed(1)}%, and a share costs ${(quote.cost * 100).toFixed(2)}c, fees included.`]} />
-        )}
+        {canBet && kelly.noEdge && <NoBetCard reasons={[noSize]} />}
 
         {canBet && kelly.valid && !kelly.noEdge && (
           <>
@@ -679,6 +686,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
             <FinalSizing
               kelly={kelly}
               constrained={constrained}
+              noSize={noSize}
               settings={settings}
               scenarios={scenarios}
               quote={execQuote}

@@ -240,6 +240,20 @@ describe('the new book', () => {
     for (let s = 0; s < 30; s++) { await wait(1000); expect(document.querySelector('[data-bet-change]').textContent).toMatch(/^Was \$\d+ at [^.]+\.$/); }
   }, T);
 
+  it('leaves too few shares for a bet: the closed sizer says so too, and suggests nothing', async () => {
+    await open();
+    await estimate();
+    await until(() => suggested());
+    fireEvent.click(screen.getByText('collapse'));
+    expect(page()).toMatch(/~\$\d+ suggested/);
+    shop.size = 1;
+    await until(() => !/~\$[1-9]\d* suggested/.test(page()));
+    expect(page()).toContain('no bet: Calculated bet ($0.41) is below minimum practical size ($1).');
+    expect(page()).not.toContain('suggested');
+    await wait(11_000);
+    expect(document.querySelector('[data-bet-change]').textContent).toMatch(/^Was \$\d+ at [^.]+\.$/);
+  }, T);
+
   it('is not blamed when there is no reliable price', async () => {
     await open();
     await estimate();
