@@ -16,9 +16,8 @@ const RETRY_DELAY_MS = 1_000; // Pause before that retry, so a struggling server
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Gamma's offset pagination rejects offset > 2000 with 422 ("use /events/keyset
-// for deeper pagination"), which capped the catalog at ~2,100 events. The crawl
-// uses /events/keyset cursors instead. A cursor chain is strictly sequential, so
-// to keep the parallelism of the old 5-way offset batches, the catalog is split
+// for deeper pagination"), so the crawl uses /events/keyset cursors. A cursor
+// chain is strictly sequential. To read in parallel, the catalog is split
 // into volume bands with one cursor chain each. Edges are rough quantiles of
 // active events at or above the catalog floor (Oct 2026); uneven bands only
 // cost wall-clock time, never coverage. Bands are listed in descending volume,
@@ -166,7 +165,7 @@ async function crawlVolumeBand([volumeMin, volumeMax], events, crawl, signal) {
  */
 export async function fetchCatalog(onProgress, signal) {
   const startTime = Date.now();
-  // Fetches from /events (not /markets) to get event-level tags for fee category resolution.
+  // Fetches from /events (not /markets) to get event-level tags, which give the category.
   // Each event contains nested markets which are flattened after fetch.
   const crawl = { pages: 0, marketCount: 0, countedEvents: new Set(), rateLimited: false, onProgress };
   const bandEvents = VOLUME_BANDS.map(() => []);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 11: batch fetching and caches. See INVARIANTS.md.
+ * Conditions that the code relies on: batch fetching and caches. See INVARIANTS.md.
  */
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
@@ -12,8 +12,9 @@ vi.mock('../../api', () => ({ fetchOrderBook, fetchPriceHistory }));
 import { runGapFill, runSpreadBatch, runBatchSequential, needsSpread, resetEmptyResults, makePlainObjectCache } from '../../batchFetchUtils';
 import { createHoverPrefetcher } from '../../hoverPrefetchUtils';
 import { useFetchWithCache, cacheSet, cacheGet } from '../../hooks/useFetchWithCache';
-import { TIMEFRAMES, DEFAULT_TIMEFRAME, priceCacheKey, bookCacheKey, BOOK_CACHE_TTL } from '../../detailPanelData';
+import { TIMEFRAMES, DEFAULT_TIMEFRAME, fetchTimeframeHistory, priceCacheKey, bookCacheKey, BOOK_CACHE_TTL } from '../../detailPanelData';
 import { clearClobRateLimit } from '../../clobRateLimit';
+import { downloadBook } from '../../orderBooks';
 
 const book = { bids: [{ price: '0.49', size: '100' }], asks: [{ price: '0.51', size: '100' }] };
 const market = (id) => ({ id, clobTokenIds: [`${id}-yes`, `${id}-no`] });
@@ -86,16 +87,27 @@ describe('module 11: hover prefetch and panel cache', () => {
     expect(calls).toBe(1);
   });
 
-  broken('CAC-06', 'opening a row reuses the download its hover already started', async () => {
+  tested('CAC-06', 'opening a row reuses the download of the order book that its hover already started', async () => {
     fetchOrderBook.mockImplementation(() => new Promise((r) => setTimeout(() => r(book), 2000)));
     const m = market('dup');
     createHoverPrefetcher().hover('dup', m);
     await vi.advanceTimersByTimeAsync(500);
     given(fetchOrderBook.mock.calls.length === 1, 'the prefetch is under way');
-    const { result } = renderHook(() => useFetchWithCache({ cacheKey: bookCacheKey('dup-yes'), cacheTtl: BOOK_CACHE_TTL, fetcher: () => fetchOrderBook('dup-yes') }));
+    const { result } = renderHook(() => useFetchWithCache({ cacheKey: bookCacheKey('dup-yes'), cacheTtl: BOOK_CACHE_TTL, fetcher: () => downloadBook(m) }));
     await act(async () => { result.current.refetch(); await vi.advanceTimersByTimeAsync(5000); });
-    given(result.current.data === book, 'the panel has the book');
+    given(result.current.data?.bids === book.bids, 'the panel has the book');
     expect(fetchOrderBook).toHaveBeenCalledTimes(1);
+  });
+
+  broken('CAC-12', 'opening a row reuses the download of the price chart that its hover already started', async () => {
+    fetchPriceHistory.mockImplementation(() => new Promise((r) => setTimeout(() => r({ history: [{ t: 1, p: 0.5 }] }), 2000)));
+    createHoverPrefetcher().hover('chart', market('chart'));
+    await vi.advanceTimersByTimeAsync(500);
+    given(fetchPriceHistory.mock.calls.length === 1, 'the prefetch is under way');
+    const { result } = renderHook(() => useFetchWithCache({ cacheKey: priceCacheKey('chart-yes', DEFAULT_TIMEFRAME), clobProtected: false, fetcher: () => fetchTimeframeHistory('chart-yes', DEFAULT_TIMEFRAME) }));
+    await act(async () => { result.current.refetch(); await vi.advanceTimersByTimeAsync(5000); });
+    given(result.current.data != null, 'the panel has the chart');
+    expect(fetchPriceHistory).toHaveBeenCalledTimes(1);
   });
 
   broken('CAC-07', 'expired panel data is eventually thrown away', () => {

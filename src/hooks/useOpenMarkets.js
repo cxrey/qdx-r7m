@@ -10,24 +10,20 @@ export const MIN_LETTERS = 2;
  *
  * @param {object} opts
  * @param {object[]} opts.loaded — the markets the app has loaded
- * @param {Date|null} opts.refreshedAt — when `loaded` was last downloaded
  * @param {string} opts.words — the words searched for, '' when there are none
  * @param {boolean} opts.all — somebody asked for all of them, without words
  * @returns {{ list: OpenMarketList, open: OpenMarketList['current'] }}
  */
-export function useOpenMarkets({ loaded, refreshedAt, words, all }) {
+export function useOpenMarkets({ loaded, words, all }) {
   const [list] = useState(() => new OpenMarketList());
   const [open, setOpen] = useState(list.current);
 
   useEffect(() => list.listen(setOpen), [list]);
 
-  // Only when markets were added or removed: a price tick makes a new array too
-  const count = loaded.length;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => list.setLoaded(loaded), [list, count, refreshedAt]);
+  useEffect(() => list.setLoaded(loaded), [list, loaded]);
 
   // Not before the app has markets of its own: they are the ones searched at once
-  const wanted = count > 0 && (words.length >= MIN_LETTERS || all) ? words || 'all' : '';
+  const wanted = loaded.length > 0 && (words.length >= MIN_LETTERS || all) ? words || 'all' : '';
   useEffect(() => {
     if (wanted) list.search();
     else list.pause();

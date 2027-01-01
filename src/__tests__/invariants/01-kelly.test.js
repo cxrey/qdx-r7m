@@ -3,7 +3,7 @@ import {
   calculateKelly, calculateKellyAtExecution, calculateSensitivityTable,
   applyPortfolioConstraints, getKellySettings, getJournalEntries, getAllJournalEntries,
   saveJournalEntry, resolveJournalEntry, computeCalibrationMetrics, autoResolveJournal,
-  updateMarkouts, outcomeFromSettledMarket,
+  updateMarkouts,
 } from '../../KellyEngine';
 import { allInCost } from '../../executionCost';
 import * as cfg from '../../engineConfig';
@@ -61,7 +61,7 @@ describe('Kelly sizing', () => {
   });
 
   // KEL-05's first assertion required the average-cost formula, which is wrong when shares cost
-  // different prices. These two replace it (see INVARIANTS.md). Nothing in the search below comes
+  // different prices. These two replace it (see INVARIANTS-HISTORY.md). Nothing in the search below comes
   // from the app: it has its own fee formula, and buys from the offers itself.
   const feeOf = (price, fee) => (fee?.enabled ? fee.feeRate * (price * (1 - price)) ** fee.exponent : 0);
   const buy = (offers, dollars) => {
@@ -288,9 +288,11 @@ describe('Settings and journal storage', () => {
     expect(getJournalEntries()[0].markout1d).toBeCloseTo(10, 6);
   });
 
-  tested('KEL-23', 'outcome 0 of a market is YES', () => {
+  tested('KEL-23', 'outcome 0 of a market is YES', async () => {
     const raw = { closed: true, outcomes: '["No","Yes"]', outcomePrices: '["0","1"]' }; // Yes won
-    expect(outcomeFromSettledMarket({ side: 'YES' }, raw)).toBe('WIN');
+    saveJournalEntry({ marketId: 'm', side: 'YES', estProb: 0.6, marketPrice: 0.5 });
+    await autoResolveJournal(async () => raw, { delayMs: 0, now: NOW });
+    expect(getJournalEntries()[0].outcome).toBe('WIN');
   });
 });
 

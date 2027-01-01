@@ -6,7 +6,6 @@ import {
   calculateDepthMetrics,
 } from '../SpreadFrictionEngine';
 import { formatCents, formatPct, formatPrice, formatVolume } from '../formatters';
-import { isWideQuote } from '../utils/quotePrice';
 
 const ENTRY_SIZES = [25, 50, 100, 250, 500, 1000];
 const CYAN = '#00d4aa';
@@ -32,7 +31,7 @@ export default function SpreadFrictionCard({ bookData }) {
   const depthMetrics = useMemo(() => calculateDepthMetrics(normalizedBook), [normalizedBook]);
 
   // Between offers far apart the middle is no price, and nothing to measure a cost from
-  const hasMiddle = spreadData != null && !isWideQuote(spreadData.bestBid, spreadData.bestAsk);
+  const hasMiddle = spreadData?.midpoint != null;
 
   const yesFill = useMemo(
     () => simulateFill(normalizedBook, 'BUY_YES', selectedSize),

@@ -8,14 +8,13 @@
  * file is added or, when the browser is out of space, nothing.
  */
 import { PREFIX as ESTIMATE_PREFIX, BACKUP_PREFIX as ESTIMATE_COPY } from './estimates';
-import { SETTINGS_KEY, SETTINGS_BACKUP_PREFIX as SETTINGS_COPY, JOURNAL_KEY, JOURNAL_BACKUP_PREFIX } from './KellyEngine';
-import { AUTO_KEY, keepSetting, readSetting } from './keptSettings';
+import { SETTINGS_BACKUP_PREFIX as SETTINGS_COPY, JOURNAL_KEY, JOURNAL_BACKUP_PREFIX } from './KellyEngine';
+import { AUTO_KEY, LAST_EXPORT_KEY, SETTINGS_KEY, WALLET_KEY, keepSetting, readSetting } from './keptSettings';
 import { whyNotStored } from './storageFailure';
-import { MANUAL_KEY, MANUAL_BACKUP_PREFIX, WALLET_KEY } from './PortfolioEngine';
+import { MANUAL_KEY, MANUAL_BACKUP_PREFIX } from './PortfolioEngine';
 
 const APP = 'polymarket-scanner';
 const FORMAT = 1;
-export const LAST_EXPORT_KEY = 'polymarket-scanner-last-export';
 const REMIND_AFTER_MS = 7 * 86_400_000;
 
 const isOurs = (key) => /^(pm_|polymarket[-_])/.test(key) && key !== LAST_EXPORT_KEY;
@@ -97,9 +96,12 @@ function mergeEstimate(here, from) {
 function mergeBet(here, from) {
   const known = new Set((here.reEvaluations ?? []).map(content));
   const more = (Array.isArray(from.reEvaluations) ? from.reEvaluations : []).filter((r) => !known.has(content(r)));
-  const { resolved, outcome, resolvedAt, autoResolved, ...rest } = from;
-  const out = fill(here, rest);
-  if (!here.resolved && resolved) Object.assign(out, fill({ resolved, outcome }, { resolvedAt, autoResolved })); // the whole result, or nothing of it
+  const { resolved, outcome, resolvedAt, autoResolved, result, earlier, resolutionCheckedAt: _, ...rest } = from;
+  // What came before a result goes along only where it is the same result
+  const out = fill(here, here.resolved && here.outcome !== outcome ? rest : { ...rest, earlier });
+  // An old file has a result that the app only guessed, and has taken back here since
+  const isTakenBack = !result && here.earlier?.some((e) => e.outcome === outcome && e.resolvedAt === resolvedAt);
+  if (!here.resolved && resolved && !isTakenBack) Object.assign(out, fill({ resolved, outcome }, { resolvedAt, autoResolved, result })); // the whole result, or nothing of it
   if (more.length) out.reEvaluations = [...(here.reEvaluations ?? []), ...more];
   return out;
 }
@@ -297,7 +299,7 @@ function firstNotExported() {
   } catch { return null; }
 }
 
-/** Row 9. @returns {{ last: number|null } | null} the last export, if something was entered since that has waited for 7 days, else null */
+/** @returns {{ last: number|null } | null} the last export, if something was entered since that has waited for 7 days, else null */
 export function exportReminder(now = Date.now()) {
   const first = firstNotExported();
   return first != null && now - first >= REMIND_AFTER_MS ? { last: lastExport() } : null;

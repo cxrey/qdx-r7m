@@ -2,6 +2,7 @@
  * What an order book says: the best bid and offer, what an order of a given
  * size would fill at, and how much is on offer near the best prices.
  */
+import { middleOf } from './utils/quotePrice';
 
 // --- Order Book Normalization ---
 
@@ -45,7 +46,8 @@ export function bestOf(orderBook) {
  * The best bid and offer of a raw or normalized order book, or null when a
  * side is empty or the bid is above the offer (which is no real spread).
  * @param {{ bids: Array, asks: Array }} orderBook
- * @returns {{ bestBid: number, bestAsk: number, midpoint: number, absoluteSpread: number } | null}
+ * @returns {{ bestBid: number, bestAsk: number, midpoint: number|null, absoluteSpread: number } | null}
+ *   midpoint: null when it is no price, see middleOf
  */
 export function calculateSpread(orderBook) {
   const norm = normalizeOrderBook(orderBook);
@@ -54,7 +56,7 @@ export function calculateSpread(orderBook) {
   const bestBid = norm.bids[0].price;  // sorted desc
   const bestAsk = norm.asks[0].price;  // sorted asc
   if (bestBid > bestAsk) return null;
-  const midpoint = (bestBid + bestAsk) / 2;
+  const midpoint = middleOf(bestBid, bestAsk);
   const absoluteSpread = bestAsk - bestBid;
 
   return { bestBid, bestAsk, midpoint, absoluteSpread };
@@ -68,7 +70,7 @@ export function calculateSpread(orderBook) {
  * @param {"BUY_YES" | "BUY_NO"} side
  * @param {number} entrySize - Dollar amount to fill
  * @returns {object | null} null when the side being bought has no offers. An
- *   empty opposite side only leaves the midpoint (and costs relative to it) null.
+ *   empty or distant opposite side only leaves the midpoint (and costs relative to it) null.
  */
 export function simulateFill(orderBook, side, entrySize) {
   if (!orderBook || entrySize <= 0) return null;
@@ -78,7 +80,7 @@ export function simulateFill(orderBook, side, entrySize) {
 
   const bestBid = norm.bids[0]?.price;
   const bestAsk = norm.asks[0]?.price;
-  const midpoint = bestBid != null && bestAsk != null ? (bestBid + bestAsk) / 2 : null;
+  const midpoint = middleOf(bestBid, bestAsk);
 
   if (side === 'BUY_YES') {
     // Lift asks — already sorted ascending by price

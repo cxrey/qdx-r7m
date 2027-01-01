@@ -1,13 +1,6 @@
 /**
  * KellyCalculator.jsx — Binary Kelly Criterion position sizer.
  * Shows in expanded market detail panel.
- *
- * UI ordering (strict):
- *   1. Probability slider (your estimate)
- *   2. Sensitivity table
- *   3. Break-even question
- *   4. Scenarios
- *   5. Final $ sizing output
  */
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
@@ -17,7 +10,6 @@ import {
   getKellySettings,
   saveKellySettings,
   areKellySettingsUnreadable,
-  SETTINGS_KEY,
   onKellySettingsChange,
   saveJournalEntry,
   calculateKellyAtExecution,
@@ -25,6 +17,7 @@ import {
 import { allInCost } from '../executionCost';
 import { isFeeKnown } from '../feeCalculator';
 import { formatPrice, whenText } from '../formatters';
+import { SETTINGS_KEY } from '../keptSettings';
 import { holdingsKey } from '../PortfolioEngine';
 import { useBetChange } from '../hooks/useBetChange';
 import NotSaved from './NotSaved';
@@ -486,7 +479,7 @@ function Sizer({ market, portfolio, bookData = null, bookSide = 'YES', bookProbl
 
   const [betChange, restart] = useBetChange({
     bet: canBet && kelly.valid && !kelly.noEdge && constrained.effective ? Math.round(constrained.adjustedDollars) : 0,
-    cost: execQuote.cost, settings: settingsText, holdings, book, blocked: !canBet, off: Boolean(closed),
+    cost: execQuote.cost, settings: settingsText, holdings, blocked: !canBet, off: Boolean(closed),
   });
   const betLine = betChange && <div role="status" data-bet-change className="text-xs text-amber-300">{betChange}</div>;
 

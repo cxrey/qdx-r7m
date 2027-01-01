@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 4: market processing. See INVARIANTS.md.
+ * Conditions that the code relies on: market processing. See INVARIANTS.md.
  */
 import process from 'node:process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';

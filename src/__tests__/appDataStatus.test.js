@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** On screen: whether the prices and the market list can be trusted. Rows 7, 8 and 21 to 28. The words are in dataStatus.test.js. */
+/** On screen: whether the prices and the market list can be trusted. The words are in dataStatus.test.js. */
 import { createElement as h } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
@@ -15,7 +15,7 @@ import { messages } from '../messages';
 import { gammaPauseEnds, resetGammaPause } from '../gammaPause';
 import { clearClobRateLimit, resetBackoff } from '../ApiHealthManager';
 import { whenText } from '../formatters';
-import { ctl, site, setUp, raw, loaded, wait, until, price, rows, text, hold, openMarket } from './helpers/app';
+import { ctl, site, setUp, raw, loaded, wait, until, price, rows, text, hold, openMarket, startAtNoon } from './helpers/app';
 
 const T = 60_000;
 const MIN = 60_000;
@@ -40,8 +40,9 @@ const noSocket = () => vi.stubGlobal('WebSocket', class { static OPEN = 1; const
 beforeEach(() => { setUp(); resetGammaPause(); clearClobRateLimit(); resetBackoff(); });
 afterEach(() => { cleanup(); resetGammaPause(); clearClobRateLimit(); resetBackoff(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-describe('row 7: live prices stop', () => {
+describe('live prices stop', () => {
   it('is said at the top, on every tab, until they are back', async () => {
+    startAtNoon();
     await run();
     await until(() => top() === 'Live');
     await price(1001, 0.5);
@@ -51,8 +52,7 @@ describe('row 7: live prices stop', () => {
     await wait(5_000);
     expect(top()).toBe('Connecting…');
     await wait(7_000);
-    expect(top()).toMatch(/^No live prices since .+\. Trying again\.$/);
-    expect(top()).toContain(at.slice(0, -4));
+    expect(top()).toBe(`No live prices since ${at}. Trying again.`);
     await click(button(/^Portfolio/));
     expect(top()).toMatch(/^No live prices since/);
     await pass(6 * MIN);
@@ -73,7 +73,7 @@ describe('row 7: live prices stop', () => {
   }, T);
 });
 
-describe('row 21: the computer wakes', () => {
+describe('the computer wakes', () => {
   it('says that prices are being updated until the first new one', async () => {
     await run();
     await until(() => top() === 'Live');
@@ -86,7 +86,7 @@ describe('row 21: the computer wakes', () => {
   }, T);
 });
 
-describe('row 26: Auto off', () => {
+describe('Auto off', () => {
   it('says at once from when the prices are', async () => {
     await run();
     await until(() => top() === 'Live');
@@ -97,7 +97,7 @@ describe('row 26: Auto off', () => {
   }, T);
 });
 
-describe('row 8: prices of markets that are not on screen', () => {
+describe('prices of markets that are not on screen', () => {
   it('says that they can be old while a price filter or sort is on', async () => {
     const markets = Array.from({ length: 5_001 }, (_, i) => raw(10_001 + i));
     site.events = [{ ...events([1])[0], markets }];
@@ -160,7 +160,7 @@ describe('row 8: prices of markets that are not on screen', () => {
   }, T);
 });
 
-describe('row 22: the market list is old', () => {
+describe('the market list is old', () => {
   it('says from when it is and how many refreshes failed, until one works', async () => {
     await run();
     await until(() => rows().length === 3);
@@ -176,7 +176,7 @@ describe('row 22: the market list is old', () => {
   }, T);
 });
 
-describe('row 23: only a part of the list loads', () => {
+describe('only a part of the list loads', () => {
   it('says so with the time of the next try, until all of it has loaded', async () => {
     site.answer = (url) => (isCatalog(url) && url.includes('volume_max') ? refuse(400) : null);
     await run();
@@ -191,7 +191,7 @@ describe('row 23: only a part of the list loads', () => {
   }, T);
 });
 
-describe('row 24: the app\'s own server stops', () => {
+describe('the app\'s own server stops', () => {
   it('is said after 10 seconds, until it answers again', async () => {
     await run();
     await until(() => rows().length === 3);
@@ -214,7 +214,7 @@ describe('row 24: the app\'s own server stops', () => {
   }, T);
 });
 
-describe('row 25: the website says to slow down', () => {
+describe('the website says to slow down', () => {
   const limited = () => bars().filter((b) => b.startsWith('Polymarket asked for fewer requests.'));
   it('order books: when they load again, and the open one does so by itself', async () => {
     let refusing = true;
@@ -273,7 +273,7 @@ describe('row 25: the website says to slow down', () => {
   }, T);
 });
 
-describe('row 28: the list could not be loaded', () => {
+describe('the list could not be loaded', () => {
   it('the bar goes when a refresh in the background works', async () => {
     site.answer = (url) => (isCatalog(url) ? refuse(500) : null);
     await run();
@@ -286,7 +286,7 @@ describe('row 28: the list could not be loaded', () => {
   }, T);
 });
 
-describe('row 27: the price of a holding is old', () => {
+describe('the price of a holding is old', () => {
   const said = () => [...document.querySelectorAll('[data-old-price]')].map((e) => e.textContent);
   it('says from when it is, and one failed lookup does not discard the others', async () => {
     // Neither is in the loaded list

@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, lazy, Suspense, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { List, useDynamicRowHeight } from 'react-window';
 import MarketRow from './MarketRow';
@@ -28,6 +28,8 @@ if (typeof window !== 'undefined') {
   }
 }
 
+const onVisibility = (listener) => { document.addEventListener('visibilitychange', listener); return () => document.removeEventListener('visibilitychange', listener); };
+
 // LRU insert into spread cache Map (ref-based, no state)
 function updateSpreadCache(ref, marketId, value) {
   const cache = ref.current;
@@ -36,6 +38,42 @@ function updateSpreadCache(ref, marketId, value) {
   if (cache.size > SPREAD_CACHE_CAP) {
     cache.delete(cache.keys().next().value);  // evict oldest
   }
+}
+
+/**
+ * Fetch spreads or trades for these markets, after `startDelay` and in place of
+ * an earlier batch. `onFetched`: called when at least one arrived.
+ * → a function that stops it.
+ */
+function startBatch({ abortRef, queueRef, toFetch, batchFn, cacheAdapter, startDelay, isRateLimited, onFetched }) {
+  if (abortRef.current) abortRef.current.abort();
+  if (queueRef.current) clearTimeout(queueRef.current);
+
+  const controller = new AbortController();
+  abortRef.current = controller;
+  if (toFetch.length === 0 || isRateLimited()) return () => {};
+
+  let cancelled = false;
+  const run = async () => {
+    const result = await batchFn(toFetch, {
+      cache: cacheAdapter,
+      signal: controller.signal,
+      cancelled: () => cancelled,
+      acquireSlot: acquireClobSlot,
+      maxItems: toFetch.length,
+    });
+    if (result.fetched > 0 && !cancelled) onFetched();
+  };
+
+  queueRef.current = setTimeout(() => {
+    if (!controller.signal.aborted) run();
+  }, startDelay);
+
+  return () => {
+    cancelled = true;
+    controller.abort();
+    if (queueRef.current) clearTimeout(queueRef.current);
+  };
 }
 
 // Single source of truth for grid column layout
@@ -159,7 +197,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   }, []);
 
   // The open panel stores trades in the module-level cache; redraw to show them
-  const handleFlowData = useCallback(() => setCacheUpdateTick(t => t + 1), []);
+  const redraw = useCallback(() => setCacheUpdateTick(t => t + 1), []);
 
   // ── Virtual list sizing ──────────────────────────────────────
 
@@ -210,12 +248,12 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
   const openMarketPanel = useMemo(() => openMarket && createPortal(
     <ErrorBoundary name="MarketDetailPanel">
       <Suspense fallback={<div className="h-20 animate-pulse bg-gray-800/50 rounded" />}>
-        <MarketDetailPanel market={openMarket} news={openNews} onBookData={handleBookData} onFlowData={handleFlowData} />
+        <MarketDetailPanel market={openMarket} news={openNews} onBookData={handleBookData} onFlowData={redraw} />
       </Suspense>
     </ErrorBoundary>,
     openPanel.node,
     openMarket.id,
-  ), [openMarket, openNews, openPanel, handleBookData, handleFlowData]);
+  ), [openMarket, openNews, openPanel, handleBookData, redraw]);
 
   // When the open market moves to another row, scroll along so that it stays
   // where it was on screen, unless it had been scrolled out of view.
@@ -269,66 +307,31 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
     return () => clearTimeout(timer);
   }, [onScreenIds, onVisibleMarkets]);
 
-  // Shared batch effect setup — spread and flow effects differ only in
-  // which rows they pick, batch function, cache adapter, and start delay.
-  // Returns a cleanup function for the useEffect return.
-  function setupBatchEffect({ abortRef, queueRef, pick, batchFn, cacheAdapter, startDelay, isRateLimited }) {
-    if (abortRef.current) abortRef.current.abort();
-    if (queueRef.current) clearTimeout(queueRef.current);
-
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    const { start, stop } = visibleRange;
-    const visibleMarkets = marketsRef.current.slice(start, Math.min(stop + 1, marketsRef.current.length));
-    const toFetch = pick(visibleMarkets);
-
-    if (toFetch.length === 0 || isRateLimited()) return () => {};
-
-    let cancelled = false;
-    const run = async () => {
-      const result = await batchFn(toFetch, {
-        cache: cacheAdapter,
-        signal: controller.signal,
-        cancelled: () => cancelled,
-        acquireSlot: acquireClobSlot,
-        maxItems: toFetch.length,
-      });
-      if (result.fetched > 0 && !cancelled) setCacheUpdateTick(t => t + 1);
-    };
-
-    queueRef.current = setTimeout(() => {
-      if (!controller.signal.aborted) run();
-    }, startDelay);
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-      if (queueRef.current) clearTimeout(queueRef.current);
-    };
-  }
-
   // Background batch fetch order books for visible rows
-  useEffect(() => setupBatchEffect({
+  const { start, stop } = visibleRange;
+  const hidden = useSyncExternalStore(onVisibility, () => document.hidden); // nobody sees the page: a batch stops, and starts again on return
+  useEffect(() => startBatch({
     abortRef: batchAbortRef,
     queueRef: batchQueueRef,
-    pick: (rows) => rows.filter((m) => needsSpread(m, (id) => spreadCacheRef.current.has(id))).slice(0, 25),
+    toFetch: hidden ? [] : marketsRef.current.slice(start, stop + 1).filter((m) => needsSpread(m, (id) => spreadCacheRef.current.has(id))).slice(0, 25),
     batchFn: runSpreadBatch,
     cacheAdapter: { has: (id) => spreadCacheRef.current.has(id), set: (id, v) => updateSpreadCache(spreadCacheRef, id, v) },
     startDelay: SPREAD_BATCH_START,
     isRateLimited: isClobRateLimited,
-  }), [visibleRange.start, visibleRange.stop, listKey]);
+    onFetched: redraw,
+  }), [start, stop, listKey, hidden, redraw]);
 
   // Background batch fetch trade flow
-  useEffect(() => setupBatchEffect({
+  useEffect(() => startBatch({
     abortRef: flowBatchAbortRef,
     queueRef: flowBatchQueueRef,
-    pick: (rows) => nextFlows(rows, 10),
+    toFetch: nextFlows(marketsRef.current.slice(start, stop + 1), 10),
     batchFn: runFlowBatch,
     cacheAdapter: { has: (id) => !!peekCachedTradeFlow(id), set: () => {} }, // setCachedTradeFlow called inside wrapper
     startDelay: FLOW_BATCH_START,
     isRateLimited: isDataApiRateLimited, // trade flow is a Data API request
-  }), [visibleRange.start, visibleRange.stop, listKey, leaderboardReady]);
+    onFetched: redraw,
+  }), [start, stop, listKey, leaderboardReady, redraw]);
 
   // Gap filler: catch visible rows missing spread/flow data that appeared
   // without triggering the main fetch effects (e.g., price tick caused a
@@ -341,7 +344,7 @@ export default function ResultsTable({ markets, lookupState, onClearSearch, filt
 
     // Spreads are CLOB requests (breaker + free slot needed); trade flow is a
     // Data API request with its own pause. Neither blocks the other.
-    const spreadBlocked = () => isClobRateLimited() || !hasClobSlotAvailable();
+    const spreadBlocked = () => document.hidden || isClobRateLimited() || !hasClobSlotAvailable();
 
     const doGapFill = async () => {
       if (cancelled || running) {

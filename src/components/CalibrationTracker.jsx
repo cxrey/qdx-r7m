@@ -327,7 +327,6 @@ function JournalRow({ entry, fact, onResolve, onReEval, onDelete }) {
 // ── MAIN COMPONENT ──
 // ══════════════════════════════════════════════════════════════
 
-/** Row 33. */
 const Unreadable = ({ what }) => (
   <div role="status" className="text-xs text-amber-300 mb-2">{what === 'all' ? 'Your journal' : 'An earlier version of your journal'} could not be read. It is still stored, unchanged.</div>
 );

@@ -16,7 +16,7 @@ const MEANS = {
 };
 
 /**
- * Rows 7, 21 and 26.
+ * How current the prices are, at the top.
  * @param {string} ws — the state of the live connection, from useAutoRefresh
  * @param {function} getLive — () => when it last sent something, see WebSocketPriceStream.live
  */
@@ -39,7 +39,7 @@ export function PriceStatus({ enabled, ws, listAt, getLive }) {
   );
 }
 
-/** Rows 22 and 23, in the place of "Last refresh". */
+/** How the last refresh of the market list went, in the place of "Last refresh". */
 export function ListStatus({ listAt, failures = 0, partial = false, enabled, getNextAt }) {
   const now = useNow(5_000);
   if (listAt == null) return null;
@@ -52,7 +52,7 @@ export function ListStatus({ listAt, failures = 0, partial = false, enabled, get
 }
 
 /**
- * Row 8, above the table. Like the text at the top, it goes only when the live
+ * That prices off screen are older, above the table. Like the text at the top, it goes only when the live
  * connection has been away for 10 seconds: the table must not jump at each reconnect.
  */
 export function OldPrices({ enabled, connected, loaded, filters, listAt }) {

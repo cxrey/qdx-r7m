@@ -82,9 +82,10 @@ describe('export and import on My Estimates', () => {
 
 describe('the reminder', () => {
   it('is on every tab when something entered since the last export has waited for 7 days, and goes away after an export', async () => {
-    estimate('A', Date.now() - 7.5 * DAY); markExported(Date.now() - 9.5 * DAY);
+    const last = Date.now() - 9.5 * DAY;
+    estimate('A', Date.now() - 7.5 * DAY); markExported(last);
     await start();
-    for (const tab of ['Scanner', 'Portfolio', 'My Estimates']) { fireEvent.click(screen.getByText(tab)); await settle(); expect(text()).toContain(`You have saved things since your last export on ${dayText(Date.now() - 9.5 * DAY)}. They exist only in this browser.`); }
+    for (const tab of ['Scanner', 'Portfolio', 'My Estimates']) { fireEvent.click(screen.getByText(tab)); await settle(); expect(text()).toContain(`You have saved things since your last export on ${dayText(last)}. They exist only in this browser.`); }
     fireEvent.click(screen.getByText('Export now')); await settle();
     expect(saved).toHaveLength(1); expect(text()).not.toMatch(/since your last export/);
   });

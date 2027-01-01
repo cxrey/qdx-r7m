@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** In the open panel: why the suggested bet is gone or another one, what could not be loaded, and an estimate from another tab. Rows 2, 29 and 34. */
+/** In the open panel: why the suggested bet is gone or another one, what could not be loaded, and an estimate from another tab. */
 import { createElement as h } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
@@ -15,7 +15,7 @@ import { clearClobRateLimit } from '../ApiHealthManager';
 import { getEstimates } from '../estimates';
 import { whenText } from '../formatters';
 import { messages } from '../messages';
-import { ctl, site, setUp, loaded, wait, until, price, closeOnSite, hold, openMarket, resolveLive, text } from './helpers/app';
+import { ctl, site, setUp, loaded, wait, until, price, closeOnSite, hold, openMarket, resolveLive, text, startAtNoon } from './helpers/app';
 
 let id = 2000; // a new market each time: order books are kept between tests
 const SETTINGS = { bankroll: 1000, maxPositionPct: 100, maxTotalExposure: 100, minPracticalBet: 5, defaultFraction: 0.25 };
@@ -47,8 +47,9 @@ async function start({ pct = 70, expand = true } = {}) {
 beforeEach(() => { setUp(); clearClobRateLimit(); localStorage.setItem('pm_kelly_settings', JSON.stringify(SETTINGS)); book(0.39, 0.41); });
 afterEach(() => { cleanup(); clearClobRateLimit(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-describe('row 2: the suggested bet', () => {
+describe('the suggested bet', () => {
   it('is gone because a share costs more now: what it was, and both costs, after 10 seconds', async () => {
+    startAtNoon();
     await start();
     const was = bet();
     book(0.74, 0.76);
@@ -69,9 +70,10 @@ describe('row 2: the suggested bet', () => {
 
   it('is back within 10 seconds: not a word', async () => {
     await start();
-    await price(id, 0.6); // the order book does not fit this price
+    await price(id, 0.6); // the order book does not fit this price, and the website has no other one
+    await wait(2_500);
     expect(bet()).toBe(null);
-    await wait(4_000);
+    await wait(3_000);
     await price(id, 0.4);
     await wait(20_000);
     expect(bet()).toBeGreaterThan(0);
@@ -81,10 +83,12 @@ describe('row 2: the suggested bet', () => {
   it('is gone for a reason that stands above the line: that is not repeated', async () => {
     await start();
     const was = bet();
+    site.answer = (url) => (url.includes('/book') ? new Response('{}', { status: 500 }) : null);
     await wait(75_000);
     expect(document.body.textContent).toContain('it is more than 60 seconds old');
     expect(line()).toMatch(new RegExp(`^Was \\$${was} at .+\\.$`));
     expect(line()).not.toContain('costs');
+    book(0.39, 0.41);
     await reload();
     expect(line()).toBe(null);
   });
@@ -102,6 +106,7 @@ describe('row 2: the suggested bet', () => {
   });
 
   it('is another one because of another tab, until it is that bet again or the user changes something', async () => {
+    startAtNoon();
     await start();
     const was = bet();
     await otherTab('pm_kelly_settings', JSON.stringify({ ...SETTINGS, bankroll: 500 }));
@@ -146,7 +151,7 @@ describe('row 2: the suggested bet', () => {
   });
 });
 
-describe('row 29: what could not be loaded', () => {
+describe('what could not be loaded', () => {
   const failing = (what) => { let fails = true; site.answer = (url) => (url.includes(what) && fails ? new Response('', { status: 500 }) : null); return () => { fails = false; }; };
   it('the order book: said where it belongs, with a way to try again', async () => {
     const mend = failing('/book');
@@ -169,7 +174,7 @@ describe('row 29: what could not be loaded', () => {
     await until(() => document.body.textContent.includes('No price data available')); // loaded, and there is none
   });
 
-  it('row 36: that the website has no order book is not called a failure', async () => {
+  it('that the website has no order book is not called a failure', async () => {
     site.answer = (url) => (url.includes('/book') ? new Response('{"error":"No orderbook exists for the requested token id"}', { status: 404 }) : null);
     await start({ pct: null });
     await until(() => document.body.textContent.includes('Polymarket has no order book for this market.'));
@@ -177,7 +182,7 @@ describe('row 29: what could not be loaded', () => {
   });
 });
 
-describe('row 34: an estimate from another tab', () => {
+describe('an estimate from another tab', () => {
   it('is offered, taken over without being saved again, and then no longer offered', async () => {
     await start({ pct: null });
     const at = whenText(Date.now());

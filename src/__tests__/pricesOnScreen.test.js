@@ -19,7 +19,7 @@ import { resetGammaPause } from '../gammaPause';
 import { clearClobRateLimit, resetBackoff } from '../ApiHealthManager';
 import { resetEmptyResults } from '../batchFetchUtils';
 import { whenText, dayTimeText } from '../formatters';
-import { ctl, site, setUp, raw, loaded, wait, until, rows, price, quote, sayLive, rowPrices, panelPrices, openMarket, openTitle, changeOnSite, paste, box, rowOf } from './helpers/app';
+import { ctl, site, setUp, raw, loaded, wait, until, rows, price, quote, sayLive, rowPrices, panelPrices, openMarket, openTitle, changeOnSite, paste, box, rowOf, startAtNoon } from './helpers/app';
 import { PRICE_CASES, listedAs, bookAs } from './helpers/priceCases';
 import { v2Trade, envelope } from './helpers/dataApiV2Fixtures';
 
@@ -112,6 +112,7 @@ describe('after a live update', () => {
   }, T);
 
   it('“was” has the last reliable price and when it was still right', async () => {
+    startAtNoon();
     bookOf.clear();
     ctl.markets = [loaded(1101)];
     render(h(App));
@@ -165,14 +166,20 @@ describe('the last trade', () => {
   }, T);
 
   it('comes live too, of Yes or of No, and does not move a reliable price', async () => {
+    startAtNoon(); // at midnight the expected text would get a date that the row, drawn before, does not have
     ctl.markets = [loaded(c.id, listedAs(c)), loaded(1101, listedAs(PRICE_CASES[0]))];
     render(h(App));
     await ready(c.id);
-    const trade = (id, side, p) => sayLive({ event_type: 'last_trade_price', asset_id: `${id}${side}`, market: 'c', price: String(p), size: '10', side: 'BUY' });
-    await trade(c.id, 1, 0.09);
-    expect(rowPrices(c.id).yes.text).toBe(`9¢ last trade ${whenText(Date.now())}`);
-    await trade(c.id, 2, 0.7);
-    expect([rowPrices(c.id).yes.text, rowPrices(c.id).no.text]).toEqual([`30¢ last trade ${whenText(Date.now())}`, `70¢ last trade ${whenText(Date.now())}`]);
+    /** → when the trade was made (ms) */
+    const trade = async (id, side, p) => {
+      const madeAt = Date.now();
+      await sayLive({ event_type: 'last_trade_price', asset_id: `${id}${side}`, market: 'c', price: String(p), size: '10', side: 'BUY', timestamp: String(madeAt) });
+      return madeAt;
+    };
+    const first = await trade(c.id, 1, 0.09);
+    expect(rowPrices(c.id).yes.text).toBe(`9¢ last trade ${whenText(first)}`);
+    const second = await trade(c.id, 2, 0.7);
+    expect([rowPrices(c.id).yes.text, rowPrices(c.id).no.text]).toEqual([`30¢ last trade ${whenText(second)}`, `70¢ last trade ${whenText(second)}`]);
     await trade(1101, 1, 0.9);
     expect(rowPrices(1101).yes.text).toBe('12.0¢');
   }, T);

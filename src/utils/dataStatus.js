@@ -7,7 +7,7 @@ const LIST_OLD_MS = 20 * MIN;
 const PRICE_OLD_MS = 10 * MIN;
 
 /**
- * Rows 22 and 23, beside the time of the last refresh.
+ * How the last refresh of the market list went, beside the time of the last refresh.
  * @param {object} list — listAt: when it was loaded; failures: how many refreshes failed since; partial: whether only a part came;
  *   enabled: whether Auto is on; nextAt: when it is refreshed again, or null when that is not known
  */
@@ -22,7 +22,7 @@ export function listStatusText({ listAt, failures, partial, enabled, nextAt, now
   return `Only part of the market list could be loaded.${next}`;
 }
 
-/** Row 25. booksUntil, listUntil: when the website may be asked again, 0 or past when it may be now. */
+/** booksUntil, listUntil: when the website may be asked again, 0 or past when it may be now. */
 export function pauseText({ booksUntil, listUntil, nextAt, enabled, now }) {
   const parts = [];
   if (booksUntil > now) parts.push(`Order books load again at ${whenText(booksUntil, now)}.`);
@@ -36,7 +36,7 @@ export function pauseText({ booksUntil, listUntil, nextAt, enabled, now }) {
 
 const isLimited = ([min, max]) => min > 0 || max < 100;
 
-/** Row 8. live: whether the top says "Live"; loaded: how many markets are. */
+/** live: whether the top says "Live"; loaded: how many markets are. */
 export function oldPricesText({ live, loaded, filters, listAt, now }) {
   const byPrice = ['yesPrice', 'noPrice', 'fee'].includes(filters.sortBy) || isLimited(filters.yesPriceRange) || isLimited(filters.noPriceRange);
   if (!live || !byPrice || loaded <= LIVE_MARKETS) return null;
@@ -45,7 +45,7 @@ export function oldPricesText({ live, loaded, filters, listAt, now }) {
 }
 
 /**
- * Row 27: a holding's price, or the range of it, that is more than 10 minutes old.
+ * A holding's price, or the range of it, that is more than 10 minutes old.
  * @param {object} pos — from usePortfolio
  * @param {object} times — listAt; liveAt: (marketId) => when its live price was last right, 0 when it had none
  */

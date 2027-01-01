@@ -1,11 +1,9 @@
 /**
  * Hover-to-prefetch utility.
- * Extracted from ResultsTable.jsx to eliminate test replica drift.
  *
  * Warms the detail panel's own cache (useFetchWithCache) with exactly the
  * requests the panel makes when it opens — the YES order book and the
  * default-timeframe price history — so opening a hovered row is instant.
- * (It used to fetch into a private cache nothing read.)
  */
 
 import { isClobRateLimited } from './clobRateLimit';
@@ -82,7 +80,7 @@ export function createHoverPrefetcher(opts = {}) {
               if (signal.aborted) return;
             }
             const data = await downloadBook(market);
-            if (data) cacheSet(bookKey, data, PREFETCHED_BOOK_TTL);
+            if (data) cacheSet(bookKey, data, PREFETCHED_BOOK_TTL, data.askedAt);
           } catch (err) {
             if (err?.name !== 'AbortError') onError(err);
           } finally {

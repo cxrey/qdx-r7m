@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** On screen: what the website changed about the user's markets. Rows 4 to 6 and 15 to 17. The rules are in marketFacts.test.js. */
+/** On screen: what the website changed about the user's markets. The rules are in marketFacts.test.js. */
 import { createElement as h } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
@@ -37,7 +37,7 @@ const estimate = (id, yes = 0.62) => saveEstimate(loaded(id), { yes, side: 'YES'
 beforeEach(() => { setUp(); resetGammaPause(); for (const kind of ['resolved', 'rules', 'disputed', 'changed']) messages.close(kind); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-describe('row 4: the rules change', () => {
+describe('the rules change', () => {
   it('a pop-up, and in the open panel the old and the new text until it is closed', async () => {
     hold(1001);
     await run();
@@ -56,7 +56,7 @@ describe('row 4: the rules change', () => {
   }, T);
 });
 
-describe('row 5: a result is proposed or disputed', () => {
+describe('a result is proposed or disputed', () => {
   it('a line in the panel of any market, until the status changes', async () => {
     changeOnSite(1002, { umaResolutionStatus: 'proposed' });
     await run();
@@ -85,7 +85,7 @@ describe('row 5: a result is proposed or disputed', () => {
   }, T);
 });
 
-describe('row 6: a result is changed later', () => {
+describe('a result is changed later', () => {
   it('My Estimates scores with the new one, and always says what it was before', async () => {
     estimate(1001);
     closeOnSite(1001, '["1","0"]');
@@ -100,7 +100,7 @@ describe('row 6: a result is changed later', () => {
   }, T);
 });
 
-describe('row 15: your market closes without a result', () => {
+describe('your market closes without a result', () => {
   it('is in the history, with a line in the panel and in the Portfolio', async () => {
     hold(1001);
     await run();
@@ -129,7 +129,7 @@ describe('row 15: your market closes without a result', () => {
   }, T);
 });
 
-describe('row 16: the website no longer has your market', () => {
+describe('the website no longer has your market', () => {
   it('is in the history after a day, with a line on My Estimates until it is back', async () => {
     estimate(1001);
     await run();
@@ -146,7 +146,7 @@ describe('row 16: the website no longer has your market', () => {
   }, T);
 });
 
-describe('row 17: the scheduled end or the question changes', () => {
+describe('the scheduled end or the question changes', () => {
   it('is in the history, with a line in the panel until it is closed', async () => {
     estimate(1001);
     site.open.set('1001', raw(1001, { endDate: '2031-01-05T18:00:00Z' }));

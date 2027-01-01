@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 8: catalog state and workers. See INVARIANTS.md.
+ * Conditions that the code relies on: catalog state and workers. See INVARIANTS.md.
  * Simulated Gamma API and workers only.
  */
 import process from 'node:process';

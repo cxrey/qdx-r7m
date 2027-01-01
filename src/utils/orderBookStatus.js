@@ -7,29 +7,33 @@ export const BOOK_MAX_AGE = 60_000;
 
 /** What to say when the website answered that there is none. */
 export const NO_BOOK = 'Polymarket has no order book for this market.';
-const RELOAD = 'Press ↻ next to Market Depth to reload it.';
+const RELOAD = 'The app keeps trying to load a new one.';
+
+/** Whether a price is outside the best bid and offer of its order book, by more than they can differ. */
+export function isOutside(book, price) {
+  if (price == null || !book || book.none) return false;
+  const { bids, asks } = normalizeOrderBook(book);
+  return price < (bids[0]?.price ?? 0) - BOOK_PRICE_TOLERANCE || price > (asks[0]?.price ?? 1) + BOOK_PRICE_TOLERANCE;
+}
 
 /**
  * Why no bet can be sized from this order book, or null if it can.
  *
- * @param {object|null} book — as downloaded ({ bids, asks }), of one token; null: that failed; `none`: the website has none
+ * @param {object|null} book — as downloaded ({ bids, asks }), of one token; null: not there; `none`: the website has none
+ * @param {string|undefined} token — its ID, without which nothing can be asked for
+ * @param {boolean} failed — without a book: whether that is because a download failed
  * @param {number|null} price — that token's current price
- * @param {number|null} fetchedAt — when it was downloaded; null = not yet
  * @param {boolean} expired — it is older than BOOK_MAX_AGE
  */
-export function orderBookProblem({ book, price, loading, error, fetchedAt, expired }) {
+export function orderBookProblem({ book, token, failed, price, expired }) {
+  if (!token) return 'The app cannot load an order book for this market.';
   if (book?.none) return NO_BOOK;
-  if (error) return `The order book could not be loaded. ${RELOAD}`;
-  if (loading || fetchedAt == null) return 'The order book is loading.';
-  if (!book) return `The order book could not be loaded. ${RELOAD}`;
+  if (!book) return failed ? 'The order book could not be loaded. The app keeps trying.' : 'The order book is loading.';
   if (expired) return `The order book is out of date: it is more than 60 seconds old. ${RELOAD}`;
-
-  const { bids, asks } = normalizeOrderBook(book);
-  const bestBid = bids[0]?.price ?? 0;
-  const bestAsk = asks[0]?.price ?? 1;
-  if (price != null && (price < bestBid - BOOK_PRICE_TOLERANCE || price > bestAsk + BOOK_PRICE_TOLERANCE)) {
-    return `The order book is out of date: the price is ${formatPrice(price)}, but its best bid and offer are `
-      + `${bids.length ? formatPrice(bestBid) : 'none'} and ${asks.length ? formatPrice(bestAsk) : 'none'}. ${RELOAD}`;
+  if (isOutside(book, price)) {
+    const { bids, asks } = normalizeOrderBook(book);
+    const best = ([offer]) => (offer ? formatPrice(offer.price) : 'none');
+    return `The order book is out of date: the price is ${formatPrice(price)}, but its best bid and offer are ${best(bids)} and ${best(asks)}. ${RELOAD}`;
   }
   return null;
 }

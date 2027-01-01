@@ -3,7 +3,7 @@
  * the expanded market view, plus the table's "Wallets 24h" cell. Counts and
  * dollar amounts only.
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import {
   fetchMarketTrades, fetchMarketHolders, getLeaderboardIndex, analyzeTradeFlow,
   getCachedTradeFlow, setCachedTradeFlow, LEADERBOARD_SIZE,
@@ -52,16 +52,18 @@ export default function TradeFlowPanel({ market, onLoaded }) {
   const request = `${market.id}|${market.conditionId}|${attempt}`;
   const state = loaded?.request === request ? loaded : null; // null while loading
 
+  // A price change makes a new market object: only another market loads again
+  const load = useEffectEvent(() => loadFlow(market));
+  const tellLoaded = useEffectEvent(() => onLoaded?.());
   useEffect(() => {
     let current = true; // a late reply for another market is dropped
-    loadFlow(market).then((result) => {
+    load().then((result) => {
       if (!current) return;
       setLoaded({ request, ...result });
-      if (result.flow) onLoaded?.();
+      if (result.flow) tellLoaded();
     });
     return () => { current = false; };
-    // (a price change makes a new market object: only another market loads again)
-  }, [request]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [request]);
 
   return (
     <div className="rounded-lg border border-[#1f2937] p-4" style={{ background: '#111827' }}>

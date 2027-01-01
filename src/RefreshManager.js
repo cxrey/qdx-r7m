@@ -43,7 +43,6 @@ export class RefreshManager {
    * @param {function} opts.onResolution      — (marketId, result) => void: 'YES', 'NO', or 'VOID' without a winner.
    *   Called again after each downloaded list, which can still have the market as open
    * @param {function} opts.onStatusChange    — ({ws, tier, message}) => void
-   * @param {function} opts.getAssetIndex     — () => Map<assetId, marketId>  (for mapping WS updates)
    * @param {function} opts.getCurrentMarkets — () => processedMarket[]
    */
   constructor(opts) {
@@ -567,7 +566,6 @@ export class RefreshManager {
       const urls = [0, 100, 200].map((offset) => `${GAMMA_API}/markets?limit=100&offset=${offset}&active=true&closed=false&order=volume&ascending=false`);
       const onScreen = this._watchedMarkets.map((m) => m.id).filter((id) => /^\d+$/.test(id)).slice(0, 100);
       if (onScreen.length > 0) urls.unshift(`${GAMMA_API}/markets?limit=100&${onScreen.map((id) => `id=${id}`).join('&')}`);
-      const updates = new Map();
       for (const url of urls) {
         const res = await this._bgFetch(url);
         if (res.status === 429 || res.status === 403) {
@@ -578,15 +576,16 @@ export class RefreshManager {
         const data = await res.json();
         if (!Array.isArray(data)) break;
 
+        const updates = new Map();
         for (const { id, closed, bestBid, bestAsk, lastTradePrice } of processMarkets(data)) {
           if (closed || this._settled.has(id)) continue;
           this._polled.set(id, Date.now());
           this._bookPrices.delete(id);
           updates.set(id, { ...quoteFields(bestBid, bestAsk), ...this._lastTradeFields(id, lastTradePrice) });
         }
+        // Not after the other requests: a trade or an order book that comes in by then is newer
+        if (updates.size > 0) this._opts.onPriceUpdate?.(updates);
       }
-
-      if (updates.size > 0) this._opts.onPriceUpdate?.(updates);
     } catch (err) {
       if (err.name !== 'AbortError') console.warn('[RefreshManager] Polling error:', err.message);
     }
@@ -653,11 +652,10 @@ export class RefreshManager {
 
       const newMarkets = [];
       for (let page = 0; page < NEW_MARKET_PAGES; page++) {
-        // Fetch from /events to get event-level tags for fee category resolution.
+        // Fetch from /events to get event-level tags, which give the category.
         // Same event-level floor as the catalog crawl (CATALOG_MIN_VOLUME).
         // NOTE: /events filters by `volume_min`; it silently IGNORES
-        // `volume_num_min` (that's the /markets name), which is why discovery
-        // previously pulled in events with single-digit volume.
+        // `volume_num_min` (that's the /markets name).
         const url = `${GAMMA_API}/events?limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}&active=true&closed=false&order=createdAt&ascending=false&volume_min=${CATALOG_MIN_VOLUME}`;
         const res = await this._bgFetch(url);
 

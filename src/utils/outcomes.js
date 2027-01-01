@@ -26,16 +26,27 @@ export function sideLabel(market, side) {
 }
 
 /**
+ * The prices that the website lists for a raw market, [yes, no], or null when
+ * they are missing or cannot be read. Of an open market they are the middle of
+ * any two offers, however far apart, so they are no price: see quotePrice.js.
+ */
+export function listedPrices(raw) {
+  let prices = raw?.outcomePrices;
+  try { if (typeof prices === 'string') prices = JSON.parse(prices); } catch { return null; }
+  if (!Array.isArray(prices)) return null;
+  const [yes, no] = yesFirst(outcomeNames(raw), prices).map(Number);
+  return Number.isFinite(yes) && Number.isFinite(no) ? [yes, no] : null;
+}
+
+/**
  * How a raw Gamma market settled: 'YES', 'NO', 'VOID' (50/50), or null while it
  * hasn't. A closed market shows its last prices until it is resolved, so only
  * exact 0/1 prices count without Polymarket saying it is resolved.
  */
 export function outcomeOf(raw) {
-  if (raw?.closed !== true) return null;
-  let prices = raw.outcomePrices;
-  try { if (typeof prices === 'string') prices = JSON.parse(prices); } catch { return null; }
-  if (!Array.isArray(prices)) return null;
-  const [yes, no] = yesFirst(outcomeNames(raw), prices).map(Number);
+  const prices = raw?.closed === true ? listedPrices(raw) : null;
+  if (!prices) return null;
+  const [yes, no] = prices;
   if (yes === 1 && no === 0) return 'YES';
   if (yes === 0 && no === 1) return 'NO';
   if (raw.umaResolutionStatus !== 'resolved') return null;

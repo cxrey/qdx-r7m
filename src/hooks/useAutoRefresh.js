@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useEffectEvent, useMemo, useRef, useCallback } from 'react';
 import { RefreshManager } from '../RefreshManager';
 import { gammaPauseEnds } from '../gammaPause';
 import { keepPrices } from '../priceReports';
@@ -25,22 +25,24 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
   const managerRef = useRef(null);
   const marketsRef = useRef(rawMarkets);
   marketsRef.current = rawMarkets;
-  const onResolvedRef = useRef(onResolved);
-  onResolvedRef.current = onResolved;
+  const setMarkets = useEffectEvent((next) => setRawMarkets(next));
+  const tellRefreshed = useEffectEvent((complete) => onRefreshed?.(complete));
+  const tellRefreshFailed = useEffectEvent(() => onRefreshFailed?.());
+  const tellResolved = useEffectEvent((marketId, result) => onResolved?.(marketId, result));
 
   // Dirty flag: set true when a price update arrives.
   // Read by App.jsx's throttle to skip filterAndSort when idle.
   const pricesDirtyRef = useRef(false);
 
   // Accumulated price updates — written by onPriceUpdate, drained by App.jsx throttle.
-  // Avoids Immer produce() on every 150ms batcher flush (was the primary memory leak).
+  // Changing the list itself on every flush, each 150 ms, would copy it each time.
   const pendingPriceUpdatesRef = useRef(new Map());
 
   // Initialize manager
   useEffect(() => {
     const manager = new RefreshManager({
       onPriceUpdate: (updates) => {
-        // Accumulate into ref — no Immer, no setRawMarkets, no re-render.
+        // Accumulate into ref — no setRawMarkets, no re-render.
         // App.jsx's throttle drains pendingPriceUpdatesRef once per tick and
         // derives price flashes there, so a 150ms batcher flush never renders.
         for (const [marketId, update] of updates) {
@@ -56,7 +58,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
         const toAdd = newMarkets.filter((m) => !existingIds.has(m.id));
         if (toAdd.length === 0) return;
 
-        setRawMarkets((prevState) => [...prevState, ...toAdd]);
+        setMarkets((prevState) => [...prevState, ...toAdd]);
 
         // Immediately update ref so getCurrentMarkets() sees new markets
         // before React re-renders. Prevents duplicate Tier 2 discovery.
@@ -64,18 +66,18 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
       },
 
       onFullRefresh: (processed, complete) => {
-        setRawMarkets(processed);
+        setMarkets(processed);
         marketsRef.current = processed;
-        onRefreshed?.(complete);
+        tellRefreshed(complete);
       },
 
-      onRefreshFailed: () => onRefreshFailed?.(),
+      onRefreshFailed: () => tellRefreshFailed(),
 
       onResolution: (marketId, result) => {
         // Mark closed so the row stops looking tradeable; settled prices
         // (1/0) arrive via onPriceUpdate. The next Tier-3 crawl removes it.
-        onResolvedRef.current?.(marketId, result);
-        setRawMarkets((prev) => closeMarket(prev, marketId, result));
+        tellResolved(marketId, result);
+        setMarkets((prev) => closeMarket(prev, marketId, result));
       },
 
       onStatusChange: ({ ws }) => setWsStatus(ws),
@@ -91,7 +93,7 @@ export function useAutoRefresh({ rawMarkets, setRawMarkets, refresh, onRefreshed
       manager.destroy();
       managerRef.current = null;
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // Start/stop based on enabled state
   useEffect(() => {

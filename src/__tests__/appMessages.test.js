@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-/** What the running app tells the user, and what it does not: one part for each approved row of pull request 1. */
-import { createElement as h } from 'react';
+/** What the running app tells the user, and what it does not. */
+import { createElement as h, StrictMode } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
 
@@ -14,7 +14,8 @@ import '../components/EstimatesPage';
 import '../components/KellyCalculator';
 import '../components/MarketDetailPanel';
 import { messages } from '../messages';
-import { getEstimates } from '../estimates';
+import { getEstimates, saveEstimate, updateOutcomes } from '../estimates';
+import { namesOf, yourMarkets } from '../yourMarkets';
 import { resetGammaPause } from '../gammaPause';
 import {
   ctl, site, setUp, loaded, raw, wait, until, setHidden, resolveLive, price, closeOnSite, paste, rows, rowOf, openMarket, openTitle, popups, historyButton, text, hold, box,
@@ -64,7 +65,7 @@ describe('nothing is said about', () => {
   }, T);
 });
 
-describe('row 12: a market you hold resolves', () => {
+describe('a market you hold resolves', () => {
   it('is a strip at the bottom that covers nothing, 10 seconds later', async () => {
     hold(1001);
     await run(many(5));
@@ -79,6 +80,20 @@ describe('row 12: a market you hold resolves', () => {
     expect(strip.parentElement.lastElementChild).toBe(strip);
     expect(strip.parentElement.className).toMatch(/h-screen flex flex-col/);
     expect(strip.className).not.toMatch(/fixed|absolute|sticky/);
+  }, T);
+
+  it('comes 10 seconds after the start too, when the app was closed before it could be said, also under `npm run dev`', async () => {
+    hold(1001);
+    saveEstimate(loaded(1001), { yes: 0.6, side: 'YES', at: Date.now() });
+    const names = namesOf(yourMarkets([])[0]); // 1: known as open
+    localStorage.setItem('pm_watched_results', JSON.stringify({ wallet: null, markets: Object.fromEntries(names.map((name) => [name, 1])) }));
+    await updateOutcomes(async () => [raw(1001, { closed: true, umaResolutionStatus: 'resolved', outcomePrices: '["1","0"]' })]);
+    ctl.markets = many(5).slice(1);
+    render(h(StrictMode, null, h(App))); // as main.jsx does: every effect begins, ends and begins again
+    await wait(9_000);
+    expect(popups()).toEqual([]);
+    await wait(3_000);
+    expect(popups()).toEqual([expect.stringContaining('Will 1001 win? resolved: Yes won.')]);
   }, T);
 
   it('stays for 20 seconds that the tab is visible and the mouse is not on it', async () => {
@@ -134,7 +149,7 @@ describe('row 12: a market you hold resolves', () => {
   }, T);
 });
 
-describe('row 13: resolved while the app was closed', () => {
+describe('resolved while the app was closed', () => {
   it('is one pop-up at the start', async () => {
     hold(1001); hold(1002);
     await run(many(5));
@@ -186,6 +201,7 @@ describe('the history', () => {
   }, T);
 
   it('says since when nothing could be checked', async () => {
+    vi.setSystemTime(new Date().setHours(36, 0, 0, 0)); // noon tomorrow: a time of yesterday is said with its date
     hold(1001);
     await run(many(5));
     await wait(3_000);
@@ -203,7 +219,7 @@ describe('the history', () => {
   }, T);
 });
 
-describe('row 14: an estimate that cannot be saved when its panel closes', () => {
+describe('an estimate that cannot be saved when its panel closes', () => {
   const enterAndClose = async (error) => {
     await run(many(5));
     await openMarket(1001);
@@ -232,7 +248,7 @@ describe('row 14: an estimate that cannot be saved when its panel closes', () =>
   }, T);
 });
 
-describe('row 18: the open market resolves or closes', () => {
+describe('the open market resolves or closes', () => {
   it('the panel and the sizer say so at once', async () => {
     await run(many(5));
     await openMarket(1001);
@@ -317,7 +333,7 @@ describe('row 18: the open market resolves or closes', () => {
   }, T);
 });
 
-describe('row 3: the open market stops passing the filters', () => {
+describe('the open market stops passing the filters', () => {
   const start = async () => {
     await run(many(5));
     await ctl.setFilters({ yesPriceRange: [0, 45] });
@@ -375,7 +391,7 @@ describe('row 3: the open market stops passing the filters', () => {
   }, T);
 });
 
-describe('row 11: a market leaves a list of 50 or fewer', () => {
+describe('a market leaves a list of 50 or fewer', () => {
   it('says how many since when, and "Show why" says why', async () => {
     await run(many(60, { outcomePrices: '["0.7","0.3"]' }).slice(5).concat(many(5)));
     await ctl.setFilters({ yesPriceRange: [0, 45] });
@@ -415,6 +431,18 @@ describe('row 11: a market leaves a list of 50 or fewer', () => {
       'Will 1005 win?: Reason unknown. This may be a bug in the app.',
     ].sort());
     expect(console.error.mock.calls.flat().join(' ')).toContain('1005');
+  }, T);
+
+  it('only time has passed, and no price has changed', async () => {
+    const day = 86_400_000;
+    await run([loaded(1001), loaded(1002), loaded(1003, { endDate: new Date(Date.now() + 4 * day + 20_000).toISOString() })]);
+    await ctl.setFilters({ daysLeftRange: [5, 365] });
+    await wait(5_000);
+    expect(rows()).toHaveLength(3);
+    await wait(80_000);
+    expect(rows().sort()).toEqual(['Will 1001 win?', 'Will 1002 win?']);
+    await click(button('Show why'));
+    expect(why()).toEqual(['Will 1003 win?: 4 days left, your limit is 5 days']);
   }, T);
 
   it('one that comes back is taken off, and × clears it', async () => {
@@ -508,7 +536,7 @@ describe('row 11: a market leaves a list of 50 or fewer', () => {
   }, T);
 });
 
-describe('row 20: the list becomes empty by itself', () => {
+describe('the list becomes empty by itself', () => {
   it('says when the last one left, and why', async () => {
     await run(many(2));
     await ctl.setFilters({ yesPriceRange: [0, 45] });
@@ -529,7 +557,7 @@ describe('row 20: the list becomes empty by itself', () => {
   }, T);
 });
 
-describe('row 10: a pasted link that finds nothing', () => {
+describe('a pasted link that finds nothing', () => {
   const LINK = 'https://polymarket.com/event/next-grok-model-4pt8-released-onp';
   const GROK = { events: [{ id: 'g', slug: 'next-grok-model-4pt8-released-onptptpt-20261201', title: 'Next Grok Model (4.8+) released on...?' }] };
 

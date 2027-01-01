@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Rows 4, 5, 6, 15, 16 and 17: what the website changes about the user's markets, and what the app says of it. */
+/** What the website changes about the user's markets, and what the app says of it. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createMessages } from '../messages';
 import { createMarketFacts, factOf, FACTS_KEY } from '../marketFacts';
@@ -80,7 +80,7 @@ describe('nothing is asked or said', () => {
   });
 });
 
-describe('row 4: the rules of your market change', () => {
+describe('the rules of your market change', () => {
   const RULES = 'The rules. If it is late, No wins.';
   it('is a pop-up for one you hold or have in the journal, and in the history only for one you estimated', async () => {
     positions = [held(1)]; journal(2); estimate(3);
@@ -134,7 +134,7 @@ describe('row 4: the rules of your market change', () => {
   });
 });
 
-describe('row 5: a result is proposed or disputed', () => {
+describe('a result is proposed or disputed', () => {
   it('a proposed one is a line only', async () => {
     positions = [held(1)];
     await check();
@@ -182,7 +182,7 @@ describe('row 5: a result is proposed or disputed', () => {
   });
 });
 
-describe('row 6: the result changes later', () => {
+describe('the result changes later', () => {
   it('scores the estimate with the new result, keeps the earlier one with both dates, and says so', async () => {
     estimate(1);
     await check();
@@ -243,6 +243,36 @@ describe('row 6: the result changes later', () => {
     expect(getAllJournalEntries()[0]).toMatchObject({ id, outcome: 'LOSS', earlier: [{ outcome: 'WIN', resolvedAt: expect.stringMatching(/^2026-12-12/) }] });
   });
 
+  it('does not say that the website changed a result which an earlier version only took from the last price', async () => {
+    journal(1);
+    localStorage.setItem('pm_kelly_journal', JSON.stringify([{ ...getAllJournalEntries()[0], resolved: true, autoResolved: true, outcome: 'WIN', resolvedAt: new Date().toISOString() }]));
+    change(1, { closed: true, umaResolutionStatus: 'disputed', outcomePrices: '["0.995","0.005"]' });
+    await check();
+    settle(1, ['0', '1']);
+    await check();
+    expect(said()).toEqual([]);
+  });
+
+  it.each([['first', false], ['last', true]])('says so and corrects every bet, when the bet that an earlier version guessed comes %s', async (_, reverse) => {
+    journal(1); journal(1);
+    const at = new Date().toISOString();
+    const [one, other] = getAllJournalEntries().map((e) => ({ ...e, resolved: true, autoResolved: true, outcome: 'WIN', resolvedAt: at }));
+    const bets = [one, { ...other, result: 'YES' }];
+    localStorage.setItem('pm_kelly_journal', JSON.stringify(reverse ? bets.reverse() : bets));
+    settle(1, ['0', '1']);
+    await check();
+    expect(said()).toHaveLength(1);
+    expect(getAllJournalEntries().map((e) => e.outcome)).toEqual(['LOSS', 'LOSS']);
+  });
+
+  it('does not ask or say anything about a bet that an earlier version resolved more than 30 days ago', async () => {
+    journal(7); // not on the website any more
+    localStorage.setItem('pm_kelly_journal', JSON.stringify([{ ...getAllJournalEntries()[0], resolved: true, autoResolved: true, outcome: 'WIN', resolvedAt: '2026-06-01T00:00:00.000Z' }]));
+    await check(); await check(DAY); await check(DAY);
+    expect(asked).toEqual([]);
+    expect(said()).toEqual([]);
+  });
+
   it('asks once a day for 30 days, and never again', async () => {
     estimate(1);
     settle(1, ['1', '0']);
@@ -274,7 +304,7 @@ describe('row 6: the result changes later', () => {
   });
 });
 
-describe('row 15: your market closes without a result', () => {
+describe('your market closes without a result', () => {
   it('is in the history, and a line until it resolves', async () => {
     positions = [held(1)];
     await check();
@@ -286,7 +316,40 @@ describe('row 15: your market closes without a result', () => {
     settle(1, ['1', '0']);
     await check();
     expect(line(1)).toBe('resolved');
-    expect(said()).toHaveLength(1); // the result itself is row 12
+    expect(said()).toHaveLength(1); // the result itself is told by resultWatch.js
+  });
+
+  it('names no final prices when the website lists none', async () => {
+    estimate(1);
+    await check();
+    change(1, { closed: true, umaResolutionStatus: 'resolved', outcomePrices: undefined });
+    await check();
+    expect(said()).toEqual(['Will 1 win? closed for trading. There is no result yet. You estimated Yes at 62%.']);
+  });
+
+  it('reports final prices once, also when an answer in between does not list them', async () => {
+    estimate(1);
+    await check();
+    settle(1, ['0.7', '0.3']);
+    await check();
+    change(1, { outcomePrices: undefined });
+    await check();
+    change(1, { outcomePrices: '["0.7","0.3"]' });
+    await check();
+    expect(said()).toHaveLength(1);
+  });
+
+  it('drops final prices that an earlier version saved although it could not read them', async () => {
+    estimate(1);
+    await check();
+    settle(1, ['0.7', '0.3']);
+    await check();
+    const saved = JSON.parse(localStorage.getItem('pm_market_facts'));
+    saved.markets[1].prices = [];
+    localStorage.setItem('pm_market_facts', JSON.stringify(saved));
+    change(1, { outcomePrices: undefined });
+    await check();
+    expect(JSON.parse(localStorage.getItem('pm_market_facts')).markets[1]).not.toHaveProperty('prices');
   });
 
   it('names final prices that are not a result', async () => {
@@ -311,7 +374,7 @@ describe('row 15: your market closes without a result', () => {
   });
 });
 
-describe('row 16: the website does not have your market any more', () => {
+describe('the website does not have your market any more', () => {
   it('is said after 24 hours, once, and the line stays until it is back', async () => {
     estimate(1); positions = [held(2)];
     await check();
@@ -362,7 +425,7 @@ describe('row 16: the website does not have your market any more', () => {
   });
 });
 
-describe('row 17: the scheduled end or the question changes', () => {
+describe('the scheduled end or the question changes', () => {
   it('is in the history, with a line until the panel has been closed', async () => {
     estimate(1); positions = [held(2)];
     await check();

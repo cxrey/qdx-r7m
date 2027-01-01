@@ -25,6 +25,7 @@ import { usePortfolio } from './hooks/usePortfolio';
 import { useBackup } from './hooks/useBackup';
 import { useListWatch } from './hooks/useListWatch';
 import { useMessages } from './hooks/useMessages';
+import { useNow } from './hooks/useNow';
 import { usePauses } from './hooks/usePauses';
 import { useResultWatch } from './hooks/useResultWatch';
 import { factOf } from './marketFacts';
@@ -81,9 +82,15 @@ function App() {
   const linkedMarketsRef = useRef(linked.markets);
   linkedMarketsRef.current = linked.markets;
 
-  // Version counter drives filteredMarkets recalculation.
+  // Each new version makes filteredMarkets again.
   // Bumped immediately on structural changes, throttled for price ticks.
-  const [marketsVersion, setMarketsVersion] = useState(0);
+  const [marketsVersion, setMarketsVersion] = useState(() => ({ at: Date.now() }));
+  // The markets that the table is made of, taken over with each new version
+  const [taken, setTaken] = useState({ version: marketsVersion, markets: rawMarkets });
+  if (taken.version !== marketsVersion) setTaken({ version: marketsVersion, markets: rawMarkets });
+  const loaded = taken.version === marketsVersion ? taken.markets : rawMarkets;
+  // What passes also depends on the time, when nothing else changes
+  const minute = useNow(60_000);
 
   // Guard against multiple version bumps in the same render commit.
   // Reset to false at the top of each render (here), checked by each
@@ -129,7 +136,7 @@ function App() {
   const checkAll = nothingFound && checkAllFor != null && checkAllFor === detection.extracted;
 
   // The open markets that are not in rawMarkets, for a search for words
-  const { list: openList, open } = useOpenMarkets({ loaded: rawMarkets, refreshedAt: lastFetch, words, all: checkAll });
+  const { list: openList, open } = useOpenMarkets({ loaded: rawMarkets, words, all: checkAll });
 
   // Auto-refresh system
   const {
@@ -162,7 +169,7 @@ function App() {
 
   // Live prices for the markets on screen, for those you hold, and for those that
   // left a short list: whether they are back, and why not, depends on the price
-  const { heldMarketIds } = portfolio;
+  const { heldMarketIds, hasPortfolio, isMarketHeld } = portfolio;
   const onScreenRef = useRef([]);
   const awayRef = useRef(''); // IDs, from useListWatch
   const keepLive = useCallback((onScreen) => {
@@ -194,7 +201,7 @@ function App() {
     openList.close(id, result);
     if (openRef.current?.id === id) {
       openRef.current = { ...openRef.current, market: closeMarket([openRef.current.market], id, result)[0] };
-      setMarketsVersion((v) => v + 1);
+      setMarketsVersion({ at: Date.now() });
     }
   }, [openList, setRawMarkets, noteClosed]);
 
@@ -223,7 +230,7 @@ function App() {
   const bumpVersion = useCallback(() => {
     if (versionBumpedRef.current) return;
     versionBumpedRef.current = true;
-    setMarketsVersion(v => v + 1);
+    setMarketsVersion({ at: Date.now() });
   }, []);
 
   // Immediate re-filter when markets are added or removed
@@ -248,7 +255,7 @@ function App() {
   // ── marketsVersion: throttled bump for price ticks ────────────
 
   // Uses a ref-based interval instead of a useEffect on rawMarkets,
-  // so React doesn't run effect setup/cleanup 7 times per second.
+  // so React doesn't run effect setup/cleanup at each price update.
   const priceThrottleRef = useRef(null);
 
   useEffect(() => {
@@ -306,7 +313,7 @@ function App() {
       // the markets array changed since the last filterAndSort (Tier 3
       // replace, resolution patch). Idle data costs nothing.
       if (shouldRefilter(priceChanged, base, lastFilteredSourceRef.current)) {
-        setMarketsVersion(v => v + 1);
+        setMarketsVersion({ at: Date.now() });
       } else {
         skippedCyclesRef.current++;
       }
@@ -318,7 +325,7 @@ function App() {
         priceThrottleRef.current = null;
       }
     };
-  }, []);
+  }, [openList, pricesDirtyRef, pendingPriceUpdatesRef, setRawMarkets]);
 
   // Run lookup when debounced search changes (for typed input), and once
   // more when markets first load — a link pasted during the initial load
@@ -385,8 +392,7 @@ function App() {
   // The same as long as the user changes nothing
   const listKey = JSON.stringify([limits, words, showHidden, showPartly, detection?.extracted, detection?.marketSlug]);
   const { filteredMarkets, passing, kept, hidden, partly, filteredAt, madeOf } = useMemo(() => {
-    const loaded = rawMarketsRef.current;
-    const now = Date.now();
+    const now = Math.max(marketsVersion.at, minute);
     lastFilteredSourceRef.current = loaded;
     if (nothingFound) return { filteredMarkets: NO_MARKETS, passing: NO_MARKETS, kept: null, hidden: 0, partly: 0, filteredAt: now, madeOf: loaded.length };
     const matching = words ? [...searchMarkets(loaded, words), ...searchMarkets(unloaded, words)] : loaded;
@@ -394,7 +400,7 @@ function App() {
       markets: matching,
       filters: by,
       lookupState: { isLookupActive, fetchedMarkets: linked.markets, foundInLoadedId, foundIds },
-      portfolio,
+      portfolio: { hasPortfolio, isMarketHeld },
       now,
       showPartly,
     });
@@ -410,8 +416,8 @@ function App() {
     // The open market stays, wherever the order puts it
     let kept = null;
     const isOpen = (m) => m.id === openId;
-    const listed = openId == null ? undefined : passing.find(isOpen);
-    if (listed) openRef.current = { id: openId, listKey, market: listed };
+    const inList = openId == null ? undefined : passing.find(isOpen);
+    if (inList) openRef.current = { id: openId, listKey, market: inList };
     else if (openId == null || openRef.current?.id !== openId || openRef.current.listKey !== listKey) openRef.current = null;
     else {
       kept = loaded.find(isOpen) ?? unloaded.find(isOpen) ?? openRef.current.market;
@@ -420,8 +426,7 @@ function App() {
       else if (matching.some(isOpen) && !showHidden) count--;
     }
     return { filteredMarkets: kept ? sortMarkets([...passing, kept], filters, { isLookupActive, foundInLoadedId, foundIds }, now) : passing, passing, kept, hidden: Math.max(0, count), partly: partlyCount, filteredAt: now, madeOf: loaded.length };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [marketsVersion, words, unloaded, showHidden, showPartly, filters, nothingFound, isLookupActive, linked.markets, foundInLoadedId, foundIds, openId, listKey, portfolio.hasPortfolio, portfolio.isMarketHeld]);
+  }, [loaded, marketsVersion, minute, words, unloaded, showHidden, showPartly, filters, nothingFound, isLookupActive, linked.markets, foundInLoadedId, foundIds, openId, listKey, hasPortfolio, isMarketHeld]);
 
   // What left the list by itself, and why
   const watched = madeOf > 0 && !nothingFound && fetchedMarkets.length === 0;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Invariant audit, module 6: live prices and refresh. See INVARIANTS.md.
+ * Conditions that the code relies on: live prices and refresh. See INVARIANTS.md.
  * The socket is a fake; the catalog crawl and worker are mocked.
  */
 import { describe, expect, beforeEach, afterEach, vi } from 'vitest';

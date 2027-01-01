@@ -7,7 +7,7 @@
  * Requires --expose-gc (handled by run.js). Must run in its own process.
  *
  * What breaks if it regresses: Long-running browser tabs accumulate memory.
- * At 1KB/cycle with 60s refresh = ~1.4MB/day — noticeable in long sessions.
+ * The app downloads its list again every 10 minutes.
  *
  * Threshold: Per-cycle growth < 1KB after stabilization.
  * When to revisit: If refresh pipeline changes or new caches are added.

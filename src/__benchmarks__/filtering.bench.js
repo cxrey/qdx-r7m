@@ -7,7 +7,7 @@
  * What breaks if B3 regresses: Every user interaction (filter change, sort click)
  * feels sluggish. 8ms budget leaves room for React render in same frame.
  *
- * What breaks if B17 regresses: Sort at 12.5k+ causes tab freeze (historical regression).
+ * What breaks if B17 regresses: Sort at 12.5k+ freezes the tab.
  *
  * Threshold B3: Under 8ms per combination at 2k markets.
  * Threshold B17: Under 16ms at 10k, under 50ms at 15k. Scaling ratio < 12x from 2k to 15k.
@@ -18,7 +18,6 @@ import { generateMarkets, defaultFilterConfig, defaultLookupState, defaultPortfo
 const results = [];
 
 const { processMarket } = await import('../processMarket.js');
-// FIX: Correct import path — filterAndSort is in utils/, not top-level
 const { filterAndSort } = await import('../utils/filterAndSort.js');
 const { searchMarkets } = await import('../utils/marketSearch.js');
 

@@ -157,7 +157,7 @@ export function usePortfolio(loadedMarkets) {
   }, []);
 
   // The CURRENT objects of just the markets positions are in. Price ticks
-  // (at most once a second) replace changed market objects (Immer), so this
+  // (at most once a second) replace changed market objects, so this
   // is re-found whenever the markets array changes — one pass, and no work
   // at all without positions.
   // Keeps the previous lookup while no held market changed, so a tick on a

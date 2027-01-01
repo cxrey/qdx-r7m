@@ -98,7 +98,7 @@ function countedText({ counted, countsFrom }, now) {
   return countsFrom > now ? `from ${dateOf(countsFrom)}` : 'when a related market settles';
 }
 
-/** Row 6: the website changed the result later. The figures use the new one. */
+/** The website changed the result later. The figures use the new one. */
 function Corrected({ record }) {
   const { recordedAt, earlier = [] } = record.outcome ?? {};
   return earlier.map((was, i) => (
