@@ -65,7 +65,7 @@ export class RefreshManager {
     this._livePrices = new Map(); // { fields, at: by the website's clock (ms), got: by this one's }
     // marketId → those in an order book downloaded since, for a market without live ones
     this._bookPrices = new Map(); // { fields, got }
-    this._listFrom = 0; // when the download of the current market list began (ms)
+    this._listStart = { at: 0, notedThen: 0 }; // when the download of the current market list began, see _startingNow()
     this._watchedMarkets = []; // on screen, see watchMarkets()
 
     // marketId → consecutive incomplete Tier 3 crawls that missed it
@@ -294,22 +294,27 @@ export class RefreshManager {
     for (const trade of this._lastTrades.values()) trade.live = false; // the next one can be missed
   }
 
+  /** The start of a download that begins now: when (ms), and how many trades were noted by then. */
+  _startingNow() {
+    return { at: Date.now(), notedThen: this._tradesNoted };
+  }
+
   /**
-   * What is newer than `markets`, a list whose download began at `since` (ms):
-   * marketId → update.
+   * What is newer than `markets`, a list whose download began at `start`, see
+   * _startingNow(): marketId → update.
    */
-  _newerThan(markets, since) {
+  _newerThan(markets, start) {
     const updates = new Map();
     const add = (id, update) => updates.set(id, { ...updates.get(id), ...update });
     for (const [id, { fields, got }] of this._bookPrices) {
-      if (got < since) this._bookPrices.delete(id);
+      if (got < start.at) this._bookPrices.delete(id);
       else add(id, fields);
     }
     for (const [id, { fields }] of this._livePrices) add(id, fields);
     if (this._lastTrades.size > 0) {
       const listed = new Map();
       for (const m of markets) if (this._lastTrades.has(m.id) && m.lastTradeAt == null) listed.set(m.id, m.lastTradePrice);
-      for (const id of [...this._lastTrades.keys()]) add(id, this._lastTradeFields(id, listed.get(id)));
+      for (const id of [...this._lastTrades.keys()]) add(id, this._lastTradeFields(id, listed.get(id), start.notedThen));
     }
     for (const [id, fields] of this._settled) updates.set(id, fields);
     return updates;
@@ -381,8 +386,9 @@ export class RefreshManager {
    * Put back what is newer than a downloaded market list that has replaced it.
    * `since`: when its download began (ms), if that was not the last list of markets.
    */
-  restoreLivePrices(since = this._listFrom) {
-    const newer = this._newerThan([...this._watchedMarkets, ...(this._opts.getCurrentMarkets?.() ?? [])], since);
+  restoreLivePrices(since) {
+    const start = since == null ? this._listStart : { at: since };
+    const newer = this._newerThan([...this._watchedMarkets, ...(this._opts.getCurrentMarkets?.() ?? [])], start);
     if (newer.size > 0) this._opts.onPriceUpdate?.(newer);
     const listed = new Set((this._opts.getCurrentMarkets?.() ?? []).map((m) => m.id));
     for (const [id, { result }] of [...this._closed]) if (this._settled.has(id) || listed.has(id)) this._opts.onResolution?.(id, result);
@@ -423,7 +429,7 @@ export class RefreshManager {
 
   /** The user asked for a new market list: its download begins now. */
   noteListStart() {
-    this._listFrom = Date.now();
+    this._listStart = this._startingNow();
   }
 
   /** Called after manual refresh to reset Tier 3 timer */
@@ -730,7 +736,7 @@ export class RefreshManager {
     const controller = new AbortController();
     this._tier3Controller = controller;
     const { signal } = controller;
-    const startedAt = Date.now();
+    const start = this._startingNow();
 
     try {
       this._opts.onStatusChange?.({ ws: this.wsStatus, tier: 3, message: 'Full refresh in progress...' });
@@ -768,11 +774,11 @@ export class RefreshManager {
       // Applied even if no price moved: volumes, fees and end dates change too.
       // Removed (possibly resolved) markets drop out with the new array —
       // no per-id onResolution call needed.
-      if (allProcessed.length > 0) this._opts.onFullRefresh?.(applyPrices(processed, this._newerThan(processed, startedAt)), complete);
+      if (allProcessed.length > 0) this._opts.onFullRefresh?.(applyPrices(processed, this._newerThan(processed, start)), complete);
 
       // Rebuild asset index
       this.rebuildAssetIndex(processed);
-      this._listFrom = startedAt;
+      this._listStart = start;
       this.restoreLivePrices();
 
       const before = new Set(currentMarkets.map((m) => m.id));
