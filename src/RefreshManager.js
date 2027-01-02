@@ -57,7 +57,8 @@ export class RefreshManager {
     this._settled = new Map(); // marketId → its settled prices, or {} when none won
 
     // The newest trade of a market that the website gave a time for, see noteTrade()
-    this._lastTrades = new Map(); // marketId → { yesPrice, at, live, listed: the prices the list can have without a newer trade, the oldest first }
+    this._lastTrades = new Map(); // marketId → { yesPrice, at, nr: its place among those noted, live, lastOfYes, listed: the prices the list can have without a newer trade, the oldest first }
+    this._tradesNoted = 0; // so many. Two can come in the same millisecond, so the clock does not tell which was first
     this._closed = new Map(); // marketId → { result, at }: an older answer may still have it as open
     // marketId → its latest offers from the stream. Newer than any downloaded
     // ones while the stream is connected and the tab visible; empty otherwise.
@@ -318,16 +319,20 @@ export class RefreshManager {
    * The fields for the last trade of a market when the website lists `listed`
    * as its last trade price. The list says no time, and has only trades of
    * Yes: one of No can be newer. So a trade with a time stays until the list
-   * has a price that is not one of those it could have had by then.
+   * has a price that is not one of those it could have had by then. The answer
+   * to a request that began when `notedThen` trades were noted counts as older
+   * than those noted since: a price that is new in it is one of those too, from
+   * before the last trade of Yes.
    */
-  _lastTradeFields(marketId, listed) {
+  _lastTradeFields(marketId, listed, notedThen = Infinity) {
     const trade = this._lastTrades.get(marketId);
     if (trade) {
       const known = listed == null ? -1 : trade.listed.findLastIndex((price) => isSamePrice(price, listed));
-      const isNews = listed != null && known < 0 && trade.listed.length > 0;
+      const isOlder = trade.nr > notedThen;
+      const isNews = listed != null && known < 0 && trade.listed.length > 0 && !isOlder;
       if (!isNews || (trade.live && this._livePrices.has(marketId))) {
         if (known >= 0) trade.listed = trade.listed.slice(known); // it has caught up to here
-        else if (listed != null) trade.listed.push(listed);
+        else if (listed != null) trade.listed.splice(isOlder && trade.lastOfYes != null ? -1 : trade.listed.length, 0, listed);
         return { lastTradePrice: trade.yesPrice, lastTradeAt: trade.at };
       }
     }
@@ -347,7 +352,7 @@ export class RefreshManager {
     const inList = known ? null : this._watchedMarkets.find((m) => m.id === marketId) ?? this._opts.getCurrentMarkets?.().find((m) => m.id === marketId);
     // What the list can have without a newer trade than this: what it had, and the last trade of Yes
     const listed = known ? known.listed : inList?.lastTradePrice != null && inList.lastTradeAt == null ? [inList.lastTradePrice] : [];
-    this._lastTrades.set(marketId, { yesPrice, at, live, listed: lastOfYes == null ? listed : [...listed, lastOfYes].slice(-10) });
+    this._lastTrades.set(marketId, { yesPrice, at, nr: ++this._tradesNoted, live, lastOfYes, listed: lastOfYes == null ? listed : [...listed, lastOfYes].slice(-10) });
     this._opts.onPriceUpdate?.(new Map([[marketId, { lastTradePrice: yesPrice, lastTradeAt: at }]]));
   }
 
@@ -555,6 +560,13 @@ export class RefreshManager {
     }
   }
 
+  /** Whether the offers known for a market are newer than an answer that was asked for at `asked` (ms). */
+  _hasNewerOffers(marketId, asked) {
+    return this._livePrices.has(marketId)
+      || this._bookPrices.get(marketId)?.got >= asked
+      || (this._wasLive.ids.has(marketId) && this._wasLive.at >= asked); // live meanwhile, and lost again
+  }
+
   async _pollPrices() {
     if (!this._enabled) return;
     // Don't hammer Gamma API while the circuit breaker is tripped — the 30s
@@ -567,6 +579,8 @@ export class RefreshManager {
       const onScreen = this._watchedMarkets.map((m) => m.id).filter((id) => /^\d+$/.test(id)).slice(0, 100);
       if (onScreen.length > 0) urls.unshift(`${GAMMA_API}/markets?limit=100&${onScreen.map((id) => `id=${id}`).join('&')}`);
       for (const url of urls) {
+        const asked = Date.now();
+        const notedThen = this._tradesNoted;
         const res = await this._bgFetch(url);
         if (res.status === 429 || res.status === 403) {
           this._handleRateLimit(res.status);
@@ -580,8 +594,13 @@ export class RefreshManager {
         for (const { id, closed, bestBid, bestAsk, lastTradePrice } of processMarkets(data)) {
           if (closed || this._settled.has(id)) continue;
           this._polled.set(id, Date.now());
+          const lastTrade = this._lastTradeFields(id, lastTradePrice, notedThen);
+          if (this._hasNewerOffers(id, asked)) {
+            updates.set(id, lastTrade);
+            continue;
+          }
           this._bookPrices.delete(id);
-          updates.set(id, { ...quoteFields(bestBid, bestAsk), ...this._lastTradeFields(id, lastTradePrice) });
+          updates.set(id, { ...quoteFields(bestBid, bestAsk), ...lastTrade });
         }
         // Not after the other requests: a trade or an order book that comes in by then is newer
         if (updates.size > 0) this._opts.onPriceUpdate?.(updates);
