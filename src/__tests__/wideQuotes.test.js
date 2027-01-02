@@ -160,6 +160,49 @@ describe('live quotes', () => {
   });
 });
 
+describe('while a market list is on its way', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: 1000 }));
+
+  /** Each downloads a list with a last trade price. `meanwhile` happens during the download. */
+  const said = ({ lastTradePrice, lastTradeAt = null }) => [lastTradePrice, lastTradeAt]; // a market from a list has no time
+  const byItself = async ({ mgr, settle }, lastTradePrice, meanwhile) => {
+    fetchCatalog.mockImplementation(async () => { meanwhile?.(); return { markets: [market({ lastTradePrice })], complete: true }; });
+    await mgr._runTier3();
+    return said(settle());
+  };
+  const withTheButton = async ({ mgr, settle }, lastTradePrice, meanwhile) => { // as useAutoRefresh does
+    mgr.noteListStart();
+    meanwhile?.();
+    mgr._opts.onFullRefresh([market({ lastTradePrice })]);
+    mgr.restoreLivePrices(); // the effect, if the list has other markets than before
+    mgr.restoreLivePrices();
+    return said(settle());
+  };
+  const ways = [['by itself', byItself], ['with the button', withTheButton]];
+
+  describe.each(ways)('refreshed %s', (_, refresh) => {
+    it.each([
+      ['whose last trade of Yes is not known', null, [[0.25, 0.1], [0.3, 0.3]]],
+      ['whose last trade of Yes is known', 0.28, [[0.25, 0.1], [0.28, 0.1], [0.25, 0.25]]],
+    ])('a trade that comes, %s, is newer than the list, and than the same price in later ones', async (_, lastOfYes, later) => {
+      const app = live(market({ lastTradePrice: 0.3 }));
+      const meanwhile = () => { vi.setSystemTime(2000); app.mgr.noteTrade('m', 0.1, 1500, { lastOfYes }); app.settle(); };
+      expect(await refresh(app, 0.25, meanwhile)).toEqual([0.1, 1500]);
+      for (const [listed, price] of later) {
+        vi.setSystemTime(Date.now() + 600_000);
+        expect(await refresh(app, listed)).toEqual([price, price === 0.1 ? 1500 : null]);
+      }
+    });
+
+    it('a trade from before the download, also in the same millisecond, is older than a last price in the list that is new', async () => {
+      const app = live(market({ lastTradePrice: 0.3 }));
+      app.mgr.noteTrade('m', 0.1, 500);
+      expect(said(app.settle())).toEqual([0.1, 500]);
+      expect(await refresh(app, 0.25)).toEqual([0.25, null]);
+    });
+  });
+});
+
 describe('prices from the server', () => {
   const raw = (over) => ({ id: 'm', question: 'm?', outcomePrices: '["0.5","0.5"]', clobTokenIds: '["y","n"]', volume: '1', bestBid: 0.01, bestAsk: 0.99, ...over });
 
