@@ -197,6 +197,83 @@ describe('prices from the server', () => {
     stop();
     expect(app.settle()).toMatchObject({ bestBid: 0.08, bestAsk: 0.1, yesPrice: 0.09, lastTradePrice: expect.closeTo(0.1), lastTradeAt: 20_000 });
   });
+
+  describe('while a request of a poll is on its way', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: 1000 }));
+
+    /** Polls once. `meanwhile` happens during the first request; the answer to the one for `page` has the market, at 5¢ to 7¢. */
+    const poll = async ({ mgr, settle }, { lastTradePrice, meanwhile, page = 'offset=0' } = {}) => {
+      vi.stubGlobal('fetch', vi.fn(async (url) => {
+        if (url.includes('offset=0')) meanwhile?.();
+        return new Response(JSON.stringify(url.includes(page) ? [raw({ bestBid: 0.05, bestAsk: 0.07, lastTradePrice })] : []));
+      }));
+      await mgr._pollPrices();
+      return settle();
+    };
+    const noteBook = ({ mgr }) => mgr.noteBook('m', 'YES', { bids: [{ price: '0.1', size: '1' }], asks: [{ price: '0.12', size: '1' }] });
+    const newer = { bestBid: 0.1, bestAsk: 0.12, yesPrice: 0.11, noPrice: 0.89 };
+    const answer = { bestBid: 0.05, bestAsk: 0.07, yesPrice: 0.06, noPrice: 0.94 };
+
+    it('an order book that comes is newer than its answer, and than a list that was on its way too', async () => {
+      const app = live(market());
+      expect(await poll(app, { meanwhile: () => noteBook(app) })).toMatchObject(newer);
+      const told = vi.spyOn(app.mgr._opts, 'onPriceUpdate');
+      app.mgr.restoreLivePrices(1000);
+      expect(told.mock.lastCall?.[0].get('m')).toMatchObject(newer);
+    });
+
+    it('an order book from before the request is older than its answer', async () => {
+      const app = live(market());
+      noteBook(app);
+      vi.setSystemTime(2000);
+      expect(await poll(app)).toMatchObject(answer);
+    });
+
+    it('a live quote that comes is newer than its answer', async () => {
+      const app = live(market());
+      expect(await poll(app, { meanwhile: () => app.quote(0.1, 0.12) })).toMatchObject(newer);
+    });
+
+    it('a live quote that comes is newer than the answers to the requests after it too', async () => {
+      const app = live(market());
+      const meanwhile = () => { app.quote(0.1, 0.12); vi.setSystemTime(2000); };
+      expect(await poll(app, { meanwhile, page: 'offset=100' })).toMatchObject(newer);
+    });
+
+    it('a live quote that comes is newer than its answer also when the connection is lost again, but not than later ones', async () => {
+      const app = live(market());
+      const meanwhile = () => { app.quote(0.1, 0.12); app.mgr._forgetLivePrices(); };
+      expect(await poll(app, { meanwhile })).toMatchObject(newer);
+      vi.setSystemTime(2000);
+      expect(await poll(app)).toMatchObject(answer);
+    });
+
+    it('only the price is left out: the answer still tells the last trade', async () => {
+      const app = live(market({ lastTradePrice: 0.3 }));
+      expect(await poll(app, { lastTradePrice: 0.25, meanwhile: () => noteBook(app) })).toMatchObject({ ...newer, lastTradePrice: 0.25 });
+    });
+
+    it.each([
+      ['whose last trade of Yes is not known', null, [[0.25, 0.1], [0.3, 0.3]]],
+      ['whose last trade of Yes is known', 0.28, [[0.25, 0.1], [0.28, 0.1], [0.25, 0.25]]],
+    ])('a trade that comes, %s, is newer than its answer, and than the same price in later ones', async (_, lastOfYes, later) => {
+      const app = live(market({ lastTradePrice: 0.3 }));
+      const meanwhile = () => app.mgr.noteTrade('m', 0.1, 20_000, { lastOfYes });
+      expect(await poll(app, { lastTradePrice: 0.25, meanwhile })).toMatchObject({ ...answer, lastTradePrice: 0.1, lastTradeAt: 20_000 });
+      for (const [listed, said] of later) {
+        vi.setSystemTime(Date.now() + 30_000);
+        expect(await poll(app, { lastTradePrice: listed })).toMatchObject({ lastTradePrice: said, lastTradeAt: said === 0.1 ? 20_000 : null });
+      }
+    });
+
+    it('a trade from before the request is older than a last price in its answer that is new', async () => {
+      const app = live(market({ lastTradePrice: 0.3 }));
+      app.mgr.noteTrade('m', 0.1, 500);
+      expect(app.settle()).toMatchObject({ lastTradePrice: 0.1, lastTradeAt: 500 });
+      vi.setSystemTime(2000);
+      expect(await poll(app, { lastTradePrice: 0.25 })).toMatchObject({ lastTradePrice: 0.25, lastTradeAt: null });
+    });
+  });
 });
 
 describe('the sizer', () => {
